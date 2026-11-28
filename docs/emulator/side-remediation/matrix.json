@@ -1749,7 +1749,7 @@
       },
       "native_verification": "On Windows, run .\\ppl.exe --version, then .\\ppl.exe run --engine native examples/SQUARE.ppl --entry SQUARE --args \"[7]\" --json from the checkout and expect typed real 49. Open .\\ppl.exe gui and verify a clean start and a separate-process reopen."
     },
-    "current_source": "925060e988a4d4ad2fe560ae994b4c6b5984dec5",
+    "current_source": "4bfa8941a00f9380487785a97b18c99c5b54d56b",
     "runtime_follow_up": {
       "source": "9b7e8ff040dcfa67118936fc2b01aaed3fc68e6b",
       "implementation": "Local PPL calls use the already evaluated arguments as their callee slots. Cross-module initialization keeps its argument isolation. A focused regression exercises nested arguments, initialized locals and reuse after a depth-limit error.",
@@ -3701,6 +3701,137 @@
       "1": "Some Graph 3D and Geometry tools, cross-app values, Spreadsheet calculations and app-specific plots need further parity work. Geometry ODE sampling and some repeated Spreadsheet PredX roots are recorded differences.",
       "24": "Exact complex radicals, remaining collection overloads, CAS callback/string behavior and raster/syntax edge cases require further parity work.",
       "25": "Remaining result layouts, softkey presentation and original font metrics require additional reference captures and implementation."
+    },
+    "final_release_verification": {
+      "source": "4bfa8941a00f9380487785a97b18c99c5b54d56b",
+      "finding_counts": {
+        "Partially implemented": 3,
+        "Implemented and verified": 24,
+        "Implemented, awaiting external verification": 6
+      },
+      "append_and_stddev_cli_replay": {
+        "append": {
+          "15157": {
+            "cases": 34,
+            "exact": 230,
+            "numeric": 0,
+            "unexpected": []
+          },
+          "15751": {
+            "cases": 34,
+            "exact": 230,
+            "numeric": 0,
+            "unexpected": []
+          }
+        },
+        "stddev": {
+          "15157": {
+            "cases": 159,
+            "exact": 801,
+            "numeric": 22,
+            "unexpected": []
+          },
+          "15751": {
+            "cases": 159,
+            "exact": 804,
+            "numeric": 19,
+            "unexpected": []
+          }
+        }
+      },
+      "locally_resolved": {
+        "1": "Function literal complex definitions preserve executable tuple identity and typed results after reopen.",
+        "24": "All 230 recorded APPEND rows match in each numeric mode. Four focused desktop sessions reproduced the assignment and callback results and verified typed state after reopening both modes.",
+        "25": "A bare literal complex Function definition remains symbolic and STRING matches the recorded algebraic spelling."
+      },
+      "function_definition": {
+        "reference": "tests/fixtures/native-function-definition-controls.json, complex_literal_text",
+        "verified": "Assignment of literal (1,2) retains the executable tuple. A bare read stays type 8 and STRING returns 1+2*i. The Function call returns real component 1 and imaginary component 2 before and after a fresh desktop process."
+      },
+      "workspace": {
+        "command": "cargo test --locked --workspace --all-targets --no-fail-fast",
+        "harness_ok": 3086,
+        "failed": 0,
+        "ignored": 6,
+        "criterion_smoke_checks": 38
+      },
+      "giac": {
+        "command": "cargo test --locked -p ppl-cas -p ppl-vm -p ppl-gui --features giac-integration --no-fail-fast",
+        "helper": "tools/giac-helper built and run against libgiac 1.9.0.93+dfsg2-3",
+        "harness_ok": 1496,
+        "failed": 0,
+        "ignored": 2
+      },
+      "harness_scope": "Harness passing totals include early returns when optional original firmware, fonts, Help or private fixtures are absent.",
+      "tooling": "Workspace formatting, warnings-denied Clippy, and documentation publication checks passed.",
+      "desktop": {
+        "sessions_executed": 226,
+        "session_failures": [],
+        "assertions_executed": 121,
+        "assertion_failures": [],
+        "runner": "Checked-in Native Xvfb scripts, profile order, timeouts and assertion groups using the extracted optimized binary.",
+        "linked_ide_assertions": 15,
+        "debugger_assertions": 40,
+        "additional_input_scale_1_5_and_2": "21 assertions passed at each scale.",
+        "forced_termination": "General Native and Statistics 1Var SIGKILL and fresh-process restore checks passed."
+      },
+      "package": {
+        "archive": "hp-prime-emulator-0.2.0-rc-linux-x86_64-4bfa894.tar.gz",
+        "sha256": "87647c90655af6d97698d4eabe9ba6b4157b48c96d5f4ce6c1a3a44f7746b05a",
+        "acceptance": "Verified checksum, source revision, installed binary bytes, dynamic dependency loading and native CLI execution. An offline Ubuntu 24.04 container (glibc 2.39) extracted and ran the archive as an unprivileged user.",
+        "cli_checks": [
+          "syntax",
+          "typed numeric return",
+          "debugger stop and resume",
+          "Giac exact roots",
+          "INPUT",
+          "WAIT",
+          "GETKEY",
+          "graphics PNG",
+          "matrix return"
+        ]
+      },
+      "stored_physical_replay": {
+        "verified": 44,
+        "failed": 5,
+        "partial": 4,
+        "unverified": 64,
+        "scope": "Same counts as the recorded checkpoint across five suites. The four quoted string rows and the complex glyph require owner-confirmed transcripts or raw typed observations per stored_transcript_audit."
+      },
+      "current_external_checks": {
+        "27": {
+          "local": "Native input, editing and clipboard scenarios pass on the current release build. These exercise the desktop frontend and Native engine.",
+          "required": "Boot original G1 firmware with its initial data and ROM. Recheck guest-program and note insertion, long Unicode paste, running INPUT and queued text during live resume."
+        },
+        "28": {
+          "local": "Native clipboard and cold restore passed. Historical guest clipboard evidence is retained.",
+          "required": "Run the original G1 selection Copy and Cut probes. Verify guest UTF-16 units and the desktop OS clipboard using the firmware clipboard scenario."
+        },
+        "29": {
+          "local": "Asset-independent ARM kernel, wait, VFS and fresh-process restore tests passed. Both Native SIGKILL/restart checks passed.",
+          "required": "With original firmware and profile assets, test live active and timed PPL Save and Resume through independent processes, previous-generation recovery and incompatible-resource refusal."
+        },
+        "30": {
+          "local": "Current import, dispatch, resource and synthetic ARM tests passed. The recorded 742-slot inventory remains scoped to its observed ABI.",
+          "required": "Run strict boot, catalog, compile and guest I/O against the original G1 system assets. Measure optional service coverage only when the original call can be observed."
+        },
+        "31": {
+          "local": "Current ARM interrupt, thread and timed-wait restore suites passed.",
+          "required": "Run the established original OS ROM service contracts and supported G1 firmware session scenarios. Physical cycle accuracy lies outside this finding."
+        },
+        "32": {
+          "local": "Current ARM virtual peer, battery, indicator, absent-device and disk tests passed.",
+          "required": "Run the original OS ROM device contracts and G1 virtual-device end-to-end scenarios with the required assets. Electrical and physical USB behavior require separate evidence."
+        }
+      },
+      "integration": {
+        "pull_request": 39,
+        "target": "main",
+        "hosted_source_run": 46169918639,
+        "hosted_linux": "Passed at the build source revision.",
+        "hosted_windows": "All-target check, Clippy and tests passed at the build source revision. The hosted release build was in progress at handoff.",
+        "remaining": "Hosted checks at the final integration head, native Windows desktop acceptance and owner review."
+      }
     }
   }
 }
