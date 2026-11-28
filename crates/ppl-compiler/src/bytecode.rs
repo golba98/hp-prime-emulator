@@ -3,6 +3,7 @@
 use ppl_math::{Complex, HpInt, Real};
 use ppl_syntax::Span;
 use ppl_syntax::ast::BinOp;
+use std::num::NonZeroU32;
 
 use crate::builtins::Builtin;
 
@@ -22,6 +23,14 @@ pub enum Const {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
+pub enum AppendCallbackContext {
+    Collection { preceding: u16 },
+    Base,
+    AfterBaseCallback,
+    ScalarBase { diagnose_quotient: bool },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Op {
     Const(u32),
     Zero,
@@ -29,6 +38,9 @@ pub enum Op {
     StoreLocal(u16),
     LoadGlobal(u32),
     StoreGlobal(u32),
+    /// Replace the retained RHS with Geometry's canonical stored setting;
+    /// other apps and declared variables retain their normal assignment value.
+    GeometryAssignmentResult(u32),
     /// Explicit CAS namespace access; the name indexes `CompiledProgram.names`.
     CasVariable {
         name: u32,
@@ -46,7 +58,13 @@ pub enum Op {
     /// Duplicate an existing stack value beneath `depth` newer values.
     DupFrom(u8),
     Bin(BinOp),
+    /// Arithmetic while materializing the expressions in encoded stddev cells.
+    StddevCellBin {
+        op: BinOp,
+        literal_zero_quotient: bool,
+    },
     Neg,
+    StddevCellNeg,
     Not,
     Sqrt,
     Sexagesimal,
@@ -92,6 +110,65 @@ pub enum Op {
         id: Builtin,
         argc: u8,
     },
+    /// Direct lowercase append with two evaluated operands and payload provenance.
+    AppendCollection {
+        literal_payload: bool,
+        callback_payload: bool,
+        encoded_base: bool,
+    },
+    /// Completes an APPEND whose recorded diagnostic retains both source operands.
+    AppendCallbackDiagnostic {
+        base_callback: bool,
+        diagnose_quotient: bool,
+    },
+    /// Direct lowercase APPEND with an unquoted quotient as the payload.
+    /// Stack: base, numerator, denominator → appended collection.
+    AppendQuotient {
+        literal_operands: bool,
+        leading_dot_numerator: bool,
+        callback_operands: [bool; 2],
+        encoded_base: bool,
+    },
+    /// Evaluate a nested APPEND quotient or append infinity and skip the remaining operations.
+    /// Stack: base, numerator, denominator → base, quotient or appended collection.
+    AppendNestedQuotient(u32),
+    /// Evaluate a complete quotient argument of an immediate APPEND callback.
+    /// Callback operands each carry a fault status after the value.
+    /// Stack: base, preceding operands, numerator, denominator → base, preceding operands, value.
+    AppendCallbackArgumentQuotient {
+        preceding: u16,
+        literal_operands: bool,
+        diagnose_scalar: bool,
+        nested_callbacks: bool,
+    },
+    /// Adds a literal to a callback result while retaining its fault status.
+    /// Stack: value, status, literal → value, status.
+    AppendCallbackAdd,
+    /// Adds a literal to a callback argument after evaluating its quotient.
+    /// A string quotient diagnostic is carried into the callback as-is.
+    AppendCallbackQuotientAdd,
+    /// Direct lowercase stddev can produce exact series or weighted matrix results.
+    StddevExact {
+        argc: u8,
+        encoded_vector: bool,
+        evaluated_matrices: bool,
+        row_mismatch_diagnostic: bool,
+        list_sources: Option<NonZeroU32>,
+    },
+    /// Materialized numeric matrix operands with source-encoded complex pairs.
+    StddevEncodedComplexMatrix,
+    /// Two lists of evaluated cells, callback status and diagnostic source.
+    StddevInlineCollection {
+        shapes: NonZeroU32,
+        encoded_weights: bool,
+    },
+    /// Two evaluated operands and a diagnostic string for mixed matrix source forms.
+    StddevMatrixDiagnostic,
+    /// Evaluated ordinary operand, encoded vector source, and ordinary source.
+    StddevMixedVectorDiagnostic {
+        encoded_first: bool,
+        evaluated_list: bool,
+    },
     /// Like `Builtin`, but pushes `refs` updated values for variable
     /// arguments after the result; the compiler stores them back.
     BuiltinRef {
@@ -112,6 +189,7 @@ pub enum Op {
         cols: u32,
     },
     MakeComplex,
+    StddevCellPair,
     /// Stack: base, i1..in → element.
     Index(u8),
     /// Stack: i1..in, value → stores into the local's element.
@@ -119,6 +197,8 @@ pub enum Op {
         slot: u16,
         n: u8,
     },
+    /// Stack: value → writes at index zero, then pushes the assigned value.
+    StoreIndexZeroLocal(u16),
     StoreIndexGlobal {
         slot: u32,
         n: u8,
@@ -134,16 +214,41 @@ pub enum Op {
     StoreProgram,
     /// Registers an IFERR handler at the given address.
     TryBegin(u32),
+    /// Registers a handler for argument failures in source-encoded stddev cells.
+    TryStddevCell(u32),
+    /// Protects only the callback invocation. On a fault, jumps with the
+    /// placeholder operand and fault status already on the stack.
+    TryAppendCallback {
+        handler: u32,
+        argc: u8,
+        context: AppendCallbackContext,
+    },
     TryEnd,
-    /// Loop guard: stack: var, limit → pushes 1 to continue, 0 to stop.
-    ForTest {
+    /// Pops the counter and limit and jumps when the counter passes the limit.
+    ForExit {
         down: bool,
+        target: u32,
     },
     /// Stack: value → appends to the list held in a local (MAKELIST).
     AppendLocal(u16),
     Kill,
     /// Marks a statement boundary for the debugger (statement start).
     Stmt,
+}
+
+/// Source information used by the specialized STDDEV instructions.
+#[derive(Clone, Debug)]
+pub enum StddevMetadata {
+    /// An identifier name, or no name for a literal list.
+    ListSources([Option<String>; 2]),
+    /// Kind, row count and column count for the observations and weights.
+    InlineShapes([[u32; 3]; 2]),
+}
+
+#[cfg(test)]
+#[test]
+fn stddev_metadata_keeps_the_instruction_stream_compact() {
+    assert!(std::mem::size_of::<Op>() <= 12);
 }
 
 /// One compiled function.
@@ -156,6 +261,7 @@ pub struct Chunk {
     /// Lexical visibility of each local slot, in instruction positions.
     pub local_scopes: Vec<std::ops::Range<u32>>,
     pub code: Vec<Op>,
+    pub stddev_metadata: Vec<StddevMetadata>,
     /// Source span for each instruction (same length as `code`).
     pub spans: Vec<Span>,
     pub exported: bool,
@@ -163,6 +269,15 @@ pub struct Chunk {
 }
 
 impl Chunk {
+    pub(crate) fn add_stddev_metadata(&mut self, metadata: StddevMetadata) -> NonZeroU32 {
+        self.stddev_metadata.push(metadata);
+        NonZeroU32::new(self.stddev_metadata.len() as u32).expect("STDDEV metadata index")
+    }
+
+    pub fn stddev_metadata(&self, index: NonZeroU32) -> &StddevMetadata {
+        &self.stddev_metadata[index.get() as usize - 1]
+    }
+
     pub fn local_visible(&self, slot: usize, instruction: usize) -> bool {
         self.local_scopes
             .get(slot)
@@ -182,8 +297,12 @@ impl Chunk {
         match &mut self.code[at] {
             Op::Jump(t)
             | Op::JumpIfFalse(t)
+            | Op::AppendNestedQuotient(t)
             | Op::TryBegin(t)
-            | Op::LogicJump { target: t, .. } => *t = target,
+            | Op::TryStddevCell(t)
+            | Op::TryAppendCallback { handler: t, .. }
+            | Op::LogicJump { target: t, .. }
+            | Op::ForExit { target: t, .. } => *t = target,
             other => panic!("patching non-jump {other:?}"),
         }
     }
@@ -310,7 +429,7 @@ impl CompiledProgram {
             for (i, op) in c.code.iter().enumerate() {
                 let detail = match op {
                     Op::Const(k) => format!("    ; {:?}", self.consts[*k as usize]),
-                    Op::LoadGlobal(g) | Op::StoreGlobal(g) => {
+                    Op::LoadGlobal(g) | Op::StoreGlobal(g) | Op::GeometryAssignmentResult(g) => {
                         format!("    ; {}", self.globals[*g as usize].name)
                     }
                     Op::LoadLocal(l) | Op::StoreLocal(l) => {

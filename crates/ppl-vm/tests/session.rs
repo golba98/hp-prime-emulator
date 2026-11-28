@@ -50,6 +50,68 @@ fn home_uses_real_typed_ans_assignments_and_persistent_settings() {
 }
 
 #[test]
+fn append_angle_assignment_updates_home_without_a_program_setting_slot() {
+    let mut session = SessionContext::default();
+    let result = program(
+        &mut session,
+        "angle.ppl",
+        r#"EXPORT MAIN() BEGIN RETURN append([1,2],"HAngle:=1"); END;"#,
+    )
+    .result
+    .unwrap();
+    let Value::Matrix(vector) = result else {
+        panic!("APPEND returned {result:?}");
+    };
+    assert!(vector.vector);
+    assert_eq!(
+        vector.data.iter().cloned().map(number).collect::<Vec<_>>(),
+        [1, 2, 1]
+    );
+    assert_eq!(number(home(&mut session, "HAngle")), 1);
+    assert_eq!(number(home(&mut session, "SIN(90)")), 1);
+    assert!(!session.snapshot().globals.contains_key("HAngle"));
+
+    let rejected = program(
+        &mut session,
+        "invalid-angle.ppl",
+        r#"EXPORT MAIN() BEGIN RETURN append([1,2],"HAngle:=7"); END;"#,
+    );
+    assert!(rejected.result.is_err());
+    let mut reopened = SessionContext::default();
+    reopened.restore_memory(&session.memory_json()).unwrap();
+    assert_eq!(number(home(&mut reopened, "HAngle")), 1);
+    assert_eq!(number(home(&mut reopened, "SIN(90)")), 1);
+}
+
+#[test]
+fn append_symbolic_assignment_diagnostic_survives_reopen_without_storing_the_rhs() {
+    let mut session = SessionContext::default();
+    home(&mut session, "A:=7");
+    program(
+        &mut session,
+        "append-diagnostic.ppl",
+        r#"EXPORT MAIN() BEGIN L1:=append([1,2],"A:=zztscope"); RETURN 0; END;"#,
+    )
+    .result
+    .unwrap();
+    assert_eq!(number(home(&mut session, "A")), 7);
+
+    let mut reopened = SessionContext::default();
+    reopened.restore_memory(&session.memory_json()).unwrap();
+    assert_eq!(number(home(&mut reopened, "A")), 7);
+    let Value::List(items) = home(&mut reopened, "L1") else {
+        panic!("APPEND diagnostic did not reopen as a list");
+    };
+    assert_eq!(items.len(), 3);
+    assert_eq!(number(items[0].clone()), 1);
+    assert_eq!(number(items[1].clone()), 2);
+    assert_eq!(
+        items[2].expect_str("test").unwrap().as_ref(),
+        "Error: Bad argument type"
+    );
+}
+
+#[test]
 fn modules_initialize_once_and_are_isolated_by_source_and_revision() {
     let mut session = SessionContext::default();
     let source = "LOCAL count:=10; EXPORT MAIN() BEGIN count:=count+1; RETURN count; END;";
@@ -181,6 +243,24 @@ fn portable_matrix_dimensions_vector_flags_and_value_copies_survive_transfer() {
 }
 
 #[test]
+fn append_positive_infinity_vector_survives_profile_reopen() {
+    let mut session = SessionContext::default();
+    home(&mut session, "M1:=append([1,2],.5/0)");
+    let mut reopened = SessionContext::default();
+    reopened.restore_memory(&session.memory_json()).unwrap();
+    assert_eq!(number(home(&mut reopened, "TYPE(M1)")), 4);
+    assert_eq!(number(home(&mut reopened, "TYPE(M1(3))")), 0);
+    assert_eq!(
+        home(&mut reopened, "M1").display(Default::default()),
+        "[1,2,+Inf]"
+    );
+
+    let mut invalid = ppl_vm::session::encode_value(&session.snapshot().globals["M1"]);
+    invalid["value"][2] = serde_json::json!({"kind": "string", "value": "text"});
+    assert!(ppl_vm::session::decode_value(&invalid).is_err());
+}
+
+#[test]
 fn argument_evaluation_reads_calculator_state_without_temporary_ans_or_history() {
     let mut session = SessionContext::default();
     home(&mut session, "5");
@@ -226,6 +306,10 @@ fn home_user_variables_and_app_files_share_durable_calculator_memory() {
     assert_eq!(
         home(&mut restored, "AFiles(\"data\")").display(Default::default()),
         "{1,2,3}"
+    );
+    assert_eq!(
+        home(&mut restored, "AFiles").display(Default::default()),
+        home(&mut restored, "AFiles()").display(Default::default()),
     );
     restored.active_app = "Parametric".into();
     assert_eq!(

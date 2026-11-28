@@ -1,6 +1,6 @@
 use ppl_compiler::{CompileOptions, compile_source};
 use ppl_syntax::SourceFile;
-use ppl_vm::{AngleMode, HeadlessHost, Limits, Machine, Settings, Value};
+use ppl_vm::{AngleMode, ErrorKind, HeadlessHost, Limits, Machine, ResourceKind, Settings, Value};
 use std::rc::Rc;
 
 fn run_ppl(code: &str) -> (Vec<String>, Value, Machine) {
@@ -540,6 +540,72 @@ fn test_helper_and_recursive_functions() {
     "#;
     let (lines, _, _) = run_ppl(code);
     assert_eq!(lines, vec!["7", "120", "12"]);
+}
+
+#[test]
+fn complex_square_root_through_ppl_retains_both_components() {
+    let (_, result, _) =
+        run_ppl("EXPORT TEST_PROG() BEGIN RETURN {√((1,1E-40)),√((-1E400,-1E-290))}; END;");
+    let Value::List(results) = result else {
+        panic!("expected a list, got {result:?}");
+    };
+    for (root, (re, im)) in results.iter().zip([("1", "5E-41"), ("5E-491", "-1E200")]) {
+        let Value::Complex(root) = root else {
+            panic!("expected a complex root, got {root:?}");
+        };
+        assert_eq!(root.re.to_string(), re);
+        assert_eq!(root.im.to_string(), im);
+    }
+    assert_eq!(results.len(), 2);
+}
+
+#[test]
+fn local_call_arguments_and_pending_operands_survive_nested_frames() {
+    let source = SourceFile::new(
+        "<local calls>",
+        r#"
+        pack(a,b)
+        BEGIN
+          LOCAL unassigned;
+          RETURN a*10+b+unassigned;
+        END;
+
+        nest(n)
+        BEGIN
+          IF n==0 THEN RETURN 0; END;
+          RETURN 100+pack(n,nest(n-1));
+        END;
+
+        EXPORT ENTRY(n)
+        BEGIN
+          RETURN 1000+nest(n)+pack(2,3);
+        END;
+        "#
+        .to_string(),
+    );
+    let (program, diagnostics) = compile_source(&source, &CompileOptions::default());
+    assert!(!diagnostics.has_errors(), "{diagnostics:?}");
+    let mut machine = Machine::new(
+        Rc::new(program.unwrap()),
+        Box::new(HeadlessHost::new()),
+        Settings::default(),
+        Limits {
+            max_depth: 5,
+            ..Limits::default()
+        },
+    );
+
+    for n in [2, 8, 2] {
+        let result = machine.call_function("ENTRY", vec![Value::from_i64(n)]);
+        if n == 8 {
+            assert_eq!(
+                result.unwrap_err().kind,
+                ErrorKind::ResourceLimit(ResourceKind::Depth)
+            );
+        } else {
+            assert_eq!(result.unwrap().expect_i64("result").unwrap(), 1253);
+        }
+    }
 }
 
 // ============================================================================

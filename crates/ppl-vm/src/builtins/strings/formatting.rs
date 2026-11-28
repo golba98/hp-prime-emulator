@@ -506,6 +506,19 @@ impl Format {
                 out.push(0xe003);
                 terminated(out)
             }
+            Value::Str(value)
+                if value.starts_with("append(")
+                    && value
+                        .ends_with(ppl_compiler::builtins::APPEND_ARGUMENT_DIAGNOSTIC_SUFFIX) =>
+            {
+                let suffix = ppl_compiler::builtins::APPEND_ARGUMENT_DIAGNOSTIC_SUFFIX;
+                let source = &value[..value.len() - suffix.len()];
+                // STRING escapes the diagnostic's break, while SIZE sees one unit.
+                Value::str(format!("{source}{}", suffix.replace('\n', "\\n")))
+                    .string_form(self.options)
+                    .encode_utf16()
+                    .collect()
+            }
             Value::RawString(units) => {
                 let mut out = vec![u16::from(b'"')];
                 for unit in units.iter().copied() {
@@ -566,6 +579,13 @@ fn terminated(mut units: Vec<u16>) -> Vec<u16> {
         units.truncate(end);
     }
     units
+}
+
+/// Formats a value as the one-argument STRING command in the supplied settings.
+pub fn default_string_units(value: &Value, settings: &Settings) -> Vec<u16> {
+    let format = Format::from_args(settings, std::slice::from_ref(value))
+        .expect("one-argument STRING has no format arguments to validate");
+    format.units(value)
 }
 
 pub(super) fn string(machine: &Machine, args: &[Value]) -> RtResult<Value> {
