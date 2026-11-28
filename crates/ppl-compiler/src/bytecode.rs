@@ -24,7 +24,7 @@ pub enum Const {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum AppendCallbackContext {
-    Collection { preceding: u8 },
+    Collection { preceding: u16 },
     Base,
     AfterBaseCallback,
     ScalarBase { diagnose_quotient: bool },
@@ -133,11 +133,13 @@ pub enum Op {
     /// Stack: base, numerator, denominator → base, quotient or appended collection.
     AppendNestedQuotient(u32),
     /// Evaluate a complete quotient argument of an immediate APPEND callback.
+    /// Callback operands each carry a fault status after the value.
     /// Stack: base, preceding operands, numerator, denominator → base, preceding operands, value.
     AppendCallbackArgumentQuotient {
         preceding: u16,
         literal_operands: bool,
         diagnose_scalar: bool,
+        nested_callbacks: bool,
     },
     /// Adds a literal to a callback result while retaining its fault status.
     /// Stack: value, status, literal → value, status.

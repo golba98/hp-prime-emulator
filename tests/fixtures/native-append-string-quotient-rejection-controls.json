@@ -266,9 +266,7 @@
           "\"string / Error: Bad Argument Value\""
         ]
       ],
-      "holdout_indices": [
-        5
-      ]
+      "holdout_indices": []
     }
   ]
 }

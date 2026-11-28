@@ -14,13 +14,19 @@ def result(label):return states[label]['native_session']['last_outcome']
 for label,state in list(states.items())+list(restored.items()):
     assert state['native_tools']['error'] is None,(label,state['native_tools']['error'])
     assert not state['worker_alive'] and not state['native_tools']['calculating'],label
-    assert not any(name in state['calculator_memory'] for name in ['F1','F2','F0']),label
-    assert not any(name in state['calculator_programs'] for name in ['F1','F2','F0']),label
+    assert not any(name in state['calculator_memory'] for name in ['F1','F2','F3','F0']),label
+    assert not any(name in state['calculator_programs'] for name in ['F1','F2','F3','F0']),label
     if state['native_tools']['page'] is not None:
         assert state['native_session']['home_input']=='12+',label
-assert result('ppl_definitions')['result']=='{8,"X+0",X+0,2,8,"F1(X)+2",4,0,42,7,99}'
+def assert_complex_definition(outcome, prefix):
+    assert outcome['result'].startswith(prefix + ',8,"1+2*i",'), outcome
+    value = outcome['typed_result']['value'][-1]
+    assert (value['type'], value['real'], value['imaginary']) == ('complex', '1', '2'), value
+
+assert_complex_definition(result('ppl_definitions'), '{8,"X+0",X+0,2,8,"F1(X)+2",4,0,42,7,99')
 assert curves('symbolic')[0]['expression']=='X+0' and curves('symbolic')[0]['enabled']
 assert curves('symbolic')[1]['expression']=='F1(X)+2' and not curves('symbolic')[1]['enabled']
+assert curves('symbolic')[2]['expression']=='(1,2)' and not curves('symbolic')[2]['enabled']
 assert curves('symbolic')[9]['expression']=='42' and not curves('symbolic')[9]['enabled']
 assert states['numeric']['native_tools']['table'][:2]==[[0,0],[0.1,0.1]]
 assert result('atomic')['result']=='{1,1,"X+0",3,"",2}'
@@ -41,6 +47,9 @@ assert states['word_numeric']['native_numeric_values'][0][2]['word']==word
 assert states['word_numeric']['native_tools']['table'][:2]==[[0,0,255],[0.1,0.1,255]]
 for label,state in restored.items():
     assert state['native_tools']['memory']['graphs']['Function']==graph('final'),label
-assert restored['reopened_values']['native_session']['last_outcome']['result']=='{8,"X+0",2,1,#FF:-8h,#FF:-8h,99,7}'
+assert_complex_definition(
+    restored['reopened_values']['native_session']['last_outcome'],
+    '{8,"X+0",2,1,#FF:-8h,#FF:-8h,99,7',
+)
 assert restored['reopened_final']['native_session']['home_input']=='12+'
 print('Function definitions: actual PPL/string/quoted/scalar assignment, syntax-preserving getters, checked states, atomic rejection/clear, typed words, UI edit invalidation, Numeric values and separate-process restore passed')

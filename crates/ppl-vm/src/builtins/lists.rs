@@ -64,6 +64,20 @@ pub(crate) fn append_collection(
         }
         return append_item(machine, args, Some(item));
     }
+    if literal_payload
+        && let (Value::Real(base), Value::Str(text)) = (base, item)
+        && let Some((target, expression)) = text.split_once(":=")
+        && let target = target.trim()
+        && matches!(target.as_bytes(), [b'A'..=b'Z'])
+        && let Some(value) =
+            Real::parse_versioned(expression.trim(), machine.settings.numeric_version)
+    {
+        let suffix = ppl_compiler::builtins::APPEND_ARGUMENT_DIAGNOSTIC_SUFFIX;
+        let diagnostic = Value::str(format!("append({base},({target}:={value})){suffix}"));
+        machine.check_value(&diagnostic)?;
+        machine.store_home_value(target, Value::Real(value))?;
+        return Ok(diagnostic);
+    }
     let mut assignment = None;
     let text_item = if literal_payload
         && let Value::Str(text) = item
@@ -227,7 +241,12 @@ fn append_text_assignment<'a>(
         return Ok(None);
     };
     let target = target.trim();
-    if target != "HAngle" && !matches!(target.as_bytes(), [b'A'..=b'Z']) {
+    // The implicit coefficient 1 leaves the assignment target unchanged.
+    let target = match target.as_bytes() {
+        [b'1', b'A'..=b'Z'] => &target[1..],
+        _ => target,
+    };
+    if target != "HAngle" && !matches!(target.as_bytes(), [b'A'..=b'Z' | b'a'..=b'z']) {
         return Ok(None);
     }
     let pending = BTreeMap::new();
@@ -259,7 +278,7 @@ fn append_text_assignment<'a>(
     };
     Ok(Some(match payload {
         Some(payload) => TextAssignment {
-            target: Some(target),
+            target: (!matches!(target.as_bytes(), [b'a'..=b'z'])).then_some(target),
             payload,
         },
         None => TextAssignment {

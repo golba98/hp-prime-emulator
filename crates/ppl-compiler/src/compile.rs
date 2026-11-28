@@ -2389,7 +2389,7 @@ impl<'a> Compiler<'a> {
                 if let ExprKind::Binary(BinOp::Div, numerator, denominator) = &payload.kind {
                     let numerator_call = self.append_callback_operand(numerator, 0);
                     let denominator_call =
-                        self.append_callback_operand(denominator, 1 + u8::from(numerator_call));
+                        self.append_callback_operand(denominator, 1 + u16::from(numerator_call));
                     let literal_operands = matches!(numerator.kind, ExprKind::Number(_))
                         && matches!(denominator.kind, ExprKind::Number(_));
                     let leading_dot_numerator = literal_operands
@@ -2538,7 +2538,7 @@ impl<'a> Compiler<'a> {
         note.unverified = true;
     }
 
-    fn append_callback_operand(&mut self, expression: &Expr, preceding: u8) -> bool {
+    fn append_callback_operand(&mut self, expression: &Expr, preceding: u16) -> bool {
         if self.try_append_callback_operand(expression, preceding) {
             return true;
         }
@@ -2613,7 +2613,7 @@ impl<'a> Compiler<'a> {
         true
     }
 
-    fn try_append_callback_operand(&mut self, expression: &Expr, preceding: u8) -> bool {
+    fn try_append_callback_operand(&mut self, expression: &Expr, preceding: u16) -> bool {
         let Some(callback) = self.local_append_callback(expression) else {
             return false;
         };
@@ -2714,14 +2714,36 @@ impl<'a> Compiler<'a> {
                     _ => (arg, None),
                 };
                 if let ExprKind::Binary(BinOp::Div, numerator, denominator) = &quotient.kind {
-                    self.expr(numerator);
-                    self.expr(denominator);
+                    let before_argument = preceding + index.min(255) as u16;
+                    let nested_callbacks = if let (Some(numerator), Some(denominator)) = (
+                        self.local_append_callback(numerator),
+                        self.local_append_callback(denominator),
+                    ) {
+                        self.emit_append_callback(
+                            numerator,
+                            AppendCallbackContext::Collection {
+                                preceding: before_argument,
+                            },
+                        );
+                        self.emit_append_callback(
+                            denominator,
+                            AppendCallbackContext::Collection {
+                                preceding: before_argument + 2,
+                            },
+                        );
+                        true
+                    } else {
+                        self.expr(numerator);
+                        self.expr(denominator);
+                        false
+                    };
                     self.cur.emit(
                         Op::AppendCallbackArgumentQuotient {
-                            preceding: u16::from(preceding) + index.min(255) as u16,
+                            preceding: before_argument,
                             literal_operands: matches!(numerator.kind, ExprKind::Number(_))
                                 && matches!(denominator.kind, ExprKind::Number(_)),
                             diagnose_scalar: diagnose_scalar && literal_string_quotient(quotient),
+                            nested_callbacks,
                         },
                         quotient.span,
                     );

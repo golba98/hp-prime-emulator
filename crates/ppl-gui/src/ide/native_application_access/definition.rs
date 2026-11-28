@@ -39,11 +39,46 @@ impl Definition {
         })?;
         let value = match literal(&expression, settings)? {
             Some(value) => value,
-            None => PortableValue::Symbolic(ppl_cas::CasValue::Symbolic(source.clone())),
+            None => PortableValue::Symbolic(ppl_cas::CasValue::Symbolic(
+                complex_pair_text(&expression, settings).unwrap_or_else(|| source.clone()),
+            )),
         };
         Ok(Self { source, value })
     }
 }
+
+fn complex_pair_text(expression: &Expr, settings: &ppl_vm::Settings) -> Option<String> {
+    let E::ComplexPair(real, imaginary) = &expression.kind else {
+        return None;
+    };
+    let (PortableValue::Real(real), PortableValue::Real(imaginary)) = (
+        literal(real, settings).ok()??,
+        literal(imaginary, settings).ok()??,
+    ) else {
+        return None;
+    };
+    if imaginary.is_zero() {
+        return None;
+    }
+    // Keep the stored pair as the executable source. Bare reads expose the
+    // original symbolic spelling, with ASCII i instead of the numeric glyph.
+    let sign = if imaginary.is_negative() { '-' } else { '+' };
+    let magnitude = imaginary.abs();
+    let term = if magnitude == Real::ONE {
+        "i".to_owned()
+    } else {
+        format!("{}*i", magnitude.ppl_source())
+    };
+    let text = if real.is_zero() && !imaginary.is_negative() {
+        term
+    } else if real.is_zero() {
+        format!("-{term}")
+    } else {
+        format!("{}{sign}{term}", real.ppl_source())
+    };
+    Some(text)
+}
+
 fn literal(
     expression: &Expr,
     settings: &ppl_vm::Settings,

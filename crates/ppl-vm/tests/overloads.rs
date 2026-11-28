@@ -285,19 +285,15 @@ fn verify_append(fixture: &str, entry: &str) {
             format!("{:x}", Sha256::digest(source)),
             case["source_sha256"]
         );
-        let actual = Run::new(name, source).call(entry, &[]).unwrap();
-        let actual = project(&actual);
-        let actual = actual.as_array().unwrap();
         let expected = case["expected"].as_array().unwrap();
-        assert_eq!(actual.len(), expected.len(), "{name}");
-        let holdouts = case["holdout_indices"].as_array().unwrap();
-        for (index, (actual, expected)) in actual.iter().zip(expected).enumerate() {
-            if !holdouts
-                .iter()
-                .any(|value| value.as_u64() == Some(index as u64))
-            {
-                assert_eq!(actual, expected, "{name}, control {index}");
-            }
+        for version in [
+            ppl_math::NumericVersion::Legacy15157,
+            ppl_math::NumericVersion::Current15751,
+        ] {
+            let mut run = Run::new(name, source);
+            run.machine.settings.numeric_version = version;
+            let actual = project(&run.call(entry, &[]).unwrap());
+            assert_eq!(actual.as_array().unwrap(), expected, "{name}, {version:?}");
         }
     }
 }

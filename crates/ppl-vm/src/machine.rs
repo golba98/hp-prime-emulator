@@ -1571,12 +1571,22 @@ impl Machine {
                 preceding,
                 literal_operands,
                 diagnose_scalar,
+                nested_callbacks,
             } => {
-                let denominator = self.pop();
-                let numerator = self.pop();
+                let (denominator, denominator_fault) = self.pop_append_operand(nested_callbacks)?;
+                let (numerator, numerator_fault) = self.pop_append_operand(nested_callbacks)?;
                 let base = &self.stack[self.stack.len() - 1 - usize::from(preceding)];
                 let collection_base = matches!(base, Value::List(_) | Value::Matrix(_));
-                let value = if collection_base
+                let value = if let Some(fault) = numerator_fault.or(denominator_fault) {
+                    match fault {
+                        AppendCallbackFault::BadArgType => {
+                            Value::str(RuntimeError::kind(ErrorKind::BadArgType).to_string())
+                        }
+                        AppendCallbackFault::DivisionByZero => {
+                            return Err(RuntimeError::kind(ErrorKind::DivisionByZero));
+                        }
+                    }
+                } else if collection_base
                     && !literal_operands
                     && is_positive_integral_zero_quotient(&numerator, &denominator)
                 {
@@ -2123,7 +2133,7 @@ impl Machine {
         }
     }
 
-    fn check_value(&self, v: &Value) -> RtResult<()> {
+    pub(crate) fn check_value(&self, v: &Value) -> RtResult<()> {
         match v {
             Value::Str(s) if s.len() > self.limits.max_string_bytes => Err(RuntimeError::new(
                 ErrorKind::ResourceLimit(ResourceKind::Memory),

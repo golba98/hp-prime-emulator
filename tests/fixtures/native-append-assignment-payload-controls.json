@@ -112,9 +112,7 @@
           "1"
         ]
       ],
-      "holdout_indices": [
-        6
-      ]
+      "holdout_indices": []
     },
     {
       "name": "assignment_base_and_scope",
@@ -214,9 +212,7 @@
           "\"A:=A+1\""
         ]
       ],
-      "holdout_indices": [
-        3
-      ]
+      "holdout_indices": []
     },
     {
       "name": "assignment_guards_and_faults",
@@ -316,9 +312,7 @@
           "77"
         ]
       ],
-      "holdout_indices": [
-        6
-      ]
+      "holdout_indices": []
     }
   ]
 }
