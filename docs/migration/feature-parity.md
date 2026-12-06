@@ -12,7 +12,7 @@
 
 This document establishes the comprehensive feature parity inventory and behavioral specification for migrating from the legacy Python prototype (`golba98/hp-prime-ppl-python`) to the high-performance Rust implementation (`ppl-*` modular workspace).
 
-The legacy Python baseline achieved **156 passing tests** (and 3 skipped tests) across 10 pytest test modules (`docs/reports/python-baseline-pytest.txt`). In this migration phase:
+The legacy Python baseline achieved **156 passing tests** (and 3 skipped tests) across 10 pytest test modules (historical baseline). In this migration phase:
 1. All 156 Python test capabilities were inventoried, categorized, and mapped to the target Rust architecture crates.
 2. Core architectural and behavioral divergences between the Python prototype and authentic HP Prime hardware semantics were identified, analyzed, and documented.
 3. A comprehensive Rust parity integration test suite comprising **41 automated test cases** was implemented in `crates/ppl-vm/tests/parity.rs` (accessible also via `tests/test_parity.rs`).
@@ -82,7 +82,7 @@ During the parity analysis, several significant behavioral divergences were iden
 
 ## 4. Comprehensive Inventory of Original Python Tests
 
-Below is the complete inventory of all 156 passing tests from `docs/reports/python-baseline-pytest.txt`, categorized with their target Rust crate and test coverage mapping:
+Below is the complete inventory of all 156 passing tests from the historical Python baseline, categorized with their target Rust crate and test coverage mapping:
 
 ### 4.1. `test_command_specs.py` (7 tests)
 | Original Python Test | Domain | Rust Target Crate | Status | Parity Notes |
@@ -407,3 +407,9 @@ cleanup after the Rust implementation and regression suites were established.
 The comparisons above are historical migration evidence, not instructions to run
 a current Python backend. Git history preserves the removed implementation.
 Python helpers for desktop tests and maintenance remain.
+
+The retired Python implementation is not a supported execution backend. Active
+Python maintenance and desktop-test helpers remain. Original firmware and guest
+storage are supplied privately and are never redistributed. Linux firmware
+checks require explicit assets; native Windows CI excludes `prime-emulator`.
+Historical test counts describe their original runs, not current guarantees.

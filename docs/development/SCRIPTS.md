@@ -90,8 +90,7 @@ scripts/maintenance/show-tree.sh 3
 The wrapper resolves the repository independently of the caller's working
 directory, forwards each argument unchanged, and uses `exec` to preserve Cargo's
 exit status. It deliberately selects `../.cache/prime-emulator-target`, matching
-`.cargo/config.toml`. In this checkout that resolves to
-`/home/k9-vortex/Development/4-Rust/.cache/prime-emulator-target`. Do not change
+`.cargo/config.toml`, under the checkout's parent directory. Do not change
 this to a new target directory or clean the cache: Unicorn's native build needs
 a space-free build location.
 
@@ -230,3 +229,25 @@ Add focused tests for protocol/output contracts and use temporary directories
 for generated data. Document optional private fixtures and skips explicitly.
 New documentation needs a precise `.gitignore` exception; never broadly unignore
 private research assets.
+
+## Documentation review
+
+Agent working notes and comparison reports default to ignored `.private/`.
+Public Markdown paths require explicit review in
+`scripts/maintenance/public-documentation.json`; package READMEs, fixture notes,
+notices and curated research are eligible, but are not blanket-approved.
+Run `python3 scripts/maintenance/check_documentation.py` before publication.
+Install local hooks with
+`python3 scripts/maintenance/check_documentation.py --install-hooks` (existing
+unrelated hooks are preserved and require manual integration).
+The local pre-commit check uses the index; pre-push checks outgoing tips. CI
+checks the committed tree. Hooks can be bypassed and CI runs after push: inspect
+outgoing changes, archives and package contents before sending anything public.
+Neither these checks nor deleting a current file erases historical exposure.
+
+IDE tests use `cargo test -p ppl-cli --test ide_e2e`; tier filters include
+`tier1_coverage`, `tier2_boundary`, `tier3_pairwise` and `tier4_scenarios`.
+The suite combines feature coverage, boundary cases, pairwise interactions and
+application scenarios. A green headless model suite does not by itself prove
+rendered GUI or physical hardware behavior. See `tests/ide_xvfb_smoke/README.md`
+for desktop checks. Test completion requires no generated public report.

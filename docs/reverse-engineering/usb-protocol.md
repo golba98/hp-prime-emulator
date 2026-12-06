@@ -116,8 +116,8 @@ Report: [0x00][seq][...up to 63 bytes of payload...]
   Do not derive capture FPS from connector type or theoretical USB speed.
 
 These observations are specific to the connected G1/build. See the
-[live mirror performance report](../device/LIVE_MIRROR_PERFORMANCE_REPORT.md)
-for preserved evidence, timing distributions, format limitations, and validation.
+[live screen guide](../device/live-screen.md)
+for timing boundaries, format limitations, and diagnostic reproduction.
 
 ### 3.4 File Request (`0xF8`)
 - **Host Send:** `[0xF8, 0x01, size u32 BE, type, namelen, crc lo, crc hi, name UTF-16LE + 0x00 0x00]`
@@ -387,3 +387,11 @@ The calculator exposes a vendor HID protocol, not a standard USB keyboard
 usage-page interface. Therefore transmitted Program Catalog navigation and
 PPL invocation remain unsupported for this tested encoding. Direct deletion
 is physically verified independently of these execution limitations.
+
+### F8 name termination evidence
+
+The 2026-10-22 G1 build 15157 experiment compared terminated and unterminated
+UTF-16LE F8 names, with and without report padding. Only terminated names
+returned CRC-valid objects. Report padding alone did not fix retrieval.
+Timeout alone is not a general proof of absence; guarded mutations require
+independent positive controls and the current transaction safeguards.

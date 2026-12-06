@@ -1,20 +1,10 @@
 # Phase 1 Research Report
 
-**Period:** 2026-10-23 · **Repository state:** branch `rust-rewrite`, clean
-tree at start, no project code modified · **Deliverables:** this
-`docs/emulator/` set · **Research material:** isolated, gitignored, under
-`scratch/research/` (upstream checkouts, firmware image, validation project).
+Research date: 2026-10-23. Upstream revisions and firmware identities below
+define the scope of these historical findings.
 
 ## 1. What was investigated
 
-1. **Repository state** — the actual project root is
-   `Development/4-Rust/3-HP Prime Emulator` (the CWD at task start was an
-   unrelated C++ project and was not touched). Existing Rust workspace: 10
-   crates implementing a PPL re-implementation, differential testing against
-   a physical G1, and USB tooling — all preserved untouched. Note: this
-   repository's `.gitignore` intentionally excludes `docs/**/*.md`
-   (session-generated engineering docs); the new documents live on disk and
-   are intentionally not committed, consistent with repo policy.
 2. **PrimU2** (upstream commit `461d994`, 2026-06-19) — full source audit:
    executor, ELF/PE loaders, SVC dispatcher and marshalling, memory manager,
    threads/sync, interrupt & timer controllers, LCD/input, VFS, devices,
@@ -96,21 +86,3 @@ See EMULATION_ARCHITECTURE.md for the full comparison and the crate layout.
 headlessly under Unicorn with the SVC dispatch layer and reach a *measurable
 guest heartbeat* (event-loop polling), with every unimplemented service
 logged and ranked — not a GUI, not a full calculator.
-
-## 6. Documents created
-
-- `docs/emulator/README.md` — index and conclusions
-- `docs/emulator/PRIMU2_SOURCE_AUDIT.md` — deliverable A
-- `docs/emulator/FEDORA_COMPATIBILITY.md` — deliverable B
-- `docs/emulator/FIRMWARE_ARCHITECTURE.md` — deliverable C
-- `docs/emulator/PPL_COMPILER_RESEARCH.md` — deliverable D
-- `docs/emulator/SVC_COVERAGE.md` — deliverable E
-- `docs/emulator/EMULATION_ARCHITECTURE.md` — deliverable F
-- `docs/emulator/PHASE2_IMPLEMENTATION_PLAN.md` — deliverable G
-- this file — deliverable H
-
-Research artifacts (gitignored, `scratch/research/`): upstream checkouts,
-firmware image + extracted components, `svc_coverage_full.tsv`,
-`firmware_called_svcs.json`, validation project. No project code, tests,
-build files, or tracked files were modified; no commits were made (per
-AGENTS.md authorization rules).

@@ -2,3 +2,10 @@
 *.hpprgm -text
 *.HPPRGM -text
 *.ppl -text
+
+# Defense in depth for Git archives; never track these paths.
+/.private export-ignore
+/.agents export-ignore
+/.claude export-ignore
+/scratch export-ignore
+/artifacts export-ignore

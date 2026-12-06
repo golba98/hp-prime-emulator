@@ -143,3 +143,11 @@ soft keyword followed by `:=` or an operator is a name (k30, k36).
 None of the rules above have been checked on the physical G1 in this
 change. A hardware check would be an opt-in `ppl compare` run with
 `ZZT_*` programs; until then, rulings rest on the User Guide.
+
+## Frontend validation
+
+Native frontend validation checks statement semicolons, export headers,
+identifier syntax, comma-separated LOCAL declarations, assignment `:=`,
+double-quoted strings and argument lists before execution. Diagnostics carry
+source locations and may include hints. Native acceptance is independent of
+original-firmware acceptance; use the documented parity workflow for comparisons.

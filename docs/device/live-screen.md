@@ -67,7 +67,7 @@ Pacing waits only for the remaining time before the next eligible capture. A slo
 
 On the tested static dialog, full capture measured about **0.94–0.95 FPS**, with a roughly **1.01 s wait before the first response** and **43 ms transfer**. Fast capture measured **2.58 FPS** at 160×120. The connected G1 enumerated at **480 Mb/s**, with 64-byte interrupt reports and a 125 µs descriptor interval. Connector type or theoretical link bandwidth does not explain its one-second pre-response wait. Firmware scheduling and screenshot generation cannot be separated from each other using host-side timing alone.
 
-These are measured results for one screen/build, not guaranteed rates. See [the performance report](LIVE_MIRROR_PERFORMANCE_REPORT.md) for distributions, limitations, and remaining manual tests.
+These are measured results for one screen/build, not guaranteed rates. Use the diagnostics below to measure distributions for your screen and build; changed-screen and sustained-stream acceptance require separate validation.
 
 ## Diagnostics and reproduction
 
