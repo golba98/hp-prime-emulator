@@ -429,9 +429,14 @@ pub fn import(req: &ImportRequest) -> Result<ImportReport, ImportError> {
     }
     if let Some(ex) = &existing
         && ex != &final_path
-        && !same_target
     {
-        std::fs::remove_file(ex).map_err(io)?;
+        if same_target {
+            // The new contents went into the old directory entry; give it
+            // the requested spelling (a case-only rename, e.g. on APFS).
+            std::fs::rename(ex, &final_path).map_err(io)?;
+        } else {
+            std::fs::remove_file(ex).map_err(io)?;
+        }
     }
     fsync_dir(&dir)?;
 

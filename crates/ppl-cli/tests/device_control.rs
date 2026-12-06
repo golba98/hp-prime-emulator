@@ -93,7 +93,7 @@ fn physical_requests_never_fall_back_to_emulation() {
     }
 }
 #[test]
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 fn firmware_default_diagnosis_is_local_and_exposes_missing_runner() {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("LOCAL.hpprgm");
@@ -112,7 +112,7 @@ fn firmware_default_diagnosis_is_local_and_exposes_missing_runner() {
     assert_eq!(r["execution_confirmed"], false);
 }
 #[test]
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 fn debug_preserves_source_and_resumes_only_changed_revisions_with_same_limit() {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("LOCAL.hpprgm");
@@ -287,7 +287,7 @@ fn wrong_service_identity_prevents_source_request_and_export() {
     ));
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 #[test]
 fn genuine_device_diagnosis_distinguishes_local_valid_and_invalid_firmware_results() {
     let Some(firmware) = std::env::var_os("PRIME_TEST_FIRMWARE") else {

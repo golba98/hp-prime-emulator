@@ -1,10 +1,9 @@
-#![cfg(target_os = "linux")]
+#![cfg(unix)]
 //! Genuine M8 CLI tests. Explicit assets fail on bad configuration; unset skips.
 use serde_json::Value;
 use std::{
     path::{Path, PathBuf},
-    process::{Command, Stdio},
-    time::{Duration, Instant},
+    process::Command,
 };
 struct Env {
     fw: PathBuf,
@@ -212,7 +211,12 @@ fn m8_unicode_container_and_fresh_boot() {
     assert_eq!(r["output"][0]["text"], "Hello from HP Prime!");
 }
 #[test]
+#[cfg(target_os = "linux")] // Inspects descendants through /proc.
 fn m8_timeouts_cancellation_and_no_orphans() {
+    use std::{
+        process::Stdio,
+        time::{Duration, Instant},
+    };
     let Some(e) = env() else { return };
     let (r, _) = invoke(&e, "run", "LOOP", &["--max-time", "0.25"], 4);
     assert_eq!(r["status"], "timed_out");
@@ -273,6 +277,7 @@ fn m8_timeouts_cancellation_and_no_orphans() {
     std::fs::write(dir.join("timings.json"),serde_json::to_vec_pretty(&serde_json::json!({"total_s":started.elapsed().as_secs_f64(),"cancellation_s":cancel.elapsed().as_secs_f64()})).unwrap()).unwrap();
     println!("M8 cancellation artifacts {}", dir.display());
 }
+#[cfg(target_os = "linux")]
 fn checkpoint(p: &Path) -> bool {
     let Ok(entries) = std::fs::read_dir(p) else {
         return false;
