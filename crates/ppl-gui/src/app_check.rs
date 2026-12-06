@@ -6,7 +6,7 @@
 //! (one firmware boot per Check, about 7 s) gives the verdict instead.
 use super::*;
 use ppl_engine::{checking, source::Source};
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 use std::sync::{Arc, Mutex};
 pub(super) struct CheckJob {
     pub rx: std::sync::mpsc::Receiver<(TabId, u64, String, CheckOutcome)>,
@@ -20,26 +20,26 @@ pub(super) enum CheckOutcome {
         direct_error: Option<String>,
     },
     /// A direct original-firmware compiler call.
-    #[cfg(target_os = "linux")]
+    #[cfg(unix)]
     Direct {
         verdict: ppl_engine::session::CheckVerdict,
         elapsed_ms: f64,
     },
 }
 /// The direct checker's lifecycle (shared with its starter thread).
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 #[derive(Default)]
 pub(super) enum DirectState {
     #[default]
     Idle,
     Starting,
-    #[cfg(target_os = "linux")]
+    #[cfg(unix)]
     Ready(Arc<ppl_engine::direct_check::DirectChecker>),
     /// Start failed; the reason is reported once, then `Disabled`.
     Unavailable(String),
     Disabled,
 }
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 pub(super) type DirectSlot = Arc<Mutex<DirectState>>;
 impl Drop for CheckJob {
     fn drop(&mut self) {
@@ -79,7 +79,7 @@ impl IdeDesktopApp {
         let ctx = ctx.clone();
         self.explicit_check = Some(CheckJob { rx, cancel });
         std::thread::spawn(move || {
-            #[cfg(target_os = "linux")]
+            #[cfg(unix)]
             let direct_error = match direct {
                 Some(checker) => {
                     let started = std::time::Instant::now();
@@ -99,7 +99,7 @@ impl IdeDesktopApp {
                 }
                 None => None,
             };
-            #[cfg(not(target_os = "linux"))]
+            #[cfg(not(unix))]
             let direct_error: Option<String> = direct;
             let result = Source::text(&text, &title)
                 .map(|source| checking::check(source, options.as_ref(), &signal));
@@ -114,7 +114,7 @@ impl IdeDesktopApp {
 
     /// The warm direct checker, if ready. Otherwise starts it in the
     /// background when the firmware and initialized data are configured.
-    #[cfg(target_os = "linux")]
+    #[cfg(unix)]
     fn direct_checker(
         &mut self,
         options: Option<&ppl_engine::firmware::Options>,
@@ -148,7 +148,7 @@ impl IdeDesktopApp {
         });
         None
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(unix))]
     fn direct_checker(
         &mut self,
         _options: Option<&ppl_engine::firmware::Options>,
@@ -177,7 +177,7 @@ impl IdeDesktopApp {
                 }
                 self.apply_firmware_check(id, revision, &title, *result);
             }
-            #[cfg(target_os = "linux")]
+            #[cfg(unix)]
             CheckOutcome::Direct {
                 verdict,
                 elapsed_ms,
@@ -186,7 +186,7 @@ impl IdeDesktopApp {
     }
 
     /// Records a direct original-firmware Check of `revision`.
-    #[cfg(any(target_os = "linux", test))]
+    #[cfg(any(unix, test))]
     pub(super) fn apply_direct_check(
         &mut self,
         id: TabId,

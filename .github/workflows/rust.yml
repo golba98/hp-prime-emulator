@@ -21,6 +21,9 @@ jobs:
           - os: ubuntu-latest
             name: Linux — native and firmware infrastructure
             exclude: ""
+          - os: macos-14
+            name: macOS arm64 — native and firmware infrastructure
+            exclude: ""
           - os: windows-latest
             name: Windows — native engine
             exclude: "--exclude prime-emulator"

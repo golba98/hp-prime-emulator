@@ -1,11 +1,11 @@
 //! Engine integration without GUI, USB, Unicorn, or global signal handlers.
 pub mod arguments;
 pub mod checking;
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 pub mod direct_check;
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 pub mod firmware;
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(unix))]
 #[path = "firmware_unsupported.rs"]
 pub mod firmware;
 pub mod firmware_options;

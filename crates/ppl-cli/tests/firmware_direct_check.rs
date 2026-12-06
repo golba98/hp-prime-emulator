@@ -1,4 +1,4 @@
-#![cfg(target_os = "linux")]
+#![cfg(unix)]
 //! Direct original-firmware Check (M9) against stored firmware results from
 //! tests/diagnostics/reference. Needs PRIME_TEST_FIRMWARE, PRIME_TEST_RUNNER
 //! and PRIME_TEST_INIT_DATA; skips when the firmware is unset.
