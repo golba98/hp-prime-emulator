@@ -104,7 +104,10 @@ fn inspect_resolved(
         if unix {
             Ok("Firmware process supervision is available on this platform".into())
         } else {
-            Err("Firmware mode currently requires Linux or macOS; Native PPL remains available".into())
+            Err(
+                "Firmware mode currently requires Linux or macOS; Native PPL remains available"
+                    .into(),
+            )
         },
     );
     let paths = match paths {
