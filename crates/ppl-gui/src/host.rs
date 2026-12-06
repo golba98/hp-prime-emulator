@@ -163,6 +163,11 @@ impl GuiSharedState {
         lock(&self.dialog_events).push_back(event);
         self.key_condvar.notify_all();
     }
+    /// The modal events queued so far, for tests without a worker.
+    #[cfg(test)]
+    pub(crate) fn take_dialog_events(&self) -> Vec<DialogEvent> {
+        lock(&self.dialog_events).drain(..).collect()
+    }
     pub fn publish_clipboard(&self, text: String) {
         *lock(&self.dialog_clipboard) = Some(text);
         self.notify_redraw();

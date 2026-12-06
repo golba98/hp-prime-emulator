@@ -5,7 +5,8 @@ exposes genuine firmware compilation and execution alongside the independent
 native Rust engine. Firmware assets are supplied locally and are not distributed.
 
 Start with the [unified CLI report](M8_UNIFIED_CLI_REPORT.md). Firmware execution
-currently requires Linux. The desktop IDE offers both engines: Native PPL, and
+is verified on Linux. It also builds on macOS (Apple Silicon), where running it
+is still being validated. The desktop IDE offers both engines: Native PPL, and
 G1 Firmware, a live original-firmware calculator ([M12](M12_FULL_CALCULATOR_REPORT.md)).
 
 ## Native calculator fonts

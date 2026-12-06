@@ -138,7 +138,7 @@ fn json_is_one_document_and_explicit_entry_is_respected() {
 fn missing_assets_and_unsupported_values_never_fall_back() {
     let code = "EXPORT HELLO() BEGIN PRINT(\"NATIVE FALLBACK\"); END;";
     for (extra, expected) in [
-        (vec![], if cfg!(target_os = "linux") { 11 } else { 8 }),
+        (vec![], if cfg!(unix) { 11 } else { 8 }),
         (vec!["--args", "[\"x\"]"], 8),
     ] {
         let mut a = vec!["run", "-c", code, "--engine", "firmware", "--json"];
@@ -235,10 +235,10 @@ fn invalid_containers_and_extreme_malformed_arguments_are_structured() {
         r#"[{"type":"real","value":"7","extra":1e400}]"#,
         "--json",
     ]);
-    // On non-Linux platforms the firmware backend reports platform
+    // On non-Unix platforms the firmware backend reports platform
     // unavailability before it can validate firmware-specific arguments.
     let result: serde_json::Value = serde_json::from_str(&o).unwrap();
-    if cfg!(target_os = "linux") {
+    if cfg!(unix) {
         assert_eq!(c, 7, "{o}");
         assert_eq!(result["status"], "invalid_arguments");
     } else {

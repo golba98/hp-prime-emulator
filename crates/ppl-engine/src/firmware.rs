@@ -844,6 +844,7 @@ exit 0
         assert!(d.path().join("unrelated").is_file());
     }
     #[test]
+    #[cfg(target_os = "linux")] // Inspects descendants through /proc.
     fn cancellation_during_process_and_missing_explicit_runner() {
         let _fixture_lock = FIXTURES.lock().unwrap();
         let (dir, source, options) = fixture("hang");

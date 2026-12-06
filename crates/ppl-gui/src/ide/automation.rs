@@ -111,6 +111,15 @@ pub enum AutoStep {
     WaitMs(u64),
     /// Capture the rendered window to a PNG.
     WindowScreenshot(PathBuf),
+    /// Capture the detached calculator window to a PNG.
+    CalculatorWindowScreenshot(PathBuf),
+    /// Move the calculator into its own window (`true`) or back to the dock.
+    DetachCalculator(bool),
+    /// Move the pointer (window points) and optionally click a button there.
+    Pointer {
+        pos: egui::Pos2,
+        button: Option<egui::PointerButton>,
+    },
     /// Activate the editor tab at this index.
     SelectTab(usize),
     /// Show a bottom dock tab: "output", "problems", "variables", "callstack".
@@ -192,6 +201,9 @@ pub struct Automation {
     pending_drag: std::collections::VecDeque<Vec<egui::Event>>,
     /// Window screenshot requested and not yet delivered.
     pending_screenshot: Option<PathBuf>,
+    /// When a requested capture is given up (immediate viewports cannot be
+    /// captured by eframe's glow backend).
+    screenshot_deadline: Option<std::time::Instant>,
     /// Sizes and scale observed at each window screenshot, for the dump.
     captures: Vec<serde_json::Value>,
     screenshots: Vec<ScreenshotResult>,
@@ -330,6 +342,23 @@ impl Automation {
                         s.get("index").and_then(|v| v.as_u64()).unwrap_or(0) as usize,
                     ),
                     "dock" => AutoStep::Dock(get_str("tab")),
+                    "window_screenshot" if get_str("viewport") == "calculator" => {
+                        AutoStep::CalculatorWindowScreenshot(get_path("path").unwrap_or_default())
+                    }
+                    "pointer" => AutoStep::Pointer {
+                        pos: egui::pos2(
+                            s.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32,
+                            s.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32,
+                        ),
+                        button: match get_str("button").as_str() {
+                            "primary" => Some(egui::PointerButton::Primary),
+                            "secondary" => Some(egui::PointerButton::Secondary),
+                            _ => None,
+                        },
+                    },
+                    "detach_calculator" => AutoStep::DetachCalculator(
+                        s.get("detach").and_then(|v| v.as_bool()).unwrap_or(true),
+                    ),
                     "window_screenshot" => {
                         AutoStep::WindowScreenshot(get_path("path").unwrap_or_default())
                     }
@@ -411,6 +440,7 @@ impl Automation {
             pending_pointer_release: None,
             pending_drag: Default::default(),
             pending_screenshot: None,
+            screenshot_deadline: None,
             captures: Vec::new(),
             screenshots: Vec::new(),
             screenshot_failure: Arc::default(),
@@ -512,15 +542,18 @@ impl Automation {
         }
         loop {
             if let Some(path) = self.pending_screenshot.clone() {
-                // Wait for the frame capture requested by WindowScreenshot.
-                let image = ctx.input(|i| {
-                    i.events.iter().find_map(|e| match e {
-                        egui::Event::Screenshot {
-                            image, user_data, ..
-                        } if user_data.data.is_none() => Some(image.clone()),
-                        _ => None,
+                // Wait for the frame capture requested by WindowScreenshot
+                // (or by CalculatorWindowScreenshot, collected by its window).
+                let image = ctx
+                    .input(|i| {
+                        i.events.iter().find_map(|e| match e {
+                            egui::Event::Screenshot {
+                                image, user_data, ..
+                            } if user_data.data.is_none() => Some(image.clone()),
+                            _ => None,
+                        })
                     })
-                });
+                    .or_else(|| app.calc_window_screenshot.take());
                 match image {
                     Some(image) => {
                         let result = save_color_image(&image, &path);
@@ -554,6 +587,22 @@ impl Automation {
                             }),
                         }));
                     }
+                    None if self
+                        .screenshot_deadline
+                        .is_some_and(|d| std::time::Instant::now() >= d) =>
+                    {
+                        // eframe's glow renderer never captures a second
+                        // (immediate) window; report it instead of waiting.
+                        self.record_screenshot(
+                            self.next - 1,
+                            "window",
+                            path.clone(),
+                            Err("no frame capture arrived before the deadline".into()),
+                        );
+                        self.pending_screenshot = None;
+                        self.finish(app, ctx);
+                        return;
+                    }
                     None => {
                         ctx.request_repaint();
                         return;
@@ -568,7 +617,12 @@ impl Automation {
             }
             // Consume screenshot responses even after focus loss, but never
             // advance past keyboard input that could not be delivered.
-            if !ctx.input(|i| i.focused) || !self.pending_events.is_empty() {
+            // A detached calculator window holding the keyboard is still this
+            // application in front: its scripted steps do not need the IDE
+            // window's own focus.
+            let focused = ctx.input(|i| i.focused)
+                || (app.calculator_windowed() && app.state.calc_input_focus);
+            if !focused || !self.pending_events.is_empty() {
                 ctx.request_repaint_after(Duration::from_millis(50));
                 return;
             }
@@ -1070,8 +1124,36 @@ impl Automation {
             }
             AutoStep::WaitMs(_) => unreachable!("handled in pump"),
             AutoStep::WindowScreenshot(path) => {
+                self.screenshot_deadline =
+                    Some(std::time::Instant::now() + std::time::Duration::from_secs(10));
                 self.pending_screenshot = Some(path);
                 ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(Default::default()));
+            }
+            AutoStep::CalculatorWindowScreenshot(path) => {
+                app.calc_window_screenshot = None;
+                self.screenshot_deadline =
+                    Some(std::time::Instant::now() + std::time::Duration::from_secs(3));
+                self.pending_screenshot = Some(path);
+                ctx.send_viewport_cmd_to(
+                    crate::ide::calc_window::viewport_id(),
+                    egui::ViewportCommand::Screenshot(Default::default()),
+                );
+            }
+            AutoStep::Pointer { pos, button } => {
+                self.pending_events.push(egui::Event::PointerMoved(pos));
+                if let Some(button) = button {
+                    for pressed in [true, false] {
+                        self.pending_events.push(egui::Event::PointerButton {
+                            pos,
+                            button,
+                            pressed,
+                            modifiers: egui::Modifiers::NONE,
+                        });
+                    }
+                }
+            }
+            AutoStep::DetachCalculator(detach) => {
+                app.handle_action(IdeAction::DetachCalculator(detach), ctx);
             }
             AutoStep::SelectTab(i) => {
                 if i < app.editor.tabs.len() {
@@ -1297,6 +1379,12 @@ impl Automation {
                 "max": [app.display.last_display_rect.max.x, app.display.last_display_rect.max.y],
             },
         });
+        dump["calc_window"] = json!({
+            "prefs": state.calc_window,
+            "windowed": app.calculator_windowed(),
+            "presentation": format!("{:?}", app.presentation),
+            "ide_window_open": app.ide_window_open,
+        });
         dump["screenshot_results"] = json!(self.screenshots);
         dump["calculator_font"] = app.native_fonts.snapshot();
         dump["native_model_results"] = json!(app.native_tools.memory.models.results);
@@ -1504,6 +1592,7 @@ mod tests {
             pending_pointer_release: None,
             pending_drag: Default::default(),
             pending_screenshot: None,
+            screenshot_deadline: None,
             captures: vec![],
             screenshots: vec![],
             screenshot_failure: Arc::default(),
@@ -1569,6 +1658,50 @@ mod tests {
     }
 
     #[test]
+    fn a_focused_detached_calculator_window_keeps_the_script_running() {
+        let ctx = egui::Context::default();
+        let mut app = IdeDesktopApp::default();
+        let mut automation = Automation {
+            steps: vec![AutoStep::FontSize(17.0), AutoStep::FontSize(19.0)],
+            next: 0,
+            dump_path: std::env::temp_dir().join("ppl-detached-focus-unused.json"),
+            wait_deadline: None,
+            dumped: false,
+            pending_events: vec![],
+            pending_pointer_release: None,
+            pending_drag: Default::default(),
+            pending_screenshot: None,
+            screenshot_deadline: None,
+            captures: vec![],
+            screenshots: vec![],
+            screenshot_failure: Arc::default(),
+            last_pump_frame: None,
+            snapshots: vec![],
+            lcd_watch: None,
+            timeouts: vec![],
+            started: Instant::now(),
+        };
+        let unfocused = || egui::RawInput {
+            focused: false,
+            ..Default::default()
+        };
+        // The IDE window is in the background and no calculator window has
+        // the keyboard: the script waits.
+        let _ = ctx.run(unfocused(), |ctx| automation.pump(&mut app, ctx));
+        assert_eq!(automation.next, 0);
+        // The detached calculator window has the keyboard: the script goes on.
+        app.state.calc_window.detached = true;
+        app.state.calc_input_focus = true;
+        let _ = ctx.run(unfocused(), |ctx| automation.pump(&mut app, ctx));
+        assert_eq!(automation.next, 1);
+        assert_eq!(app.state.editor_font_size, 17.0);
+        // Calculator focus only counts while the calculator has its own window.
+        app.state.calc_window.detached = false;
+        let _ = ctx.run(unfocused(), |ctx| automation.pump(&mut app, ctx));
+        assert_eq!(automation.next, 1);
+    }
+
+    #[test]
     fn repeated_layout_passes_do_not_merge_independent_input_steps() {
         let ctx = egui::Context::default();
         let mut app = IdeDesktopApp::default();
@@ -1593,6 +1726,7 @@ mod tests {
             pending_pointer_release: None,
             pending_drag: Default::default(),
             pending_screenshot: None,
+            screenshot_deadline: None,
             captures: Vec::new(),
             screenshots: Vec::new(),
             screenshot_failure: Arc::default(),

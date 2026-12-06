@@ -203,7 +203,7 @@ pub(super) fn required_overlay(case: &str) -> Option<&'static str> {
     }
 }
 
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 pub(super) fn validate_artifacts(
     d: &Value,
     root: &std::path::Path,

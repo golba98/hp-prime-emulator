@@ -261,4 +261,5 @@ as its fallback.
 - Firmware-backend Run of a valid program can still end with "Firmware
   runtime: Unsupported" while the calculator screen shows the right value
   (runtime-evidence capture, outside diagnostics).
-- Linux only (the managed runner).
+- Verified on Linux (the managed runner); it builds on macOS but is not yet
+  validated there.

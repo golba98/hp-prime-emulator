@@ -388,10 +388,18 @@ mod tests {
         assert!(gate.try_snapshot().is_none());
         thread::sleep(STARVED_AFTER);
         assert!(gate.try_snapshot().is_none());
+        assert!(gate.state.lock().unwrap().requested.is_some());
         drop(active);
+        // No capture follows. The hold is never longer than REQUEST_HOLD...
+        let hold = gate.state.lock().unwrap().held();
+        assert!(hold.is_none_or(|hold| hold <= REQUEST_HOLD));
         let started = Instant::now();
         drop(gate.enter());
-        assert!(started.elapsed() <= REQUEST_HOLD + Duration::from_millis(50));
+        // ...and entry outlasts it with no capture and no wake-up from another
+        // thread. A timed wait overshoots by tens of milliseconds on a busy
+        // machine, so this limit only rules out a wait unrelated to the hold.
+        assert!(started.elapsed() < Duration::from_secs(1));
+        assert!(gate.state.lock().unwrap().held().is_none());
     }
     #[test]
     fn a_briefly_busy_capture_does_not_hold_the_guest() {

@@ -40,6 +40,9 @@ cargo run --bin ppl -- run examples/FIREWORKS.hpprgm --png out.png
 # Launch the native interactive GUI window
 cargo run --bin ppl -- gui examples/FIREWORKS.hpprgm
 
+# Open the calculator alone in its borderless window
+cargo run --bin ppl -- calc --zoom 100
+
 # Run the interactive step debugger
 cargo run --bin ppl -- debug examples/FIREWORKS.hpprgm
 

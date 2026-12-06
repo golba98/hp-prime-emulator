@@ -13,9 +13,9 @@ use std::{
     time::{Duration, Instant},
 };
 
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 use crate::session::Packet;
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 use std::{
     io::Read,
     process::{Command as Process, Stdio},
@@ -69,12 +69,12 @@ impl LiveSession {
         cancel: &Cancellation,
         resume_live: bool,
     ) -> Result<Self, String> {
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(unix))]
         {
             let _ = (options, profile, cancel, resume_live);
-            Err("Firmware live sessions currently require Linux".into())
+            Err("Firmware live sessions currently require Linux or macOS".into())
         }
-        #[cfg(target_os = "linux")]
+        #[cfg(unix)]
         {
             use std::os::unix::process::CommandExt;
             let runner = crate::firmware::discover_runner(options.runner.as_deref())?;
@@ -668,7 +668,7 @@ fn verify_inspection(
     }
     Ok(())
 }
-#[cfg(any(target_os = "linux", test))]
+#[cfg(any(unix, test))]
 fn checkpoint_fingerprint(
     firmware: &Path,
     rom: Option<&Path>,
@@ -776,7 +776,7 @@ fn verify_execution(
 impl Drop for LiveSession {
     fn drop(&mut self) {
         self.events.take();
-        #[cfg(target_os = "linux")]
+        #[cfg(unix)]
         crate::firmware::kill_process_group(self.child.id());
         let _ = self.child.kill();
         let _ = self.child.wait();

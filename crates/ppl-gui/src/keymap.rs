@@ -1,8 +1,9 @@
 //! HP Prime keyboard mapping (0–50 grid) to PC keyboard events.
 //!
-//! Maps `winit` keyboard events (`PhysicalKey`, `Key`, and textual input)
-//! to HP Prime key codes according to the physical and functional layout
-//! of the HP Prime calculator.
+//! One table, [`BINDINGS`], maps PC keys to the calculator's 51 keys for the
+//! IDE, the standalone calculator window and the winit runner. Printable
+//! keys are typed text; every other calculator key has a named key or a
+//! chord with [`Chord::Mod`] (⌃ on macOS, Alt elsewhere).
 
 use winit::keyboard::{Key, KeyCode, NamedKey, PhysicalKey};
 
@@ -128,7 +129,8 @@ pub fn hp_key_name(code: i64) -> Option<&'static str> {
 /// 3. The physical key position (number row, numpad, letter shortcuts), so
 ///    digits still work on layouts whose unshifted number row types symbols.
 pub fn map_winit_key(logical: &Key, physical: PhysicalKey, text: Option<&str>) -> Option<i64> {
-    // 1. Check logical NamedKey
+    // 1. Check logical NamedKey: the shared table, plus modifier keys,
+    //    which act as the calculator's own Shift and Alpha in this runner.
     if let Key::Named(named) = logical {
         let code = named_pc_key(named).and_then(egui_key_to_hp);
         if code.is_some() {
@@ -180,6 +182,331 @@ pub fn map_char(s: &str) -> Option<i64> {
     }
 }
 
+/// Modifiers a PC binding needs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Chord {
+    /// No modifier.
+    Plain,
+    /// Desktop Shift.
+    Shift,
+    /// The calculator chord modifier: ⌃ Control on macOS, Alt elsewhere
+    /// (⌘/Ctrl stay application commands; ⌥ on macOS types characters).
+    Mod,
+}
+
+/// One PC key binding for a calculator key.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Binding {
+    pub key: egui::Key,
+    pub chord: Chord,
+    pub code: i64,
+}
+
+const fn bind(key: egui::Key, chord: Chord, code: i64) -> Binding {
+    Binding { key, chord, code }
+}
+
+/// The single PC keyboard table, shared by the IDE, the standalone
+/// calculator window and (for named keys) the winit runner.
+///
+/// Printable keys (digits, letters, operators) normally arrive as typed
+/// text; their `Plain` entries apply only when a key event has no text.
+pub const BINDINGS: &[Binding] = {
+    use Chord::{Mod, Plain, Shift};
+    use egui::Key as K;
+    &[
+        // Navigation and editing.
+        bind(K::ArrowUp, Plain, KEY_UP),
+        bind(K::ArrowDown, Plain, KEY_DOWN),
+        bind(K::ArrowLeft, Plain, KEY_LEFT),
+        bind(K::ArrowRight, Plain, KEY_RIGHT),
+        bind(K::Escape, Plain, KEY_ESC),
+        bind(K::Enter, Plain, KEY_ENTER),
+        bind(K::Backspace, Plain, KEY_DEL),
+        bind(K::Delete, Plain, KEY_DEL),
+        bind(K::Home, Plain, KEY_HOME),
+        bind(K::Tab, Plain, KEY_ALPHA),
+        bind(K::Tab, Shift, KEY_SHIFT),
+        // Function keys, as on HP's own Virtual Calculator.
+        bind(K::F1, Plain, KEY_APPS),
+        bind(K::F2, Plain, KEY_SYMB),
+        bind(K::F3, Plain, KEY_HELP),
+        bind(K::F4, Plain, KEY_HOME),
+        bind(K::F5, Plain, KEY_PLOT),
+        bind(K::F6, Plain, KEY_VIEW),
+        bind(K::F7, Plain, KEY_CAS),
+        bind(K::F8, Plain, KEY_NUM),
+        bind(K::F9, Plain, KEY_MENU),
+        bind(K::F11, Plain, KEY_POW),
+        bind(K::F12, Plain, KEY_ON),
+        bind(K::PageUp, Plain, KEY_PLOT),
+        bind(K::PageDown, Plain, KEY_NUM),
+        bind(K::End, Plain, KEY_MENU),
+        // Chords: every calculator key without a character of its own.
+        bind(K::A, Mod, KEY_APPS),
+        bind(K::S, Mod, KEY_SYMB),
+        bind(K::P, Mod, KEY_PLOT),
+        bind(K::N, Mod, KEY_NUM),
+        bind(K::H, Mod, KEY_HOME),
+        bind(K::Slash, Mod, KEY_HELP),
+        bind(K::C, Mod, KEY_CAS),
+        bind(K::V, Mod, KEY_VIEW),
+        bind(K::M, Mod, KEY_MENU),
+        bind(K::R, Mod, KEY_VARS),
+        bind(K::B, Mod, KEY_TOOLBOX),
+        bind(K::U, Mod, KEY_TEMPLATE),
+        bind(K::X, Mod, KEY_XTN),
+        bind(K::F, Mod, KEY_ABC),
+        bind(K::W, Mod, KEY_POW),
+        bind(K::I, Mod, KEY_SIN),
+        bind(K::O, Mod, KEY_COS),
+        bind(K::T, Mod, KEY_TAN),
+        bind(K::L, Mod, KEY_LN),
+        bind(K::G, Mod, KEY_LOG),
+        bind(K::Q, Mod, KEY_SQR),
+        bind(K::Z, Mod, KEY_NEG),
+        bind(K::E, Mod, KEY_EEX),
+        bind(K::Enter, Mod, KEY_ON),
+        // Fallbacks for printable keys whose event carries no text.
+        bind(K::Num0, Plain, KEY_0),
+        bind(K::Num1, Plain, KEY_1),
+        bind(K::Num2, Plain, KEY_2),
+        bind(K::Num3, Plain, KEY_3),
+        bind(K::Num4, Plain, KEY_4),
+        bind(K::Num5, Plain, KEY_5),
+        bind(K::Num6, Plain, KEY_6),
+        bind(K::Num7, Plain, KEY_7),
+        bind(K::Num8, Plain, KEY_8),
+        bind(K::Num9, Plain, KEY_9),
+        bind(K::Plus, Plain, KEY_PLUS),
+        bind(K::Minus, Plain, KEY_MINUS),
+        bind(K::Slash, Plain, KEY_DIV),
+        bind(K::Period, Plain, KEY_DOT),
+        bind(K::Comma, Plain, KEY_COMMA),
+        bind(K::Equals, Plain, KEY_ENTER),
+        bind(K::Space, Plain, KEY_ANS),
+        bind(K::X, Plain, KEY_TIMES),
+        bind(K::S, Plain, KEY_SIN),
+        bind(K::C, Plain, KEY_COS),
+        bind(K::T, Plain, KEY_TAN),
+        bind(K::L, Plain, KEY_LN),
+        bind(K::E, Plain, KEY_EEX),
+    ]
+};
+
+/// Whether the calculator chord modifier is held (⌃ on macOS, Alt elsewhere).
+pub fn mod_held(m: &egui::Modifiers) -> bool {
+    if cfg!(target_os = "macos") {
+        m.ctrl && !m.mac_cmd
+    } else {
+        m.alt && !m.ctrl
+    }
+}
+
+/// Short name of the chord modifier for legends and help.
+pub const MOD_LABEL: &str = if cfg!(target_os = "macos") {
+    "⌃"
+} else {
+    "Alt+"
+};
+
+/// Whether a key normally produces typed text (and so belongs to text entry
+/// rather than to a calculator key, unless a chord modifier is held).
+pub fn types_text(key: egui::Key) -> bool {
+    use egui::Key as K;
+    matches!(
+        key,
+        K::Num0
+            | K::Num1
+            | K::Num2
+            | K::Num3
+            | K::Num4
+            | K::Num5
+            | K::Num6
+            | K::Num7
+            | K::Num8
+            | K::Num9
+            | K::Plus
+            | K::Minus
+            | K::Slash
+            | K::Backslash
+            | K::Period
+            | K::Comma
+            | K::Equals
+            | K::Space
+            | K::Colon
+            | K::Semicolon
+            | K::Quote
+            | K::Backtick
+            | K::OpenBracket
+            | K::CloseBracket
+            | K::OpenCurlyBracket
+            | K::CloseCurlyBracket
+            | K::Pipe
+            | K::Questionmark
+            | K::Exclamationmark
+    ) || key.name().len() == 1 && key.name().chars().all(|c| c.is_ascii_uppercase())
+}
+
+/// A resolved calculator key press: the key, and whether calculator Shift
+/// must be pressed first (desktop Shift with a calculator key).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CalcPress {
+    pub code: i64,
+    pub with_shift: bool,
+}
+
+/// The calculator key for a PC key event, or `None` when it is not one
+/// (including printable keys, which are typed text unless chorded).
+pub fn binding_for(key: egui::Key, mods: egui::Modifiers) -> Option<CalcPress> {
+    let find = |chord| {
+        BINDINGS
+            .iter()
+            .find(|b| b.key == key && b.chord == chord)
+            .map(|b| b.code)
+    };
+    if mods.command && !mod_held(&mods) {
+        return None;
+    }
+    if mod_held(&mods) {
+        return find(Chord::Mod).map(|code| CalcPress {
+            code,
+            with_shift: mods.shift,
+        });
+    }
+    if types_text(key) {
+        return None;
+    }
+    if mods.shift {
+        if let Some(code) = find(Chord::Shift) {
+            return Some(CalcPress {
+                code,
+                with_shift: false,
+            });
+        }
+        return find(Chord::Plain).map(|code| CalcPress {
+            code,
+            with_shift: true,
+        });
+    }
+    find(Chord::Plain).map(|code| CalcPress {
+        code,
+        with_shift: false,
+    })
+}
+
+/// The calculator key a printable PC key stands for when its event
+/// carries no text (synthetic input, some IMEs).
+pub fn text_key_fallback(key: egui::Key) -> Option<i64> {
+    types_text(key)
+        .then(|| {
+            BINDINGS
+                .iter()
+                .find(|b| b.key == key && b.chord == Chord::Plain)
+                .map(|b| b.code)
+        })
+        .flatten()
+}
+
+/// Remembers which calculator key each held PC key pressed, so a release
+/// reaches the same key even if modifiers changed in between.
+#[derive(Debug, Default, Clone)]
+pub struct PcKeyTracker {
+    held: std::collections::HashMap<egui::Key, i64>,
+}
+
+impl PcKeyTracker {
+    pub fn press(&mut self, key: egui::Key, code: i64) {
+        self.held.insert(key, code);
+    }
+    /// The calculator key to release for this PC key, if it pressed one.
+    pub fn release(&mut self, key: egui::Key) -> Option<i64> {
+        self.held.remove(&key)
+    }
+    pub fn clear(&mut self) {
+        self.held.clear();
+    }
+    pub fn is_empty(&self) -> bool {
+        self.held.is_empty()
+    }
+}
+
+/// The PC keys for calculator key `code`, best first, for the legend
+/// overlay and tooltips: a chord or named key, else the character to type.
+pub fn pc_key_labels(code: i64) -> Vec<String> {
+    let mut labels = Vec::new();
+    for b in BINDINGS.iter().filter(|b| b.code == code) {
+        let label = match (b.chord, b.key) {
+            (Chord::Mod, key) => format!("{MOD_LABEL}{}", key_label(key)),
+            (Chord::Shift, key) => format!("⇧{}", key_label(key)),
+            (Chord::Plain, key) if !types_text(key) => key_label(key),
+            _ => continue,
+        };
+        if !labels.contains(&label) {
+            labels.push(label);
+        }
+    }
+    labels.sort_by_key(|l| {
+        (
+            !l.starts_with(MOD_LABEL),
+            l.starts_with('F') && l.len() <= 3,
+        )
+    });
+    if let Some(typed) = typed_label(code) {
+        labels.insert(0, typed.to_owned());
+    }
+    labels
+}
+
+/// The one-line PC label printed on a calculator key.
+pub fn pc_key_label(code: i64) -> Option<String> {
+    pc_key_labels(code).into_iter().next()
+}
+
+fn key_label(key: egui::Key) -> String {
+    use egui::Key as K;
+    match key {
+        K::ArrowUp => "↑".into(),
+        K::ArrowDown => "↓".into(),
+        K::ArrowLeft => "←".into(),
+        K::ArrowRight => "→".into(),
+        K::Enter => "⏎".into(),
+        K::Backspace => "⌫".into(),
+        K::Delete => "⌦".into(),
+        K::Escape => "Esc".into(),
+        K::Tab => "Tab".into(),
+        K::PageUp => "PgUp".into(),
+        K::PageDown => "PgDn".into(),
+        other => other.symbol_or_name().into(),
+    }
+}
+
+/// The character typed for keys that have one.
+fn typed_label(code: i64) -> Option<&'static str> {
+    Some(match code {
+        KEY_0 => "0",
+        KEY_1 => "1",
+        KEY_2 => "2",
+        KEY_3 => "3",
+        KEY_4 => "4",
+        KEY_5 => "5",
+        KEY_6 => "6",
+        KEY_7 => "7",
+        KEY_8 => "8",
+        KEY_9 => "9",
+        KEY_PLUS => "+",
+        KEY_MINUS => "-",
+        KEY_TIMES => "*",
+        KEY_DIV => "/",
+        KEY_DOT => ".",
+        KEY_COMMA => ",",
+        KEY_PAREN => "(",
+        KEY_POW => "^",
+        KEY_ANS => "Space",
+        _ => return None,
+    })
+}
+
 /// Unified key translation mapping across physical ID, native PPL code,
 /// firmware scan code, labels, and PC keyboard shortcuts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -208,7 +535,7 @@ pub const KEY_MAPPINGS: [KeyMapping; 51] = [
         ppl_code: 1,
         device_code: 0x0091,
         primary_label: "Symb",
-        secondary_label: "S-Setup",
+        secondary_label: "Setup",
         alpha_label: "",
         pc_key: Some(egui::Key::F2),
     },
@@ -253,7 +580,7 @@ pub const KEY_MAPPINGS: [KeyMapping; 51] = [
         ppl_code: 6,
         device_code: 0x00B2,
         primary_label: "Plot",
-        secondary_label: "P-Setup",
+        secondary_label: "Setup",
         alpha_label: "",
         pc_key: Some(egui::Key::PageUp),
     },
@@ -298,7 +625,7 @@ pub const KEY_MAPPINGS: [KeyMapping; 51] = [
         ppl_code: 11,
         device_code: 0x00B3,
         primary_label: "Num",
-        secondary_label: "N-Setup",
+        secondary_label: "Setup",
         alpha_label: "",
         pc_key: Some(egui::Key::PageDown),
     },
@@ -677,52 +1004,12 @@ pub fn lookup_by_device_code(code: u16) -> Option<&'static KeyMapping> {
 }
 
 /// Looks up key mapping by host PC key (egui Key), including navigation and operator aliases.
+/// Only unmodified ([`Chord::Plain`]) bindings are considered.
 pub fn lookup_by_pc_key(key: egui::Key) -> Option<&'static KeyMapping> {
-    let id: u8 = match key {
-        egui::Key::F1 => 0,
-        egui::Key::F2 => 1,
-        egui::Key::ArrowUp => 2,
-        egui::Key::F3 => 3,
-        egui::Key::Escape => 4,
-        egui::Key::Home | egui::Key::F4 => 5,
-        egui::Key::PageUp | egui::Key::F5 => 6,
-        egui::Key::ArrowLeft => 7,
-        egui::Key::ArrowRight => 8,
-        egui::Key::F6 => 9,
-        egui::Key::F7 => 10,
-        egui::Key::PageDown | egui::Key::F8 => 11,
-        egui::Key::ArrowDown => 12,
-        egui::Key::End | egui::Key::F9 => 13,
-        egui::Key::Backspace | egui::Key::Delete => 19,
-        egui::Key::F11 => 20,
-        egui::Key::S => 21,
-        egui::Key::C => 22,
-        egui::Key::T => 23,
-        egui::Key::L => 24,
-        egui::Key::Comma => 29,
-        egui::Key::Enter | egui::Key::Equals => 30,
-        egui::Key::E => 31,
-        egui::Key::Num7 => 32,
-        egui::Key::Num8 => 33,
-        egui::Key::Num9 => 34,
-        egui::Key::Slash => 35,
-        egui::Key::Tab => 36,
-        egui::Key::Num4 => 37,
-        egui::Key::Num5 => 38,
-        egui::Key::Num6 => 39,
-        egui::Key::X => 40,
-        egui::Key::Num1 => 42,
-        egui::Key::Num2 => 43,
-        egui::Key::Num3 => 44,
-        egui::Key::Minus => 45,
-        egui::Key::F12 => 46,
-        egui::Key::Num0 => 47,
-        egui::Key::Period => 48,
-        egui::Key::Space => 49,
-        egui::Key::Plus => 50,
-        _ => return None,
-    };
-    lookup_by_physical(id)
+    BINDINGS
+        .iter()
+        .find(|b| b.key == key && b.chord == Chord::Plain)
+        .and_then(|b| lookup_by_ppl_code(b.code as i32))
 }
 
 /// Maps an egui key to an HP Prime keycode (0–50 grid).
@@ -1409,6 +1696,124 @@ mod tests {
                 "host modifiers must not emit stray calculator keys"
             );
         }
+    }
+    #[test]
+    fn every_calculator_key_is_reachable_from_the_pc_keyboard() {
+        for code in 0..=50 {
+            let typed = typed_label(code).is_some();
+            let bound = BINDINGS
+                .iter()
+                .any(|b| b.code == code && (b.chord != Chord::Plain || !types_text(b.key)));
+            assert!(typed || bound, "{:?} has no PC key", hp_key_name(code));
+            let label = pc_key_label(code).unwrap();
+            assert!(
+                label.chars().count() <= 5,
+                "{code}: legend {label:?} too long"
+            );
+        }
+    }
+
+    #[test]
+    fn no_chord_is_bound_twice() {
+        let mut seen = std::collections::HashSet::new();
+        for b in BINDINGS {
+            assert!(
+                seen.insert((b.key, b.chord)),
+                "{:?} {:?} bound twice",
+                b.key,
+                b.chord
+            );
+        }
+    }
+
+    #[test]
+    fn application_commands_never_reach_the_calculator() {
+        use egui::Key as K;
+        // ⌘ on macOS, Ctrl elsewhere: the IDE's own shortcuts.
+        for key in [
+            K::N,
+            K::O,
+            K::S,
+            K::W,
+            K::B,
+            K::K,
+            K::J,
+            K::F,
+            K::H,
+            K::G,
+            K::U,
+            K::C,
+            K::V,
+            K::Z,
+        ] {
+            assert_eq!(binding_for(key, egui::Modifiers::COMMAND), None, "{key:?}");
+        }
+    }
+
+    #[test]
+    fn chords_shift_and_text_resolve_as_documented() {
+        let chord = if cfg!(target_os = "macos") {
+            egui::Modifiers::CTRL
+        } else {
+            egui::Modifiers::ALT
+        };
+        let press = |key, mods| binding_for(key, mods);
+        assert_eq!(
+            press(egui::Key::S, chord),
+            Some(CalcPress {
+                code: KEY_SYMB,
+                with_shift: false
+            })
+        );
+        assert_eq!(
+            press(egui::Key::S, chord | egui::Modifiers::SHIFT),
+            Some(CalcPress {
+                code: KEY_SYMB,
+                with_shift: true
+            })
+        );
+        // Printable keys are text unless chorded.
+        assert_eq!(press(egui::Key::S, egui::Modifiers::NONE), None);
+        assert_eq!(press(egui::Key::Num7, egui::Modifiers::NONE), None);
+        assert_eq!(text_key_fallback(egui::Key::Num7), Some(KEY_7));
+        // Tab is Alpha; Shift+Tab is the calculator's Shift, not Shift+Alpha.
+        assert_eq!(
+            press(egui::Key::Tab, egui::Modifiers::NONE),
+            Some(CalcPress {
+                code: KEY_ALPHA,
+                with_shift: false
+            })
+        );
+        assert_eq!(
+            press(egui::Key::Tab, egui::Modifiers::SHIFT),
+            Some(CalcPress {
+                code: KEY_SHIFT,
+                with_shift: false
+            })
+        );
+        // Desktop Shift with a named calculator key is a Shift shortcut.
+        assert_eq!(
+            press(egui::Key::Home, egui::Modifiers::SHIFT),
+            Some(CalcPress {
+                code: KEY_HOME,
+                with_shift: true
+            })
+        );
+        // On macOS ⌥ types characters and is never the chord modifier.
+        if cfg!(target_os = "macos") {
+            assert!(!mod_held(&egui::Modifiers::ALT));
+            assert!(mod_held(&egui::Modifiers::CTRL));
+        }
+    }
+
+    #[test]
+    fn releases_follow_the_key_that_was_pressed() {
+        let mut tracker = PcKeyTracker::default();
+        tracker.press(egui::Key::S, KEY_SYMB);
+        // The chord modifier was released first: the release still finds Symb.
+        assert_eq!(tracker.release(egui::Key::S), Some(KEY_SYMB));
+        assert_eq!(tracker.release(egui::Key::S), None);
+        assert!(tracker.is_empty());
     }
 }
 

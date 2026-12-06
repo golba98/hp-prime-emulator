@@ -5,7 +5,7 @@
 
 Write, check, debug, and run HP Prime PPL programs on your desktop. The project includes a graphical editor, a native Rust execution engine, and a CLI for working with programs and a connected calculator.
 
-The native engine runs without a calculator or firmware files. An optional Linux backend runs separately supplied HP Prime G1 firmware. This is an independent project and is not affiliated with HP.
+The native engine runs without a calculator or firmware files. An optional backend runs separately supplied HP Prime G1 firmware; it is verified on Linux, and it builds on macOS, where running it is still being validated. This is an independent project and is not affiliated with HP.
 
 ![PPL editor and calculator display](assets/ide-display-output.png)
 
@@ -53,6 +53,29 @@ Statistics 1Var and 2Var provide editable D/C column tables, five analysis defin
 Geometry opens a full-screen drawing canvas. Choose a supported **Cmds** tool, tap a location or object, and press Enter to confirm each selection; Esc finishes the tool. Free points can be dragged. **Symb** edits named definitions and **Num** evaluates measurements; check a measurement to show it on the drawing. Constructions and measurements update when their defining points or calculator values change. Current tools cover points, lines, segments, rays, circles, triangles, selected point transformations and measurements. Exact CAS geometry, point-on-curve, function/tangent/trace tools and PPL/Home geometry-object bindings remain unavailable.
 
 Spreadsheet uses a cell grid with inline math editing. Arrow keys move the selection; **Go To** accepts an address, range or saved name. **Select** or dragging selects a block, and the row/column headers select whole rows or columns. **Format** changes names, number formats, font size, text/fill colors, alignment, quote display and selected row/column dimensions (`-1` restores automatic sizing). Input forms retain invalid drafts for correction. Enter moves down by default; **Go →** switches to moving right. Inputs without `=` keep their entered value; formulas beginning with `=` recalculate from current Home values. `SUM` and `AVERAGE` accept cell blocks, including named blocks. Formatting and worksheet contents persist. Desktop Home and PPL can read or assign `Spreadsheet.A1`, absolute references and single-cell names; `EXPR` uses the same typed values. Attribute `(1)` reads/copies a symbolic formula definition and `(3)` accesses the number format. CAS arithmetic can read worksheet operands. Cancelling PPL `INPUT` or `CHOOSE` preserves a retained formula; confirming stores the selected/entered value. Qualified reads recalculate from live Home values and worksheet settings; firmware can retain a cached result within a running PPL program, so that refresh timing differs. CAS cell evaluation/qualified assignment, other attribute slots, row/column formulas, sorting, worksheet CHOOSE controls and block paste remain unavailable.
+
+## Calculator window
+
+To use the calculator on its own, without the IDE:
+
+```bash
+cargo run --release --bin ppl -- calc
+cargo run --release --bin ppl -- calc --zoom 150 --on-top
+```
+
+The calculator opens in a borderless window that keeps its size, position
+and level between runs. Drag the housing to move it, and right-click it (or
+use the ··· button that appears over the top bezel) for zoom, Always on top,
+appearance, engine, Home/Programs and **Open IDE**. ⌘+ and ⌘− (Ctrl on Linux
+and Windows) step through the zoom presets, ⌘0 returns to 100% and ⌘W quits.
+A zoom larger than the display is reduced to fit.
+
+In the IDE, **Detach** in the calculator panel moves the calculator into the
+same kind of window; closing that window returns it to the panel. The PC
+keyboard works the same in both; see
+[Desktop typing](docs/emulator/DESKTOP_TYPING.md#pc-keyboard). Hold ⌃ (Alt on
+Linux and Windows) on the calculator to see which PC key presses each
+calculator key.
 
 ## Use the CLI
 

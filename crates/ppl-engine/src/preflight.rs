@@ -77,12 +77,12 @@ pub fn inspect(engine: Engine, overrides: AssetPaths) -> PreflightReport {
     } else {
         overrides.resolve()
     };
-    inspect_resolved(engine, resolved, cfg!(target_os = "linux"))
+    inspect_resolved(engine, resolved, cfg!(unix))
 }
 fn inspect_resolved(
     engine: Engine,
     paths: Result<AssetPaths, String>,
-    linux: bool,
+    unix: bool,
 ) -> PreflightReport {
     let mut report = PreflightReport {
         schema_version: 1,
@@ -101,10 +101,13 @@ fn inspect_resolved(
     report.add(
         "platform",
         None,
-        if linux {
-            Ok("Firmware process supervision is available on Linux".into())
+        if unix {
+            Ok("Firmware process supervision is available on this platform".into())
         } else {
-            Err("Firmware mode currently requires Linux; Native PPL remains available".into())
+            Err(
+                "Firmware mode currently requires Linux or macOS; Native PPL remains available"
+                    .into(),
+            )
         },
     );
     let paths = match paths {
@@ -222,7 +225,7 @@ mod tests {
         assert!(!report.passed());
     }
     #[test]
-    #[cfg(target_os = "linux")]
+    #[cfg(unix)]
     fn valid_files_do_not_claim_runtime_or_protocol_verification() {
         let root = tempfile::tempdir().unwrap();
         let firmware = root.path().join("firmware.elf");

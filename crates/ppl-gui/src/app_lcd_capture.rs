@@ -110,7 +110,15 @@ impl IdeDesktopApp {
         }
         if !self.lcd_capture_actions.is_empty() && !ctx.input(|i| i.pointer.any_down()) {
             for action in std::mem::take(&mut self.lcd_capture_actions) {
-                if let Some(stamp) = &current {
+                if current
+                    .as_ref()
+                    .is_some_and(|stamp| stamp.viewport_id != egui::ViewportId::ROOT)
+                {
+                    self.fail_lcd_capture(
+                        action,
+                        "Return the calculator to the IDE to capture Native tool screens".into(),
+                    );
+                } else if let Some(stamp) = &current {
                     if let Err(error) =
                         self.native_lcd_capture
                             .request(ctx, stamp.clone(), action.clone())
