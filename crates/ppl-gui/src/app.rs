@@ -6,6 +6,8 @@
 
 #[path = "app_variables.rs"]
 mod app_variable_integration;
+#[path = "app_calc_window.rs"]
+mod calc_window_integration;
 #[path = "app_catalog.rs"]
 mod catalog_integration;
 #[path = "app_check.rs"]
@@ -30,6 +32,16 @@ mod statistics_integration;
 mod user_keys_integration;
 #[path = "app_workspace.rs"]
 mod workspace;
+
+/// Which window is the main one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Presentation {
+    /// `ppl gui`: the IDE, with the calculator docked or detached.
+    #[default]
+    Ide,
+    /// `ppl calc`: the calculator alone; the IDE opens as a second window.
+    Calculator,
+}
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -73,6 +85,17 @@ pub struct IdeDesktopApp {
     installed_catalog_sources: std::collections::BTreeMap<String, String>,
     installed_catalog_entries: Vec<crate::ide::native::CatalogEntry>,
     pub state: IdeAppState,
+    /// Main window: the IDE or the calculator.
+    pub presentation: Presentation,
+    /// `ppl calc`: the IDE window is open.
+    pub ide_window_open: bool,
+    /// The calculator window's position when it (re)opened, applied once.
+    calc_window_open_at: Option<egui::Pos2>,
+    /// Inner size and level last requested for a root calculator window.
+    calc_window_size_sent: Option<egui::Vec2>,
+    calc_window_on_top_sent: Option<bool>,
+    /// Automation: a capture of the detached calculator window.
+    pub(crate) calc_window_screenshot: Option<std::sync::Arc<egui::ColorImage>>,
     pub firmware: Option<crate::ide::firmware::FirmwareClient>,
     /// A switched-off session whose helper may still be exiting; the next
     /// Start waits for it, since it holds the calculator profile.
@@ -125,8 +148,8 @@ pub struct IdeDesktopApp {
     touch_start_time: Option<std::time::Instant>,
     touch_sample_time: Option<std::time::Instant>,
     deferred_touch_end: Option<(ppl_vm::host::Touch, std::time::Instant)>,
-    prev_shift_held: bool,
-    prev_alpha_held: bool,
+    /// Calculator key each held PC key pressed, so releases match presses.
+    pub(crate) pc_keys: crate::keymap::PcKeyTracker,
     pub menu_bar: MenuBar,
     pub toolbar: ToolBar,
     pub explorer: ProgramExplorer,
@@ -221,6 +244,12 @@ impl Default for IdeDesktopApp {
             installed_catalog_sources: Default::default(),
             installed_catalog_entries: Vec::new(),
             state: IdeAppState::default(),
+            presentation: Presentation::Ide,
+            ide_window_open: false,
+            calc_window_open_at: None,
+            calc_window_size_sent: None,
+            calc_window_on_top_sent: None,
+            calc_window_screenshot: None,
             firmware: None,
             firmware_retired: None,
             display_session: 0,
@@ -259,8 +288,7 @@ impl Default for IdeDesktopApp {
             touch_start_time: None,
             touch_sample_time: None,
             deferred_touch_end: None,
-            prev_shift_held: false,
-            prev_alpha_held: false,
+            pc_keys: crate::keymap::PcKeyTracker::default(),
             menu_bar: MenuBar::new(),
             toolbar: ToolBar::new(),
             explorer: ProgramExplorer::new(),
@@ -340,11 +368,6 @@ fn load_panel_preferences(
         .or_else(|| read_key(PANEL_STATE_KEY))
         .or_else(|| read_key("ide_panel_state"))
         .or_else(|| versioned_path.and_then(|p| read_file(&p.with_file_name("layout.json"))))
-}
-
-/// Maps an egui key to an HP Prime keycode (0–50 grid).
-pub(crate) fn egui_key_to_hp(key: egui::Key) -> Option<i64> {
-    crate::keymap::egui_key_to_hp(key)
 }
 
 impl IdeDesktopApp {
@@ -1605,7 +1628,26 @@ impl IdeDesktopApp {
                 self.state.show_explorer = !self.state.show_explorer;
             }
             IdeAction::ToggleCalculator => {
-                self.state.show_calculator = !self.state.show_calculator;
+                if self.state.calc_window.detached {
+                    self.dock_calculator();
+                } else {
+                    self.state.show_calculator = !self.state.show_calculator;
+                }
+            }
+            IdeAction::DetachCalculator(detach) => {
+                if detach {
+                    self.detach_calculator();
+                } else {
+                    self.dock_calculator();
+                }
+            }
+            IdeAction::SetCalculatorZoom(percent) => {
+                self.state.calc_window.zoom = f32::from(percent) / 100.0;
+            }
+            IdeAction::ToggleIdeWindow => {
+                if self.presentation == Presentation::Calculator {
+                    self.ide_window_open = !self.ide_window_open;
+                }
             }
             IdeAction::ToggleBottomDock => {
                 self.state.show_bottom_dock = !self.state.show_bottom_dock;
@@ -1812,6 +1854,12 @@ impl eframe::App for IdeDesktopApp {
         self.show_native_font_problem(ctx);
     }
 
+    /// Transparent, so a calculator window shows only the drawn body; the
+    /// IDE's panels cover their whole window.
+    fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
+        [0.0; 4]
+    }
+
     fn on_exit(&mut self, gl: Option<&eframe::glow::Context>) {
         if let Some(gl) = gl {
             self.native_tools.release_statistics_cursor_overlay(gl);
@@ -1855,13 +1903,17 @@ impl IdeDesktopApp {
         self.poll_firmware();
         self.refresh_native_catalog();
         self.state.input_owner = self.native_input_owner();
-        if !self.state.firmware_backend {
+        // A calculator in its own window reads that window's keyboard.
+        let windowed = self.calculator_windowed();
+        if !windowed && !self.state.firmware_backend {
             self.route_native_keyboard(ctx);
         }
         self.poll_native_tools(ctx);
 
-        // Handle keyboard shortcuts
-        self.menu_bar.handle_shortcuts(ctx, &mut self.state);
+        // IDE shortcuts belong to the window that shows the IDE.
+        if self.presentation == Presentation::Ide {
+            self.menu_bar.handle_shortcuts(ctx, &mut self.state);
+        }
 
         // Process any queued actions
         let actions = self.state.take_actions();
@@ -1884,65 +1936,29 @@ impl IdeDesktopApp {
         }
 
         // Forward VM input while the calculator panel holds keyboard focus.
-        if self.state.firmware_backend {
+        if !windowed && self.state.firmware_backend {
             self.forward_calc_keys(ctx);
         }
 
-        // Top Panel: Menu Bar
-        egui::TopBottomPanel::top("menu_bar")
-            .exact_height(24.0)
-            .show(ctx, |ui| {
-                self.menu_bar.render(ui, &mut self.state);
-            });
-
-        // Top Panel: Action Toolbar
-        egui::TopBottomPanel::top("toolbar")
-            .exact_height(40.0)
-            .show(ctx, |ui| {
-                self.toolbar.render(ui, &mut self.state);
-            });
-
-        // Bottom Panel: Status Bar
-        if self.state.show_status_bar {
-            egui::TopBottomPanel::bottom("status_bar")
-                .exact_height(22.0)
-                .show(ctx, |ui| {
-                    self.status_bar.render(ui, &mut self.state);
-                });
-        }
-
-        self.render_workspace(ctx);
-        self.consume_native_tool(ctx);
-        if self.native_tools.page.is_none() {
-            self.route_native_pointer(ctx);
-        }
-        self.render_native_tools(ctx);
-        self.poll_composed_lcd(ctx);
-        if self
-            .controller
-            .shared
-            .active_dialog
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .is_some()
-            && ctx.input(|i| i.pointer.primary_pressed())
-        {
-            if let Some(touch) = ctx
-                .input(|i| i.pointer.interact_pos())
-                .and_then(|pos| self.display.project_pointer_pos(pos))
-            {
-                self.controller
-                    .shared
-                    .push_dialog_event(crate::dialog::DialogEvent::Pointer {
-                        x: touch.x,
-                        y: touch.y,
-                    });
+        match self.presentation {
+            Presentation::Ide => {
+                self.ide_panels(ctx);
+                if self.calculator_windowed() {
+                    self.show_calculator_viewport(ctx);
+                } else {
+                    self.calculator_lcd_frame(ctx);
+                }
+            }
+            Presentation::Calculator => {
+                self.calculator_window(ctx);
+                if self.ide_window_open {
+                    self.show_ide_viewport(ctx);
+                }
             }
         }
         if let Some(text) = self.controller.shared.take_dialog_clipboard() {
             ctx.copy_text(text);
         }
-        self.forward_touch(ctx);
         self.persist_native_ui();
 
         // Focus transition: clear held keys when focus is lost.
@@ -1965,8 +1981,7 @@ impl IdeDesktopApp {
             self.deferred_touch_end = None;
             self.touch_start_time = None;
             self.touch_sample_time = None;
-            self.prev_shift_held = false;
-            self.prev_alpha_held = false;
+            self.pc_keys.clear();
         }
         self.last_calc_input_focus = self.state.calc_input_focus;
 
@@ -1982,15 +1997,14 @@ impl IdeDesktopApp {
         }
         self.poll_firmware();
         self.poll_checked_source();
-        let active_source = self
-            .editor
-            .active_tab()
-            .map(|tab| (tab.title.as_str(), tab.content.as_str()));
-        self.program_manager.show(ctx, active_source);
         self.poll_device(ctx);
 
-        // Modal Dialogs (also editor-aware: find/replace, go-to-line).
-        self.dialogs.render(ctx, &mut self.state, &mut self.editor);
+        // Program manager and modal dialogs (also editor-aware: find/replace,
+        // go-to-line) appear in the IDE's window; `ppl calc` without an open
+        // IDE shows them over the calculator.
+        if self.presentation == Presentation::Ide || !self.ide_window_open {
+            self.ide_overlays(ctx);
+        }
         if self.dialogs.close_all_confirmed && !self.close_confirmed {
             self.close_confirmed = true;
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
@@ -2006,6 +2020,8 @@ impl IdeDesktopApp {
                     self.dialogs.show_confirm_close = true;
                     self.dialogs.confirm_close_all = true;
                 }
+                // The question is asked in the IDE, beside the unsaved tabs.
+                self.ide_window_open = true;
                 ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             }
         }
@@ -2061,6 +2077,12 @@ pub struct LaunchOptions {
     pub firmware: bool,
     /// Check the opened file once at start (firmware Check when `firmware`).
     pub check: bool,
+    /// `ppl calc`: the calculator alone, in its own borderless window.
+    pub calculator: bool,
+    /// Calculator window zoom in percent (otherwise the remembered zoom).
+    pub zoom_percent: Option<u16>,
+    /// Keep the calculator window above other windows.
+    pub on_top: bool,
 }
 
 pub fn launch_ide(file: Option<PathBuf>) -> Result<(), Box<dyn std::error::Error>> {
@@ -2075,38 +2097,74 @@ pub fn launch_ide_with(options: LaunchOptions) -> Result<(), Box<dyn std::error:
         file,
         firmware,
         check,
+        calculator,
+        zoom_percent,
+        on_top,
     } = options;
     let automation = crate::ide::automation::Automation::from_env();
     let screenshot_failure = automation
         .as_ref()
         .map(crate::ide::automation::Automation::screenshot_failure);
-    let mut viewport = egui::ViewportBuilder::default()
-        .with_inner_size([1440.0, 960.0])
-        .with_min_inner_size([800.0, 500.0])
-        .with_title("HP Prime PPL Emulator & Native IDE");
-    if let (Ok(x_str), Ok(y_str)) = (
-        std::env::var("PPL_WINDOW_POS_X"),
-        std::env::var("PPL_WINDOW_POS_Y"),
-    ) {
-        if let (Ok(x), Ok(y)) = (x_str.parse::<f32>(), y_str.parse::<f32>()) {
-            viewport = viewport.with_position([x, y]);
+    let position = window_position_from_env();
+    let (title, native_options) = if calculator {
+        // Saved preferences decide the first size; the first frame fits it
+        // to the monitor.
+        let prefs = load_panel_preferences(None, default_layout_config_path().as_deref())
+            .map(|p| p.calc_window)
+            .unwrap_or_default();
+        let zoom = zoom_percent.map_or(prefs.zoom, |p| f32::from(p) / 100.0);
+        let mut viewport =
+            crate::ide::calc_window::builder(on_top || prefs.on_top, zoom.clamp(0.35, 3.0));
+        let position =
+            position.or_else(|| crate::ide::calc_window::restore_position(prefs.position, None));
+        if let Some(position) = position {
+            viewport = viewport.with_position(position);
         }
-    }
-    let native_options = eframe::NativeOptions {
-        viewport,
-        ..Default::default()
+        let options = eframe::NativeOptions {
+            viewport,
+            centered: position.is_none(),
+            // Size follows the zoom preference, not eframe's window memory.
+            persist_window: false,
+            ..Default::default()
+        };
+        ("HP Prime Calculator", options)
+    } else {
+        let mut viewport = egui::ViewportBuilder::default()
+            .with_inner_size([1440.0, 960.0])
+            .with_min_inner_size([800.0, 500.0])
+            .with_title("HP Prime PPL Emulator & Native IDE")
+            // Lets a detached calculator window be transparent: windows
+            // share one GL configuration. The IDE's panels stay opaque.
+            .with_transparent(true);
+        if let Some(position) = position {
+            viewport = viewport.with_position(position);
+        }
+        let options = eframe::NativeOptions {
+            viewport,
+            ..Default::default()
+        };
+        ("HP Prime PPL Emulator & Native IDE", options)
     };
     eframe::run_native(
-        "HP Prime PPL Emulator & Native IDE",
+        title,
         native_options,
         Box::new(move |cc| {
             let mut app = IdeDesktopApp::new(cc);
             app.automation = automation;
+            if calculator {
+                app.presentation = Presentation::Calculator;
+                if let Some(percent) = zoom_percent {
+                    app.state.calc_window.zoom = f32::from(percent) / 100.0;
+                }
+                app.state.calc_window.on_top |= on_top;
+            }
             if let Some(f) = file {
                 app.open_file(f);
             }
             if firmware {
                 app.state.queue_action(IdeAction::SelectBackend(true));
+            } else if calculator {
+                app.state.queue_action(IdeAction::NativeHome);
             }
             if check {
                 app.state.queue_action(IdeAction::CheckSyntax);
@@ -2125,6 +2183,19 @@ pub fn launch_ide_with(options: LaunchOptions) -> Result<(), Box<dyn std::error:
     Ok(())
 }
 
+/// `PPL_WINDOW_POS_X` / `PPL_WINDOW_POS_Y` place the main window (tests).
+fn window_position_from_env() -> Option<egui::Pos2> {
+    let x = std::env::var("PPL_WINDOW_POS_X")
+        .ok()?
+        .parse::<f32>()
+        .ok()?;
+    let y = std::env::var("PPL_WINDOW_POS_Y")
+        .ok()?
+        .parse::<f32>()
+        .ok()?;
+    Some(egui::pos2(x, y))
+}
+
 #[cfg(test)]
 #[path = "app_compile_tests.rs"]
 mod compile_tests;
@@ -2136,6 +2207,10 @@ mod device_tests;
 #[cfg(test)]
 #[path = "app_calculator_tests.rs"]
 mod calculator_tests;
+
+#[cfg(test)]
+#[path = "app_calc_window_tests.rs"]
+mod calc_window_tests;
 
 #[cfg(test)]
 #[path = "app_session_tests.rs"]

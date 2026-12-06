@@ -1,8 +1,8 @@
 //! Proportional HP Prime G1 keys, with press/release pointer capture.
 mod definitions;
-use super::{IdeAppState, IdePanel};
+use super::{IdeAppState, skin};
 pub use definitions::KEYS;
-use egui::{Color32, FontId, Pos2, Rect, Sense, Stroke, Vec2};
+use egui::{Pos2, Rect, Sense, Vec2};
 
 #[derive(Debug, Clone, Copy)]
 pub struct KeyDef {
@@ -58,36 +58,11 @@ impl VirtualKeypad {
                 super::VmExecutionState::Running | super::VmExecutionState::Paused
             )
         };
-        let p = ui.painter();
-        let pos = |x, y| origin + Vec2::new(x, y) * scale;
+        let frame = skin::Frame { origin, scale };
+        let fonts = skin::LegendFonts::of(ui.ctx());
+        let painter = ui.painter().clone();
         // The physical navigation mechanism has four directions, no center key.
-        let center = pos(187.0, 367.0);
-        p.circle_filled(center, 42.0 * scale, crate::theme::CALC_DPAD_RIM);
-        p.circle_filled(center, 38.5 * scale, crate::theme::CALC_DPAD_BODY);
-        // Center dead-zone pivot cap
-        p.circle_filled(center, 9.5 * scale, crate::theme::CALC_DPAD_PIVOT);
-        p.circle_stroke(
-            center,
-            9.5 * scale,
-            Stroke::new(scale, crate::theme::CALC_DPAD_PIVOT_STROKE),
-        );
-        for (code, x, y) in [
-            (2, 187.0, 332.0),
-            (7, 153.0, 367.0),
-            (8, 221.0, 367.0),
-            (12, 187.0, 402.0),
-        ] {
-            let active = state.keys_down.contains(&code);
-            p.circle_filled(
-                pos(x, y),
-                2.5 * scale,
-                if active {
-                    crate::theme::CALC_DPAD_MARKER_ACTIVE
-                } else {
-                    crate::theme::CALC_DPAD_MARKER
-                },
-            );
-        }
+        let center = skin::dpad::center(frame);
         let input = ui.input(|i| {
             (
                 i.pointer.primary_pressed(),
@@ -112,6 +87,19 @@ impl VirtualKeypad {
                 }
             }
         }
+        let travel = state.skin.key_travel;
+        let press_of = |ui: &egui::Ui, code: i64, pressed: bool| {
+            if travel {
+                ui.ctx()
+                    .animate_bool_with_time(ui.id().with(("g1-travel", code)), pressed, 0.045)
+            } else if pressed {
+                1.0
+            } else {
+                0.0
+            }
+        };
+        let mut pad = skin::dpad::PadLook::default();
+        let mut caps = Vec::with_capacity(KEYS.len());
         for key in &KEYS {
             let dismiss_output = key.code == crate::keymap::KEY_ESC && state.can_dismiss_output();
             let enabled =
@@ -149,203 +137,121 @@ impl VirtualKeypad {
                     && ((key.code == 41 && state.native.shifted)
                         || (key.code == 36
                             && state.native.alpha != super::native::keys::AlphaMode::Off)));
+            let press = press_of(ui, key.code, pressed);
             if key.directional() {
-                if pressed || over {
-                    ui.painter().rect_filled(
-                        rect.shrink(scale * 2.0),
-                        8.0 * scale,
-                        Color32::from_white_alpha(if pressed { 40 } else { 15 }),
-                    );
+                if let Some(i) = skin::dpad::DIRECTIONS
+                    .iter()
+                    .position(|(code, _)| *code == key.code)
+                {
+                    pad.press[i] = press;
+                }
+                pad.enabled |= enabled;
+                if over {
+                    pad.hover = Some(key.code);
                 }
                 response.on_hover_text(key.label);
                 continue;
             }
-            let upper = key.code < 14;
-            let fill = if upper {
-                Color32::from_gray(if pressed {
-                    65
-                } else if over {
-                    58
-                } else {
-                    39
-                })
-            } else {
-                Color32::from_gray(if pressed {
-                    190
-                } else if over {
-                    244
-                } else {
-                    226
-                })
-            };
-            let p = ui.painter();
-            p.rect_filled(
-                rect,
-                4.0 * scale,
-                Color32::from_gray(if upper { 80 } else { 110 }),
-            );
-            p.rect_filled(rect.shrink(1.5 * scale), 3.0 * scale, fill);
-            p.line_segment(
-                [
-                    rect.left_top() + Vec2::splat(3.0 * scale),
-                    rect.right_top() + Vec2::new(-3.0, 3.0) * scale,
-                ],
-                Stroke::new(scale, Color32::from_gray(if upper { 100 } else { 255 })),
-            );
-            let primary = if upper {
-                Color32::from_gray(245)
-            } else {
-                Color32::from_gray(29)
-            };
-            let blue = if upper {
-                crate::theme::CALC_KEY_FN_SEC
-            } else {
-                crate::theme::CALC_KEY_NUM_SEC
-            };
-            let orange = crate::theme::CALC_KEY_ALPHA_FG;
-            let label_y = if key.secondary.is_empty() { 0.5 } else { 0.32 };
-            let label_size = if upper {
-                13.0
-            } else if (32..=50).contains(&key.code) && !matches!(key.code, 36 | 41 | 46) {
-                24.0
-            } else if key.code == 17 {
-                14.0
-            } else {
-                16.0
-            };
-            let label = match key.code {
-                15 => "▱",
-                16 => "∑√▦",
-                5 => "⌂",
-                _ => key.label,
-            };
-            if matches!(key.code, 36 | 41) {
-                let band = Rect::from_min_size(
-                    rect.min + Vec2::splat(3.0 * scale),
-                    Vec2::new(rect.width() - 6.0 * scale, rect.height() * 0.48),
-                );
-                p.rect_filled(
-                    band,
-                    2.0 * scale,
-                    if key.code == 36 {
-                        crate::theme::CALC_KEY_ALPHA
-                    } else {
-                        crate::theme::CALC_KEY_SHIFT
-                    },
-                );
-                p.text(
-                    band.center(),
-                    egui::Align2::CENTER_CENTER,
-                    label,
-                    FontId::proportional(14.0 * scale),
-                    Color32::WHITE,
-                );
-            } else if key.code == 15 {
-                let icon = Rect::from_center_size(
-                    Pos2::new(rect.center().x, rect.top() + 13.0 * scale),
-                    Vec2::new(28.0, 14.0) * scale,
-                );
-                p.rect_filled(icon, 1.0 * scale, primary);
-                p.rect_stroke(
-                    Rect::from_center_size(icon.center_top(), Vec2::new(10.0, 5.0) * scale),
-                    1.0 * scale,
-                    Stroke::new(1.5 * scale, primary),
-                    egui::StrokeKind::Inside,
-                );
-                p.line_segment(
-                    [icon.left_center(), icon.right_center()],
-                    Stroke::new(scale, Color32::from_gray(226)),
-                );
-                p.rect_filled(
-                    Rect::from_center_size(icon.center(), Vec2::new(4.0, 3.0) * scale),
-                    0.0,
-                    Color32::WHITE,
-                );
-            } else if key.code == 5 {
-                let c = Pos2::new(rect.center().x, rect.top() + 12.0 * scale);
-                let s = Stroke::new(1.5 * scale, primary);
-                p.line_segment(
-                    [
-                        c + Vec2::new(-9.0, 1.0) * scale,
-                        c + Vec2::new(0.0, -7.0) * scale,
-                    ],
-                    s,
-                );
-                p.line_segment(
-                    [
-                        c + Vec2::new(0.0, -7.0) * scale,
-                        c + Vec2::new(9.0, 1.0) * scale,
-                    ],
-                    s,
-                );
-                p.rect_stroke(
-                    Rect::from_min_max(
-                        c + Vec2::new(-6.0, 0.0) * scale,
-                        c + Vec2::new(6.0, 8.0) * scale,
-                    ),
-                    0.0,
-                    s,
-                    egui::StrokeKind::Inside,
-                );
-            } else {
-                p.text(
-                    Pos2::new(rect.center().x, rect.top() + rect.height() * label_y),
-                    egui::Align2::CENTER_CENTER,
-                    label,
-                    FontId::proportional(label_size * scale),
-                    primary,
-                );
-            }
-            if !key.secondary.is_empty() {
-                let align = if key.alpha.is_empty() {
-                    egui::Align2::CENTER_CENTER
-                } else {
-                    egui::Align2::LEFT_CENTER
-                };
-                let x = if key.alpha.is_empty() {
-                    rect.center().x
-                } else {
-                    rect.left() + 4.0 * scale
-                };
-                p.text(
-                    Pos2::new(x, rect.bottom() - 8.0 * scale),
-                    align,
-                    key.secondary,
-                    FontId::proportional(11.5 * scale),
-                    blue,
-                );
-            }
-            if !key.alpha.is_empty() {
-                p.text(
-                    Pos2::new(rect.right() - 3.0 * scale, rect.bottom() - 8.0 * scale),
-                    egui::Align2::RIGHT_CENTER,
-                    key.alpha,
-                    FontId::proportional(11.5 * scale),
-                    orange,
-                );
-            }
             response.on_hover_text(if dismiss_output {
                 "Return to the caller; keep the program result and output history".into()
             } else if enabled {
-                format!("{} · HP key {}", key.label, key.code)
+                format!(
+                    "{} · HP key {} · PC: {}",
+                    key.label,
+                    key.code,
+                    crate::keymap::pc_key_labels(key.code).join(", ")
+                )
             } else if state.firmware_backend {
                 "Calculator input is reserved while the firmware compiles".into()
             } else {
                 "This key is not available in the current calculator context.".into()
             });
-            if !enabled {
-                ui.painter()
-                    .rect_filled(rect, 3.0 * scale, Color32::from_black_alpha(75));
+            let latched = !state.firmware_backend
+                && key.code == skin::key::SHIFT_CODE
+                && state.native.shifted;
+            caps.push((key, press, over, enabled, latched));
+        }
+        skin::dpad::paint(&painter, frame, pad);
+        for &(key, press, hover, enabled, latched) in &caps {
+            skin::key::paint(
+                &painter,
+                frame,
+                &fonts,
+                key,
+                skin::key::KeyLook {
+                    press,
+                    hover,
+                    enabled,
+                    latched,
+                },
+            );
+        }
+        let peek = legend_peek(ui.ctx(), state.calc_input_focus);
+        let opacity = ui.ctx().animate_bool_with_time(
+            ui.id().with("g1-pc-legend"),
+            state.skin.show_pc_keys || peek,
+            0.12,
+        );
+        if opacity > 0.0 {
+            for &(key, ..) in &caps {
+                // Skip labels that only repeat the key's own legend (digits, +).
+                if let Some(label) = crate::keymap::pc_key_label(key.code)
+                    .filter(|label| label.replace('-', "−") != key.label.replace('-', "−"))
+                {
+                    skin::key::paint_pc_label(&painter, frame, &fonts, key, &label, opacity);
+                }
             }
         }
     }
 }
-impl IdePanel for VirtualKeypad {
-    fn render(&mut self, ui: &mut egui::Ui, state: &mut IdeAppState) {
-        let scale = (ui.available_width() / 381.0).max(0.1);
-        let (rect, _) = ui.allocate_exact_size(Vec2::new(381.0, 435.0) * scale, Sense::hover());
-        self.paint_at(ui, state, rect.min - Vec2::new(0.0, 314.0) * scale, scale);
+
+/// How long the chord modifier must be held before the PC legend appears.
+pub const LEGEND_PEEK_DELAY: f64 = 0.35;
+
+#[derive(Clone, Copy)]
+struct PeekHold {
+    since: f64,
+    /// A chord was typed during the delay: the user is typing, not looking.
+    used: bool,
+}
+
+/// Holding only the chord modifier (⌃ on macOS, Alt elsewhere) while the
+/// calculator has the keyboard shows every key's PC binding.
+fn legend_peek(ctx: &egui::Context, focused: bool) -> bool {
+    let id = egui::Id::new("g1-pc-legend-hold");
+    let (held, now, chorded) = ctx.input(|i| {
+        (
+            crate::keymap::mod_held(&i.modifiers),
+            i.time,
+            i.events
+                .iter()
+                .any(|e| matches!(e, egui::Event::Key { pressed: true, .. })),
+        )
+    });
+    if !focused || !held {
+        ctx.data_mut(|d| d.remove::<PeekHold>(id));
+        return false;
     }
+    let mut hold = ctx.data_mut(|d| {
+        *d.get_temp_mut_or_insert_with(id, || PeekHold {
+            since: now,
+            used: false,
+        })
+    });
+    let shown = now - hold.since >= LEGEND_PEEK_DELAY;
+    if chorded && !shown {
+        hold.used = true;
+        ctx.data_mut(|d| d.insert_temp(id, hold));
+    }
+    if hold.used {
+        return false;
+    }
+    if !shown {
+        ctx.request_repaint_after(std::time::Duration::from_secs_f64(
+            LEGEND_PEEK_DELAY - (now - hold.since),
+        ));
+    }
+    shown
 }
 
 /// Four physical navigation sectors; the center has no click action.
@@ -426,6 +332,17 @@ mod tests {
     }
 
     #[test]
+    fn key_legends_and_codes_agree_with_the_keymap_table() {
+        for key in KEYS {
+            let m = crate::keymap::lookup_by_ppl_code(key.code as i32).unwrap();
+            assert_eq!(m.device_code, key.device_code, "{}", key.label);
+            assert_eq!(m.primary_label, key.label, "{}", key.code);
+            assert_eq!(m.secondary_label, key.secondary, "{}", key.label);
+            assert_eq!(m.alpha_label, key.alpha, "{}", key.label);
+        }
+    }
+
+    #[test]
     fn authentic_geometry_and_codes_are_complete() {
         let mut seen = std::collections::HashSet::new();
         for key in KEYS {
@@ -451,5 +368,45 @@ mod tests {
             KEYS[30].rect(Pos2::ZERO, 1.0).width() > 2.0 * KEYS[26].rect(Pos2::ZERO, 1.0).width()
         );
         assert!(KEYS[32].rect(Pos2::ZERO, 1.0).width() > KEYS[31].rect(Pos2::ZERO, 1.0).width());
+    }
+
+    #[test]
+    fn holding_the_chord_modifier_peeks_at_the_pc_legend() {
+        let chord = if cfg!(target_os = "macos") {
+            egui::Modifiers::CTRL
+        } else {
+            egui::Modifiers::ALT
+        };
+        let ctx = egui::Context::default();
+        let frame = |time: f64, modifiers, events: Vec<egui::Event>, focused| {
+            let mut shown = false;
+            let input = egui::RawInput {
+                time: Some(time),
+                modifiers,
+                events,
+                ..Default::default()
+            };
+            let _ = ctx.run(input, |ctx| shown = legend_peek(ctx, focused));
+            shown
+        };
+        assert!(!frame(0.0, chord, vec![], true));
+        assert!(!frame(0.2, chord, vec![], true));
+        assert!(frame(0.4, chord, vec![], true));
+        assert!(!frame(0.5, egui::Modifiers::NONE, vec![], true));
+        // Not while the editor has the keyboard.
+        assert!(!frame(1.0, chord, vec![], false));
+        assert!(!frame(1.5, chord, vec![], false));
+        // A quick chord means typing, not looking: no flash of the legend.
+        let s = egui::Event::Key {
+            key: egui::Key::S,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: chord,
+        };
+        assert!(!frame(2.0, egui::Modifiers::NONE, vec![], true));
+        assert!(!frame(2.1, chord, vec![], true));
+        assert!(!frame(2.2, chord, vec![s], true));
+        assert!(!frame(2.8, chord, vec![], true));
     }
 }

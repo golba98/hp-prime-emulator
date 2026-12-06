@@ -14,26 +14,7 @@ pub const ACCENT_GREEN: Color32 = Color32::from_rgb(0x48, 0xC7, 0x8E);
 pub const ACCENT_RED: Color32 = Color32::from_rgb(0xF0, 0x71, 0x78);
 pub const ACCENT_AMBER: Color32 = Color32::from_rgb(0xF5, 0x9E, 0x0B);
 
-// Calculator Key Colors
-pub const CALC_KEY_FN_BG: Color32 = Color32::from_gray(39);
-pub const CALC_KEY_FN_FG: Color32 = Color32::from_gray(245);
-pub const CALC_KEY_FN_SEC: Color32 = Color32::from_rgb(62, 185, 226); // Sky/cyan blue
-pub const CALC_KEY_NUM_BG: Color32 = Color32::from_gray(226);
-pub const CALC_KEY_NUM_FG: Color32 = Color32::from_gray(29);
-pub const CALC_KEY_NUM_SEC: Color32 = Color32::from_rgb(0, 66, 153); // Cobalt blue
-pub const CALC_KEY_ALPHA_FG: Color32 = Color32::from_rgb(222, 82, 7); // Vibrant orange
-pub const CALC_KEY_SHIFT: Color32 = Color32::from_rgb(0, 61, 156);
-pub const CALC_KEY_ALPHA: Color32 = Color32::from_rgb(244, 103, 6);
-pub const CALC_KEY_ON: Color32 = Color32::from_gray(226);
-pub const CALC_KEY_ENTER: Color32 = Color32::from_gray(226);
-
-// Calculator D-Pad Navigation Colors
-pub const CALC_DPAD_RIM: Color32 = Color32::from_gray(80);
-pub const CALC_DPAD_BODY: Color32 = Color32::from_gray(29);
-pub const CALC_DPAD_PIVOT: Color32 = Color32::from_gray(45);
-pub const CALC_DPAD_PIVOT_STROKE: Color32 = Color32::from_gray(65);
-pub const CALC_DPAD_MARKER: Color32 = Color32::from_gray(95);
-pub const CALC_DPAD_MARKER_ACTIVE: Color32 = Color32::from_gray(230);
+// Calculator skin colours live in `ide::skin::palette`.
 
 /// Code editor surfaces.
 pub mod editor {
@@ -208,7 +189,70 @@ pub fn font_definitions() -> egui::FontDefinitions {
             .or_default()
             .insert(0, "adwaita-mono".into());
     }
+    add_legend_families(&mut fonts);
     fonts
+}
+
+/// Condensed sans faces for calculator key legends, read from the system
+/// (never bundled). The first readable candidate wins.
+pub const LEGEND_BOLD_CANDIDATES: &[&str] = &[
+    "/System/Library/Fonts/Supplemental/Arial Narrow Bold.ttf", // macOS
+    "/System/Library/Fonts/Supplemental/Arial Bold.ttf",        // macOS
+    "/usr/share/fonts/dejavu-sans-fonts/DejaVuSansCondensed-Bold.ttf", // Fedora
+    "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf", // Debian / Ubuntu
+    "/usr/share/fonts/TTF/DejaVuSansCondensed-Bold.ttf",        // Arch
+    "/usr/share/fonts/liberation-sans-narrow/LiberationSansNarrow-Bold.ttf", // Fedora
+    "/usr/share/fonts/truetype/liberation/LiberationSansNarrow-Bold.ttf", // Debian
+    "C:\\Windows\\Fonts\\ARIALNB.TTF",
+    "C:\\Windows\\Fonts\\arialbd.ttf",
+];
+
+pub const LEGEND_REGULAR_CANDIDATES: &[&str] = &[
+    "/System/Library/Fonts/Supplemental/Arial Narrow.ttf", // macOS
+    "/System/Library/Fonts/Supplemental/Arial.ttf",        // macOS
+    "/usr/share/fonts/dejavu-sans-fonts/DejaVuSansCondensed.ttf", // Fedora
+    "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed.ttf", // Debian / Ubuntu
+    "/usr/share/fonts/TTF/DejaVuSansCondensed.ttf",        // Arch
+    "/usr/share/fonts/liberation-sans-narrow/LiberationSansNarrow-Regular.ttf", // Fedora
+    "/usr/share/fonts/truetype/liberation/LiberationSansNarrow-Regular.ttf", // Debian
+    "C:\\Windows\\Fonts\\ARIALN.TTF",
+    "C:\\Windows\\Fonts\\arial.ttf",
+];
+
+/// Registers the skin's legend families. They always exist; without a
+/// system face they fall back to the proportional fonts (with DejaVu last,
+/// which also supplies glyphs such as ʸ ⁻ ≤ that condensed faces may lack).
+fn add_legend_families(fonts: &mut egui::FontDefinitions) {
+    let proportional = fonts
+        .families
+        .get(&egui::FontFamily::Proportional)
+        .cloned()
+        .unwrap_or_default();
+    for (family, candidates, key) in [
+        (
+            crate::ide::skin::LEGEND_BOLD,
+            LEGEND_BOLD_CANDIDATES,
+            "legend-bold",
+        ),
+        (
+            crate::ide::skin::LEGEND_REGULAR,
+            LEGEND_REGULAR_CANDIDATES,
+            "legend-regular",
+        ),
+    ] {
+        let mut chain = Vec::new();
+        if let Some(bytes) = candidates.iter().find_map(|path| std::fs::read(path).ok()) {
+            fonts.font_data.insert(
+                key.to_owned(),
+                std::sync::Arc::new(egui::FontData::from_owned(bytes)),
+            );
+            chain.push(key.to_owned());
+        }
+        chain.extend(proportional.iter().cloned());
+        fonts
+            .families
+            .insert(egui::FontFamily::Name(family.into()), chain);
+    }
 }
 
 /// Configures the egui context with the true-black visual style.

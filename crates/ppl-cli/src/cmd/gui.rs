@@ -121,6 +121,44 @@ pub fn show(o: ShowOpts) -> u8 {
         file: Some(o.file),
         firmware: true,
         check: !o.no_check,
+        ..Default::default()
+    }) {
+        eprintln!("GUI error: {e}");
+        return exit::IO;
+    }
+    exit::OK
+}
+
+#[derive(Debug, clap::Args)]
+pub struct CalcOpts {
+    /// `.hpprgm` or PPL source to open in the (hidden) IDE.
+    pub file: Option<PathBuf>,
+    /// Start the G1 Firmware calculator instead of Native PPL.
+    #[arg(long)]
+    pub firmware: bool,
+    /// Zoom in percent (100 = 381 × 797 pt); fitted to the display.
+    #[arg(long, value_name = "PERCENT", value_parser = clap::value_parser!(u16).range(35..=300))]
+    pub zoom: Option<u16>,
+    /// Keep the calculator above other windows.
+    #[arg(long)]
+    pub on_top: bool,
+}
+
+/// `ppl calc`: the calculator alone, in a borderless window.
+pub fn calc(o: CalcOpts) -> u8 {
+    if let Some(file) = &o.file
+        && !file.is_file()
+    {
+        eprintln!("error: {} is not a file", file.display());
+        return exit::IO;
+    }
+    if let Err(e) = ppl_gui::launch_ide_with(ppl_gui::LaunchOptions {
+        file: o.file,
+        firmware: o.firmware,
+        calculator: true,
+        zoom_percent: o.zoom,
+        on_top: o.on_top,
+        ..Default::default()
     }) {
         eprintln!("GUI error: {e}");
         return exit::IO;

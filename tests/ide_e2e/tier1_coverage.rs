@@ -19,8 +19,7 @@ use ppl_gui::host::{GuiHost, GuiSharedState};
 use ppl_gui::keymap::hp_key_name;
 use ppl_gui::scaler::{Viewport, window_to_framebuffer};
 use ppl_gui::theme::{
-    BG_EXTREME, BG_PANEL, BG_WIDGET, BORDER_CRISP, CALC_KEY_ALPHA, CALC_KEY_ENTER, CALC_KEY_FN_BG,
-    CALC_KEY_NUM_BG, CALC_KEY_ON, CALC_KEY_SHIFT, TEXT_NORMAL, classic_engineering_visuals,
+    BG_EXTREME, BG_PANEL, BG_WIDGET, BORDER_CRISP, TEXT_NORMAL, classic_engineering_visuals,
 };
 use ppl_syntax::diag::{Diagnostics, Severity};
 use ppl_syntax::source::SourceFile;
@@ -74,12 +73,14 @@ pub mod f01_engineering_aesthetic {
 
     #[test]
     fn test_f01_c4_calculator_key_palettes() {
-        assert_eq!(CALC_KEY_FN_BG.to_array(), [39, 39, 39, 255]);
-        assert_eq!(CALC_KEY_NUM_BG.to_array(), [226, 226, 226, 255]);
-        assert_eq!(CALC_KEY_SHIFT.to_array(), [0, 61, 156, 255]);
-        assert_eq!(CALC_KEY_ALPHA.to_array(), [244, 103, 6, 255]);
-        assert_eq!(CALC_KEY_ON, CALC_KEY_NUM_BG);
-        assert_eq!(CALC_KEY_ENTER, CALC_KEY_NUM_BG);
+        use ppl_gui::ide::skin::palette as p;
+        let luma = |c: egui::Color32| c.r() as u32 + c.g() as u32 + c.b() as u32;
+        // Charcoal function keys, light numeric keys, legible legends.
+        assert!(luma(p::DARK_KEY_TOP) < 300 && luma(p::LIGHT_KEY_BOTTOM) > 600);
+        assert!(luma(p::DARK_KEY_TEXT) > 700 && luma(p::LIGHT_KEY_TEXT) < 100);
+        // Blue Shift, orange Alpha.
+        assert!(p::SHIFT_KEY.b() > p::SHIFT_KEY.g() && p::SHIFT_KEY.g() > p::SHIFT_KEY.r());
+        assert!(p::ALPHA_KEY.r() > p::ALPHA_KEY.g() && p::ALPHA_KEY.g() > p::ALPHA_KEY.b());
         for surface in [BG_EXTREME, BG_PANEL, BG_WIDGET] {
             assert_eq!(surface.r(), surface.g());
             assert_eq!(surface.g(), surface.b());

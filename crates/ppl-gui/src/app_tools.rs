@@ -1462,7 +1462,8 @@ impl IdeDesktopApp {
         !self.state.firmware_backend
             && !self.state.native.sleeping
             && self.native_tools.page.is_some()
-            && (self.state.layout == crate::ide::layout::WorkspaceLayout::Calculator
+            && (self.calculator_windowed()
+                || self.state.layout == crate::ide::layout::WorkspaceLayout::Calculator
                 || (self.state.layout == crate::ide::layout::WorkspaceLayout::Split
                     && self.state.show_calculator
                     && !self.state.show_compare))

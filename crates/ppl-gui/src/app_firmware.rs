@@ -181,8 +181,7 @@ impl IdeDesktopApp {
         self.deferred_touch_end = None;
         self.touch_start_time = None;
         self.touch_sample_time = None;
-        self.prev_shift_held = false;
-        self.prev_alpha_held = false;
+        self.pc_keys.clear();
         self.display.texture = None;
         self.display.last_generation = u64::MAX;
     }
@@ -634,14 +633,14 @@ impl IdeDesktopApp {
             self.deferred_touch_end = None;
             self.touch_start_time = None;
             self.touch_sample_time = None;
-            self.prev_shift_held = false;
-            self.prev_alpha_held = false;
+            self.pc_keys.clear();
             return;
         }
 
         // Desktop modifiers belong to desktop text. Sending host Shift/Ctrl
         // as firmware Shift/Alpha as well would apply them a second time.
-        // The virtual keypad and Tab (Alpha) retain physical-key semantics.
+        // The virtual keypad, Tab (Alpha) and chords keep physical-key
+        // semantics (see `keymap::BINDINGS`).
         let mut events: Vec<egui::Event> = Vec::new();
         for event in ctx.input(|i| i.events.clone()) {
             match (events.last_mut(), event) {
@@ -654,9 +653,21 @@ impl IdeDesktopApp {
         let has_text = events
             .iter()
             .any(|e| matches!(e, egui::Event::Text(_) | egui::Event::Paste(_)));
+        // A calculator chord (⌃ on macOS, Alt elsewhere) is never also text:
+        // drop the character the chord's own key event produced.
+        let mut chord_text = false;
         for event in events {
             let paste = matches!(&event, egui::Event::Paste(_));
+            if let egui::Event::Key {
+                pressed: true,
+                modifiers,
+                ..
+            } = &event
+            {
+                chord_text = crate::keymap::mod_held(modifiers);
+            }
             match event {
+                egui::Event::Text(_) if std::mem::take(&mut chord_text) => {}
                 egui::Event::Text(text) | egui::Event::Paste(text) => {
                     if let Err(error) = ppl_engine::session::validate_desktop_text(&text) {
                         self.firmware_status = error.into();
@@ -671,66 +682,47 @@ impl IdeDesktopApp {
                 }
                 egui::Event::Key {
                     key,
-                    pressed,
-                    repeat,
+                    pressed: false,
+                    ..
+                } => {
+                    // Release whatever this PC key pressed, even if the
+                    // modifiers changed while it was held.
+                    if let Some(code) = self.pc_keys.release(key) {
+                        self.state.set_key_down(code, false);
+                        self.send_calc_transition(code, false);
+                    }
+                }
+                egui::Event::Key {
+                    key,
+                    pressed: true,
+                    repeat: false,
                     modifiers,
                     ..
-                } if !repeat && (!pressed || !modifiers.command) => {
-                    let printable = matches!(
-                        key,
-                        egui::Key::Num0
-                            | egui::Key::Num1
-                            | egui::Key::Num2
-                            | egui::Key::Num3
-                            | egui::Key::Num4
-                            | egui::Key::Num5
-                            | egui::Key::Num6
-                            | egui::Key::Num7
-                            | egui::Key::Num8
-                            | egui::Key::Num9
-                            | egui::Key::Plus
-                            | egui::Key::Minus
-                            | egui::Key::Slash
-                            | egui::Key::Period
-                            | egui::Key::Comma
-                            | egui::Key::Equals
-                            | egui::Key::Space
-                            | egui::Key::X
-                            | egui::Key::S
-                            | egui::Key::C
-                            | egui::Key::T
-                            | egui::Key::L
-                            | egui::Key::E
-                    );
-                    // Printable key-up events are not calculator actions either.
-                    if printable && (has_text || !pressed) {
-                        continue;
+                } => {
+                    // Desktop modifiers belong to desktop text; only chords,
+                    // named keys and Shift+named keys are calculator keys.
+                    let press = crate::keymap::binding_for(key, modifiers).or_else(|| {
+                        (!has_text && !modifiers.command)
+                            .then(|| crate::keymap::text_key_fallback(key))
+                            .flatten()
+                            .map(|code| crate::keymap::CalcPress {
+                                code,
+                                with_shift: false,
+                            })
+                    });
+                    let Some(press) = press else { continue };
+                    if press.with_shift {
+                        // Intentional calculator shortcuts (Shift+Home,
+                        // Shift+arrows, ⌃⇧S, etc.) use physical Shift.
+                        self.send_calc_transition(crate::keymap::KEY_SHIFT, true);
+                        self.send_calc_transition(crate::keymap::KEY_SHIFT, false);
                     }
-                    if let Some(code) = egui_key_to_hp(key) {
-                        if modifiers.shift && pressed && !printable && key != egui::Key::Tab {
-                            // Intentional calculator shortcuts (Shift+Home,
-                            // Shift+arrows, etc.) still use physical Shift.
-                            self.send_calc_transition(crate::keymap::KEY_SHIFT, true);
-                            self.send_calc_transition(crate::keymap::KEY_SHIFT, false);
-                        }
-                        if key == egui::Key::Tab {
-                            // Release the key chosen on key-down even if the
-                            // desktop Shift key was released before Tab.
-                            let code = if (pressed && modifiers.shift)
-                                || (!pressed && self.prev_shift_held)
-                            {
-                                crate::keymap::KEY_SHIFT
-                            } else {
-                                crate::keymap::KEY_ALPHA
-                            };
-                            self.prev_shift_held = pressed && code == crate::keymap::KEY_SHIFT;
-                            self.state.set_key_down(code, pressed);
-                            self.send_calc_transition(code, pressed);
-                        } else {
-                            self.state.set_key_down(code, pressed);
-                            self.send_calc_transition(code, pressed);
-                        }
+                    if let Some(previous) = self.pc_keys.release(key) {
+                        self.send_calc_transition(previous, false);
                     }
+                    self.pc_keys.press(key, press.code);
+                    self.state.set_key_down(press.code, true);
+                    self.send_calc_transition(press.code, true);
                 }
                 _ => {}
             }

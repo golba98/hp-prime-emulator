@@ -39,6 +39,23 @@ impl IdeDesktopApp {
         });
         calculator::show(ui, &mut self.state, &mut self.display, &mut self.keypad);
     }
+    /// The expanded calculator layout while the calculator is in a window.
+    fn calculator_elsewhere(&mut self, ui: &mut egui::Ui) {
+        ui.vertical_centered(|ui| {
+            ui.add_space(ui.available_height() * 0.35);
+            ui.label(
+                egui::RichText::new("The calculator is in its own window.")
+                    .size(15.0)
+                    .color(theme::TEXT_MUTED),
+            );
+            ui.add_space(8.0);
+            if self.presentation == Presentation::Ide && ui.button("Return it to the IDE").clicked()
+            {
+                self.state.queue_action(IdeAction::DetachCalculator(false));
+            }
+        });
+    }
+
     pub(super) fn render_workspace(&mut self, ctx: &egui::Context) {
         let mode = self.state.layout;
         let limits = PanelLimits::for_width(ctx.screen_rect().width(), self.state.show_explorer);
@@ -97,7 +114,11 @@ impl IdeDesktopApp {
         ) {
             self.begin_compare(ctx);
         }
-        if mode == WorkspaceLayout::Split && self.state.show_calculator && !self.state.show_compare
+        let windowed = self.calculator_windowed();
+        if mode == WorkspaceLayout::Split
+            && self.state.show_calculator
+            && !self.state.show_compare
+            && !windowed
         {
             let width = self.state.calculator_width.min(limits.calculator_max);
             reset_panel_width(ctx, "right_calculator", width);
@@ -114,7 +135,9 @@ impl IdeDesktopApp {
         egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(theme::editor::BG))
             .show(ctx, |ui| {
-                if mode == WorkspaceLayout::Calculator {
+                if mode == WorkspaceLayout::Calculator && windowed {
+                    self.calculator_elsewhere(ui);
+                } else if mode == WorkspaceLayout::Calculator {
                     self.calculator_content(ui);
                 } else {
                     if self.state.show_bottom_dock && mode != WorkspaceLayout::Editor {
@@ -123,14 +146,20 @@ impl IdeDesktopApp {
                     self.editor.render(ui, &mut self.state);
                 }
             });
-        if !self.state.show_calculator
-            || mode == WorkspaceLayout::Editor
-            || (self.state.show_compare && mode == WorkspaceLayout::Split)
+        if !windowed
+            && (!self.state.show_calculator
+                || mode == WorkspaceLayout::Editor
+                || (self.state.show_compare && mode == WorkspaceLayout::Split))
         {
             self.state.calc_input_focus = false;
             self.keypad.release(&mut self.state);
             self.display.last_display_rect = egui::Rect::NOTHING;
         }
+        self.flush_virtual_keys(ctx);
+    }
+
+    /// Delivers presses and releases of the drawn keys.
+    pub(super) fn flush_virtual_keys(&mut self, ctx: &egui::Context) {
         // Transitions and typed key events intentionally have separate meanings:
         // ISKEYDOWN observes the former, GETKEY consumes the latter exactly once.
         let transitions = std::mem::take(&mut self.state.key_transitions);

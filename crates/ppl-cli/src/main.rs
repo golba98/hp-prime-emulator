@@ -37,6 +37,8 @@ enum Command {
     Debug(cmd::debug::DebugOpts),
     /// Launch the native graphical calculator window.
     Gui(cmd::gui::GuiOpts),
+    /// Open the calculator alone in a borderless window (IDE on demand).
+    Calc(cmd::gui::CalcOpts),
     /// Open a program on the authentic-firmware calculator: imports it,
     /// runs the firmware Check, and offers Run with keyboard/touch input.
     Show(cmd::gui::ShowOpts),
@@ -53,6 +55,7 @@ const SUBCOMMANDS: &[&str] = &[
     "doctor",
     "full-system",
     "gui",
+    "calc",
     "show",
     "debug",
     "device",
@@ -175,6 +178,7 @@ fn main() -> ExitCode {
         Command::Capture(o) => cmd::capture::run(o),
         Command::Debug(o) => cmd::debug::run(o),
         Command::Gui(o) => cmd::gui::run(o),
+        Command::Calc(o) => cmd::gui::calc(o),
         Command::Show(o) => cmd::gui::show(o),
         Command::Test(o) => cmd::test::run(o),
         Command::DiagParity(o) => cmd::diag_parity::run(o),
