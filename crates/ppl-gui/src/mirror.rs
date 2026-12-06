@@ -1650,16 +1650,55 @@ mod tests {
 
     #[test]
     fn slow_captures_do_not_receive_an_additional_frame_interval() {
-        let mut source = MockMirrorSource::new("slow");
-        source.capture_delay = Duration::from_millis(40);
-        let start = Instant::now();
+        /// Records how long the worker waits between the end of one capture
+        /// and the start of the next.
+        struct Timed {
+            inner: MockMirrorSource,
+            ended: Option<Instant>,
+            pauses: Arc<Mutex<Vec<Duration>>>,
+        }
+        impl MirrorSource for Timed {
+            fn capture_frame(&mut self) -> Result<Grob, DeviceError> {
+                if let Some(ended) = self.ended {
+                    self.pauses.lock().unwrap().push(ended.elapsed());
+                }
+                let frame = self.inner.capture_frame();
+                self.ended = Some(Instant::now());
+                frame
+            }
+            fn device_name(&self) -> &str {
+                self.inner.device_name()
+            }
+            fn device_serial(&self) -> Option<&str> {
+                self.inner.device_serial()
+            }
+            fn try_reconnect(&mut self) -> Result<bool, DeviceError> {
+                self.inner.try_reconnect()
+            }
+        }
+        // Each capture outlasts the frame interval, so the next one is due at
+        // once. The pause is measured directly, against an interval far longer
+        // than scheduling noise: a bound on the whole run fails on busy
+        // machines, where every sleep overshoots.
+        let fps = 5.0;
+        let interval = frame_interval(fps).unwrap();
+        let mut inner = MockMirrorSource::new("slow");
+        inner.capture_delay = interval + Duration::from_millis(10);
+        let pauses = Arc::new(Mutex::new(Vec::new()));
+        let source = Timed {
+            inner,
+            ended: None,
+            pauses: pauses.clone(),
+        };
         let mut worker =
-            MirrorWorkerHandle::spawn_configured(source, 100.0, None, None, Some(3)).unwrap();
+            MirrorWorkerHandle::spawn_configured(source, fps, None, None, Some(3)).unwrap();
         while !worker.is_finished() {
             std::thread::sleep(Duration::from_millis(1));
         }
         worker.join();
-        assert!(start.elapsed() < Duration::from_millis(200));
+        let pauses = pauses.lock().unwrap();
+        assert_eq!(pauses.len(), 2);
+        assert!(pauses.iter().all(|pause| *pause < interval), "{pauses:?}");
         assert_eq!(worker.state.metrics.lock().unwrap().total_captured, 3);
         assert!(frame_interval(f64::NAN).is_none());
         assert!(frame_interval(0.0).is_none());
