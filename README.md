@@ -5,7 +5,7 @@
 
 Write, check, debug, and run HP Prime PPL programs on your desktop. The project includes a graphical editor, a native Rust execution engine, and a CLI for working with programs and a connected calculator.
 
-The native engine runs without a calculator or firmware files. An optional Linux backend runs separately supplied HP Prime G1 firmware. This is an independent project and is not affiliated with HP.
+The native engine runs without a calculator or firmware files. An optional backend runs separately supplied HP Prime G1 firmware; it is verified on Linux, and it builds on macOS, where running it is still being validated. This is an independent project and is not affiliated with HP.
 
 ![PPL editor and calculator display](assets/ide-display-output.png)
 
@@ -31,6 +31,29 @@ The IDE uses the native engine. It is separate from the viewer for a physical ca
 **Full Calculator** keeps the housing, LCD and keypad together as the panel shrinks; **Expand** makes the keys larger, and **Screen Only** remains an explicit display mode. The Native calculator has a session with Home expression evaluation, typed Ans, history and a program catalog populated from the current open editor tabs. Its settings and calculator variables survive successive runs within that IDE session. This is a limited Native environment; CAS, built-in calculator apps and full G1 navigation are not provided by it.
 
 After a Native program finishes, **Esc** with calculator focus leaves its output and returns to the view it was launched from. Home evaluates expressions using the Native PPL engine; the catalog runs the current editor revision. **Return to editor** changes the layout separately. During execution, Esc keeps its program/dialog meaning, including cancellation of INPUT and delivery to GETKEY/WAIT. **Shift+F5** explicitly stops execution. An IDE dialog owns its own Esc press. The physical keyboard and on-screen calculator keys target the local selected engine; they do not send keys to a USB calculator.
+
+## Calculator window
+
+To use the calculator on its own, without the IDE:
+
+```bash
+cargo run --release --bin ppl -- calc
+cargo run --release --bin ppl -- calc --zoom 150 --on-top
+```
+
+The calculator opens in a borderless window that keeps its size, position
+and level between runs. Drag the housing to move it, and right-click it (or
+use the ··· button that appears over the top bezel) for zoom, Always on top,
+appearance, engine, Home/Programs and **Open IDE**. ⌘+ and ⌘− (Ctrl on Linux
+and Windows) step through the zoom presets, ⌘0 returns to 100% and ⌘W quits.
+A zoom larger than the display is reduced to fit.
+
+In the IDE, **Detach** in the calculator panel moves the calculator into the
+same kind of window; closing that window returns it to the panel. The PC
+keyboard works the same in both; see
+[Desktop typing](docs/emulator/DESKTOP_TYPING.md#pc-keyboard). Hold ⌃ (Alt on
+Linux and Windows) on the calculator to see which PC key presses each
+calculator key.
 
 ## Use the CLI
 

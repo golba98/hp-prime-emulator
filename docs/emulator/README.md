@@ -5,7 +5,8 @@ exposes genuine firmware compilation and execution alongside the independent
 native Rust engine. Firmware assets are supplied locally and are not distributed.
 
 Start with the [unified CLI report](M8_UNIFIED_CLI_REPORT.md). Firmware execution
-currently requires Linux. The desktop IDE offers both engines: Native PPL, and
+is verified on Linux. It also builds on macOS (Apple Silicon), where running it
+is still being validated. The desktop IDE offers both engines: Native PPL, and
 G1 Firmware, a live original-firmware calculator ([M12](M12_FULL_CALCULATOR_REPORT.md)).
 
 ## Implementation milestones
@@ -55,7 +56,6 @@ distribution channel). Proprietary HP content — kept out of git
 | [FEDORA_COMPATIBILITY.md](FEDORA_COMPATIBILITY.md) | Windows-dependency audit, Fedora toolchain evidence |
 | [EMULATION_ARCHITECTURE.md](EMULATION_ARCHITECTURE.md) | Architecture comparison (A/B/C), recommendation, Rust crate layout |
 | [SVC_COVERAGE.md](SVC_COVERAGE.md) | Service ID inventory: 742 declared, 85 implemented, gaps |
-| [PHASE2_IMPLEMENTATION_PLAN.md](PHASE2_IMPLEMENTATION_PLAN.md) | Milestones, risks, success criteria for Phase 2 |
 | [M2_IMPLEMENTATION_REPORT.md](M2_IMPLEMENTATION_REPORT.md) | M2 outcome: what was built, verified startup state, findings |
 | [M2_EXECUTION_TRACE.md](M2_EXECUTION_TRACE.md) | Working command, live boot trace, quantitative evidence |
 | [M2_SVC_IMPLEMENTATIONS.md](M2_SVC_IMPLEMENTATIONS.md) | Service-by-service ledger with live call counts |

@@ -29,9 +29,46 @@ infer the current mode from the last Home/CAS key.
   session's consumption-paced repetition.
 
 Desktop Ctrl is no longer automatically sent as Alpha, so clipboard commands
-do not change calculator case. Copying the firmware's selection into the
+do not change calculator case. Calculator keys without a character of their
+own use the chord modifier described under [PC keyboard](#pc-keyboard). Copying the firmware's selection into the
 system clipboard is not implemented. Calculator Copy/Paste remain available
 through the virtual Shift+View/Shift+Menu keys.
+
+## PC keyboard
+
+The same keys work in Native and G1 Firmware mode, in the IDE dock and in
+the calculator window. **Mod** is ⌃ Control on macOS and Alt on Linux and
+Windows; ⌘/Ctrl remain application commands.
+
+| Calculator key | PC key | Calculator key | PC key |
+|---|---|---|---|
+| Apps | Mod+A or F1 | Toolbox | Mod+B |
+| Symb | Mod+S or F2 | Templates | Mod+U |
+| Help | Mod+/ or F3 | x t θ n | Mod+X |
+| Home | Mod+H, Home or F4 | a b/c | Mod+F |
+| Plot | Mod+P, PgUp or F5 | SIN, COS, TAN | Mod+I, Mod+O, Mod+T |
+| View | Mod+V or F6 | LN, LOG | Mod+L, Mod+G |
+| CAS | Mod+C or F7 | xʸ | `^`, Mod+W or F11 |
+| Num | Mod+N, PgDn or F8 | x² | Mod+Q |
+| Menu | Mod+M, End or F9 | +/- | Mod+Z |
+| Vars | Mod+R | EEX | Mod+E |
+| Esc | Esc | Del | Backspace or Delete |
+| Enter | Return | On | Mod+Return or F12 |
+| Alpha | Tab | Shift | Shift+Tab |
+
+Digits, letters, operators, `(`, `,`, `.` and Space are typed as text.
+Mod+Shift+key presses calculator Shift and then the key, for example
+Mod+Shift+H for Settings. Desktop Shift with a named key (arrows, Home, Esc)
+does the same. A key is released on the calculator when its PC key is
+released, even if the modifiers changed while it was held.
+
+In Native mode with the IDE dock, F5, F7, F9 and the other debugger keys stay
+IDE commands while the editor has focus; F5 always runs the program, so use
+Mod+P or PgUp for Plot there.
+
+To see the bindings on the calculator, hold Mod for a moment while the
+calculator has the keyboard, or turn on Appearance ▸ Show PC keys on
+calculator keys. Hovering over a key lists all of its PC keys.
 
 ## Implementation and safety boundaries
 
