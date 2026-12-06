@@ -189,14 +189,24 @@ impl GraphApp {
         count: usize,
         cancel: Arc<AtomicBool>,
     ) -> PlotResult {
+        self.sample_with_geometry(snapshot, count, cancel, None)
+    }
+    fn sample_with_geometry(
+        &self,
+        snapshot: &ppl_vm::SessionSnapshot,
+        count: usize,
+        cancel: Arc<AtomicBool>,
+        geometry: Option<Arc<super::native_geometry::Book>>,
+    ) -> PlotResult {
         let prepared = self.expanded_definitions(&cancel)?;
-        prepared.sample_expanded(snapshot, count, cancel)
+        prepared.sample_expanded(snapshot, count, cancel, geometry)
     }
     fn sample_expanded(
         &self,
         snapshot: &ppl_vm::SessionSnapshot,
         count: usize,
         cancel: Arc<AtomicBool>,
+        geometry: Option<Arc<super::native_geometry::Book>>,
     ) -> PlotResult {
         self.window.validate()?;
         let memory = self.resolved_context(snapshot, &cancel)?;
@@ -240,8 +250,14 @@ impl GraphApp {
             .filter(|(_, c)| c.enabled && !c.expression.trim().is_empty())
         {
             check_cancel(&cancel)?;
-            let mut evaluator =
-                CurveEvaluator::new(self.kind, index, definition, snapshot, cancel.clone())?;
+            let mut evaluator = CurveEvaluator::new(
+                self.kind,
+                index,
+                definition,
+                snapshot,
+                cancel.clone(),
+                geometry.clone(),
+            )?;
             let mut second = if self.kind == GraphKind::Parametric {
                 Some(Evaluator::new(
                     GraphKind::Parametric,
@@ -345,7 +361,7 @@ impl GraphApp {
             .filter(|(_, c)| c.enabled && !c.expression.trim().is_empty())
         {
             functions.push((
-                CurveEvaluator::new(self.kind, index, c, snapshot, cancel.clone())?,
+                CurveEvaluator::new(self.kind, index, c, snapshot, cancel.clone(), None)?,
                 if self.kind == GraphKind::Parametric {
                     Some(Evaluator::new(
                         GraphKind::Parametric,
@@ -388,12 +404,20 @@ fn check_cancel(cancel: &AtomicBool) -> Result<(), String> {
         Ok(())
     }
 }
-fn numeric(result: ppl_vm::RtResult<ppl_vm::Value>) -> Result<Option<f64>, String> {
+pub(super) fn numeric(result: ppl_vm::RtResult<ppl_vm::Value>) -> Result<Option<f64>, String> {
+    Ok(decimal_sample(result)?
+        .map(ppl_math::Real::to_f64)
+        .filter(|value| value.is_finite()))
+}
+
+pub(super) fn decimal_sample(
+    result: ppl_vm::RtResult<ppl_vm::Value>,
+) -> Result<Option<ppl_math::Real>, String> {
     if matches!(&result,Ok(ppl_vm::Value::Complex(c)) if !c.im.is_zero()) {
         return Ok(None);
     }
     match result.and_then(|v| v.expect_real("Graph")) {
-        Ok(v) => Ok(Some(v.to_f64()).filter(|v| v.is_finite())),
+        Ok(value) => Ok(Some(value)),
         Err(e)
             if matches!(
                 e.kind,
@@ -410,12 +434,12 @@ fn numeric(result: ppl_vm::RtResult<ppl_vm::Value>) -> Result<Option<f64>, Strin
 }
 /// A compiled and linked private machine, seeded through typed PPL parameters.
 /// This uses real VM global slots; Home values are never pasted into formula text.
-struct Evaluator {
+pub(super) struct Evaluator {
     machine: ppl_vm::Machine,
     entry: String,
     sequence_append: Option<String>,
     sequence_reset: Option<String>,
-    implicit: bool,
+    coordinate_count: usize,
 }
 impl Evaluator {
     fn new(
@@ -425,14 +449,68 @@ impl Evaluator {
         cancel: Arc<AtomicBool>,
         sequence: Option<&str>,
     ) -> Result<Self, String> {
-        Self::build(kind, expression, snapshot, cancel, sequence)
+        Self::build(kind, expression, snapshot, cancel, sequence, None, None)
     }
-    fn implicit(
+    pub(super) fn implicit(
         expression: &str,
         snapshot: &ppl_vm::SessionSnapshot,
         cancel: Arc<AtomicBool>,
     ) -> Result<Self, String> {
-        Self::build(GraphKind::Implicit, expression, snapshot, cancel, None)
+        Self::build(
+            GraphKind::Implicit,
+            expression,
+            snapshot,
+            cancel,
+            None,
+            None,
+            None,
+        )
+    }
+    pub(super) fn geometry_plane(
+        expression: &str,
+        x: &str,
+        y: &str,
+        snapshot: &ppl_vm::SessionSnapshot,
+        cancel: Arc<AtomicBool>,
+    ) -> Result<Self, String> {
+        if x == y || !valid_name(x) || !valid_name(y) {
+            return Err("Use distinct plane coordinate names".into());
+        }
+        Self::build(
+            GraphKind::Implicit,
+            expression,
+            snapshot,
+            cancel,
+            None,
+            None,
+            Some(&format!("{x},{y}")),
+        )
+    }
+    pub(super) fn geometry_function(
+        expression: &str,
+        snapshot: &ppl_vm::SessionSnapshot,
+        cancel: Arc<AtomicBool>,
+    ) -> Result<Self, String> {
+        Self::geometry_curve(expression, "x", snapshot, cancel)
+    }
+    pub(super) fn geometry_curve(
+        expression: &str,
+        variable: &str,
+        snapshot: &ppl_vm::SessionSnapshot,
+        cancel: Arc<AtomicBool>,
+    ) -> Result<Self, String> {
+        if !valid_name(variable) {
+            return Err("Invalid curve variable".into());
+        }
+        Self::build(
+            GraphKind::Function,
+            expression,
+            snapshot,
+            cancel,
+            None,
+            None,
+            Some(variable),
+        )
     }
     fn build(
         kind: GraphKind,
@@ -440,6 +518,8 @@ impl Evaluator {
         snapshot: &ppl_vm::SessionSnapshot,
         cancel: Arc<AtomicBool>,
         sequence: Option<&str>,
+        geometry: Option<Arc<super::native_geometry::Book>>,
+        independent: Option<&str>,
     ) -> Result<Self, String> {
         use std::collections::BTreeMap;
         let implicit = kind == GraphKind::Implicit;
@@ -511,13 +591,13 @@ impl Evaluator {
         // Only this app's independent variables are function parameters.
         // Other calculator variables keep the real seeded Home values. In
         // particular Function X+T must not silently become 2*X.
-        let parameters = match kind {
+        let parameters = independent.unwrap_or(match kind {
             GraphKind::Function => "X",
             GraphKind::Parametric => "T",
             GraphKind::Polar => "θ",
             GraphKind::Sequence => "N",
             GraphKind::Implicit => "X,Y,x,y",
-        };
+        });
         source.push_str(&format!(
             "EXPORT {entry}({parameters}) BEGIN RETURN {expression}; END;"
         ));
@@ -544,10 +624,13 @@ impl Evaluator {
         );
         let image = ppl_vm::link_sources_with_base(&catalog, root, snapshot.settings.int_base)
             .map_err(|e| e.to_string())?;
-        let host = GraphHost(ppl_vm::HeadlessHost {
-            interrupt: Some(cancel),
-            ..Default::default()
-        });
+        let host = GraphHost(
+            ppl_vm::HeadlessHost {
+                interrupt: Some(cancel),
+                ..Default::default()
+            },
+            geometry,
+        );
         let mut machine = ppl_vm::Machine::new_linked(
             image,
             Box::new(host),
@@ -561,6 +644,8 @@ impl Evaluator {
         machine.active_app = snapshot.active_app.clone();
         machine.app_settings = snapshot.app_settings.clone();
         machine.app_numeric_settings = snapshot.app_numeric_settings.clone();
+        machine.app_plot_settings = snapshot.app_plot_settings.clone();
+        machine.geometry_plot_settings = snapshot.geometry_plot_settings.clone();
         machine.app_files = snapshot.app_files.clone();
         machine.cas_context = snapshot.cas.clone();
         machine.home_variables = snapshot
@@ -584,29 +669,68 @@ impl Evaluator {
             entry,
             sequence_append,
             sequence_reset,
-            implicit,
+            coordinate_count: if !implicit {
+                1
+            } else if independent.is_some() {
+                2
+            } else {
+                4
+            },
         })
     }
     fn at_value(&mut self, x: f64) -> ppl_vm::RtResult<ppl_vm::Value> {
         self.at_xy_value(x, 0.)
     }
-    fn at_xy_value(&mut self, x: f64, y: f64) -> ppl_vm::RtResult<ppl_vm::Value> {
+    pub(super) fn at_xy_value(&mut self, x: f64, y: f64) -> ppl_vm::RtResult<ppl_vm::Value> {
         let x = ppl_vm::Value::Real(ppl_math::Real::from_f64(x)?);
-        let args = if self.implicit {
+        if self.coordinate_count > 1 {
             let y = ppl_vm::Value::Real(ppl_math::Real::from_f64(y)?);
-            vec![x.clone(), y.clone(), x, y]
+            self.at_coordinates(x, y)
         } else {
-            vec![x]
+            self.machine.call_function(&self.entry, vec![x])
+        }
+    }
+
+    pub(super) fn at_coordinates(
+        &mut self,
+        x: ppl_vm::Value,
+        y: ppl_vm::Value,
+    ) -> ppl_vm::RtResult<ppl_vm::Value> {
+        let args = if self.coordinate_count == 2 {
+            vec![x, y]
+        } else {
+            vec![x.clone(), y.clone(), x, y]
         };
         self.machine.call_function(&self.entry, args)
     }
 
-    fn at(&mut self, x: f64) -> Result<Option<f64>, String> {
+    pub(super) fn at(&mut self, x: f64) -> Result<Option<f64>, String> {
         numeric(self.at_value(x))
     }
 }
-struct GraphHost(ppl_vm::HeadlessHost);
+struct GraphHost(
+    ppl_vm::HeadlessHost,
+    Option<Arc<super::native_geometry::Book>>,
+);
 impl ppl_vm::Host for GraphHost {
+    fn app_variable_with_context(
+        &mut self,
+        request: ppl_vm::host::AppVariableRequest,
+        snapshot: ppl_vm::SessionSnapshot,
+    ) -> ppl_vm::RtResult<ppl_vm::PortableValue> {
+        if request.app == "Geometry"
+            && let (Some(book), Some(cancel)) = (&self.1, &self.0.interrupt)
+        {
+            return super::native_application_access::geometry::read_only(
+                book,
+                &request,
+                &snapshot,
+                cancel.clone(),
+            );
+        }
+        self.0.app_variable_with_context(request, snapshot)
+    }
+
     fn print(&mut self, text: &str) {
         ppl_vm::Host::print(&mut self.0, text);
     }
@@ -670,13 +794,16 @@ impl CurveEvaluator {
         curve: &Curve,
         snapshot: &ppl_vm::SessionSnapshot,
         cancel: Arc<AtomicBool>,
+        geometry: Option<Arc<super::native_geometry::Book>>,
     ) -> Result<Self, String> {
         if kind != GraphKind::Sequence {
-            return Ok(Self::Plain(Evaluator::new(
+            return Ok(Self::Plain(Evaluator::build(
                 kind,
                 &curve.expression,
                 snapshot,
                 cancel,
+                None,
+                geometry,
                 None,
             )?));
         }
@@ -904,12 +1031,16 @@ pub struct PlotJob {
     cancel: Arc<AtomicBool>,
 }
 impl PlotJob {
-    pub fn start(app: GraphApp, snapshot: ppl_vm::SessionSnapshot) -> Self {
+    pub fn start(
+        app: GraphApp,
+        snapshot: ppl_vm::SessionSnapshot,
+        geometry: Option<Arc<super::native_geometry::Book>>,
+    ) -> Self {
         let (tx, rx) = mpsc::channel();
         let cancel = Arc::new(AtomicBool::new(false));
         let flag = cancel.clone();
         thread::spawn(move || {
-            let _ = tx.send(app.sample(&snapshot, 640, flag));
+            let _ = tx.send(app.sample_with_geometry(&snapshot, 640, flag, geometry));
         });
         Self { rx, cancel }
     }
@@ -1231,6 +1362,13 @@ impl ImplicitRelation {
         snapshot: &ppl_vm::SessionSnapshot,
         cancel: Arc<AtomicBool>,
     ) -> Result<Self, String> {
+        let (relation, source) = Self::parse(expression)?;
+        Ok(Self {
+            evaluator: Evaluator::implicit(&source, snapshot, cancel)?,
+            relation,
+        })
+    }
+    fn parse(expression: &str) -> Result<(Relation, String), String> {
         use ppl_syntax::ast::{BinOp as B, ExprKind as E};
         let (ast, diags) = ppl_syntax::parse_expression(expression);
         if diags.has_errors() {
@@ -1257,13 +1395,22 @@ impl ImplicitRelation {
             }
             _ => (Relation::Equal, expression.to_string()),
         };
-        Ok(Self {
-            evaluator: Evaluator::implicit(&source, snapshot, cancel)?,
-            relation,
-        })
+        Ok((relation, source))
     }
     fn value(&mut self, x: f64, y: f64) -> Result<Option<SurfaceValue>, String> {
-        let result = self.evaluator.at_xy_value(x, y);
+        self.value_at_coordinates(ppl_math::Real::from_f64(x), ppl_math::Real::from_f64(y))
+    }
+    fn value_at_coordinates(
+        &mut self,
+        x: Result<ppl_math::Real, ppl_math::MathError>,
+        y: Result<ppl_math::Real, ppl_math::MathError>,
+    ) -> Result<Option<SurfaceValue>, String> {
+        let result = match (x, y) {
+            (Ok(x), Ok(y)) => self
+                .evaluator
+                .at_coordinates(ppl_vm::Value::Real(x), ppl_vm::Value::Real(y)),
+            (Err(error), _) | (_, Err(error)) => Err(error.into()),
+        };
         if matches!(&result,Ok(ppl_vm::Value::Complex(c)) if !c.im.is_zero()) {
             return Ok(None);
         }
@@ -1400,14 +1547,19 @@ fn region_runs(
 ) -> Result<CurveSamples, String> {
     let dx = (window.xmax - window.xmin) / nx as f64;
     let dy = (window.ymax - window.ymin) / ny as f64;
+    let x_samples: Vec<_> = (0..nx)
+        .map(|col| ppl_math::Real::from_f64(window.xmin + (col as f64 + 0.5) * dx))
+        .collect();
     let mut segments = Vec::new();
     for row in 0..ny {
         check_cancel(cancel)?;
         let y = window.ymax - (row as f64 + 0.5) * dy;
+        let y_sample = ppl_math::Real::from_f64(y);
         let mut start = None;
-        for col in 0..nx {
-            let x = window.xmin + (col as f64 + 0.5) * dx;
-            let inside = relation.value(x, y)?.is_some_and(|v| relation.truth(v));
+        for (col, &x_sample) in x_samples.iter().enumerate() {
+            let inside = relation
+                .value_at_coordinates(x_sample, y_sample)?
+                .is_some_and(|v| relation.truth(v));
             if inside {
                 start.get_or_insert(col);
             } else if let Some(first) = start.take() {
@@ -1428,6 +1580,23 @@ fn region_runs(
     }
     Ok(segments)
 }
+pub(super) fn geometry_contours(
+    expression: &str,
+    axes: [&str; 2],
+    window: &PlotWindow,
+    snapshot: &ppl_vm::SessionSnapshot,
+    cancel: Arc<AtomicBool>,
+) -> Result<CurveSamples, String> {
+    let (relation, source) = ImplicitRelation::parse(expression)?;
+    let mut relation = ImplicitRelation {
+        relation,
+        evaluator: Evaluator::geometry_plane(&source, axes[0], axes[1], snapshot, cancel.clone())?,
+    };
+    if !matches!(relation.relation, Relation::Equal) {
+        return Err("Implicit plot needs an equation".into());
+    }
+    contours(&mut relation, window, 72, 72, &cancel)
+}
 fn contours(
     relation: &mut ImplicitRelation,
     window: &PlotWindow,
@@ -1437,12 +1606,16 @@ fn contours(
 ) -> Result<CurveSamples, String> {
     let dx = (window.xmax - window.xmin) / nx as f64;
     let dy = (window.ymax - window.ymin) / ny as f64;
+    // Every column uses the same decimal coordinate in every row.
+    let x_samples: Vec<_> = (0..=nx)
+        .map(|col| ppl_math::Real::from_f64(window.xmin + col as f64 * dx))
+        .collect();
     let mut grid = Vec::with_capacity((nx + 1) * (ny + 1));
     for row in 0..=ny {
         check_cancel(cancel)?;
-        let y = window.ymin + row as f64 * dy;
-        for col in 0..=nx {
-            grid.push(relation.value(window.xmin + col as f64 * dx, y)?);
+        let y_sample = ppl_math::Real::from_f64(window.ymin + row as f64 * dy);
+        for &x_sample in &x_samples {
+            grid.push(relation.value_at_coordinates(x_sample, y_sample)?);
         }
     }
     let mut output = Vec::new();
@@ -1461,9 +1634,13 @@ fn contours(
             let values = [a, b, c, d];
             let x = window.xmin + col as f64 * dx;
             let y = window.ymin + row as f64 * dy;
-            let points = [[x, y], [x + dx, y], [x + dx, y + dy], [x, y + dy]];
+            // Use the same grid coordinates and interpolation direction in
+            // adjoining cells so their contour endpoints coincide exactly.
+            let right = window.xmin + (col + 1) as f64 * dx;
+            let top = window.ymin + (row + 1) as f64 * dy;
+            let points = [[x, y], [right, y], [right, top], [x, top]];
             let mut crossings = Vec::new();
-            for (a, b) in [(0, 1), (1, 2), (2, 3), (3, 0)] {
+            for (a, b) in [(0, 1), (1, 2), (3, 2), (0, 3)] {
                 let (va, vb) = (values[a], values[b]);
                 if va.sign == 0 && vb.sign == 0 {
                     output.extend([Some(points[a]), Some(points[b]), None]);
@@ -1480,10 +1657,14 @@ fn contours(
                 } else {
                     (va.number / scale) / ((va.number / scale) - (vb.number / scale))
                 };
-                let point = [
-                    points[a][0] + (points[b][0] - points[a][0]) * t,
-                    points[a][1] + (points[b][1] - points[a][1]) * t,
-                ];
+                let point = if t == 1. {
+                    points[b]
+                } else {
+                    [
+                        points[a][0] + (points[b][0] - points[a][0]) * t,
+                        points[a][1] + (points[b][1] - points[a][1]) * t,
+                    ]
+                };
                 // A sign jump across a pole is not a zero contour. Check the
                 // interpolated crossing before joining the cell's segments.
                 if va.sign != 0 && vb.sign != 0 {

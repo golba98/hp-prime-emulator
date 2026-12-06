@@ -16,16 +16,20 @@
         "Production Spreadsheet qualified reads/writes use typed live VM snapshots with cancellation, epoch and source fencing. Actual attribute0/1/3, Home/app settings and INPUT/CHOOSE controls execute without phantom globals. Original stale worksheet-cache behavior remains a recorded difference.",
         "Measured supported17-app gallery with chronological keyboard/touch navigation, sorting/MRU and persistence; original four-column layout and genuine names do not imply omitted/custom apps exist.",
         "Function Symbolic rows, inline editor, real Show/Eval, true F0/X0/Y0/R0 labels, graph colors and bounded parsed dependencies in graph/table calculations. Per-app formats0..6 and digits0..11 follow original15751 controls; profiles roundtrip and reject malformed values transactionally.",
-        "Numeric Setup is VM-owned per application: NumStart/NumStep/NumZoom/NumType and NumIndep share live PPL/catalog state and schema5 exact-value persistence. Integrated Function Numeric/Setup uses typed asynchronous tables, fonts, custom rows, scrolling, Zoom/Go To and Plot confirmation. Entire app parity remains open."
+        "Numeric Setup is VM-owned per application: NumStart/NumStep/NumZoom/NumType and NumIndep share live PPL/catalog state and schema5 exact-value persistence. Integrated Function Numeric/Setup uses typed asynchronous tables, fonts, custom rows, scrolling, Zoom/Go To and Plot confirmation. Entire app parity remains open.",
+        "Geometry Plot supports dependent-point Trace, function-graph tangents and polygon constructions. Spreadsheet PredX supports cubic and quartic inverses. Graph 3D shares FZ definitions, axis configuration, surface colors, Numeric navigation and sorted custom coordinates with its native views and PPL."
       ],
       "tests": [
         "native_apps, native_graph_context, native_equations, native_app_models, native_inference and native_plot_view_tests; real desktop graph, graph_context, solve and models workflows",
         "native_regression::tests (four numerical/domain/profile tests)",
         "catalog_tests::statistics_fit_picker_calculates_and_plots_the_selected_nonlinear_model",
         "Actual Statistics desktop: ten columns,5weighted analyses,all13fits,realSIN cell editing/evaluation,full-screen plot controls and separate-process reopen.",
-        "Original Spreadsheet qualified controls and actual process/reopen GUI; Function Symbolic four actual GUI sessions with both fonts and two value/pixel assertions; app_settings six tests plus genuine six source controls."
+        "Original Spreadsheet qualified controls and actual process/reopen GUI; Function Symbolic four actual GUI sessions with both fonts and two value/pixel assertions; app_settings six tests plus genuine six source controls.",
+        "Xvfb create/reopen scenarios for Graph 3D surface definitions, setup, colors, custom coordinates, zoom and Go To. Statistics 1Var desktop assertions cover all ten chart selectors and their trace data. Geometry polygon and dependent trace desktop scenarios exercise real menu, pointer and PPL paths.",
+        "Graph 3D Plot Zoom desktop and process restart, original firmware conic tangent slopes, polygon transformations, and worksheet SUM/AVERAGE with mixed ranges and PPL lists.",
+        "assert_native_spreadsheet_stat1.py covers weighted data, dependent grid values, cold reopen and typed PPL."
       ],
-      "verification": "Partial: recorded applications, Function Home/PPL/EXPR/CAS transport, Symbolic/Setup and typed Numeric computations pass their scoped regressions. Remaining Geometry bridge/tools, Spreadsheet attributes/functions/formatting,1Var plots and other app tools remain open.",
+      "verification": "Partial: recorded applications, Function Home/PPL/EXPR/CAS transport, Symbolic/Setup and typed Numeric computations pass their scoped regressions. Statistics 1Var charts, Geometry instructions and viewport settings, and Spreadsheet local attributes and inherited formatting are implemented. Worksheet formulas, Function reads, plots and Numeric tables, and Statistics 1Var sample and frequency definitions use evaluated Geometry results. Actual desktop controls cover recalculation and process restart. Decimal weights work in Statistics 1Var summaries and charts with verified quartile, Autoscale and partial Dot behavior. Original controls cover defined and undefined sample deviations for positive total weights at and below 1. Native Numeric displays +Inf or NaN in the affected rows. PPL retains typed infinity, raises an error on undefined field reads and preserves the result state through restart. For checked histograms with an unbounded Y result, interactive Autoscale preserves the previous setup. STARTVIEW(9) stores signed infinite Y bounds and revised bin limits. Native Plot Setup and PPL can edit either bound and reopen the resulting profile. Spreadsheet row and column formulas support destination coordinates and local cell overrides through restart. Geometry Point On uses typed curve parameters and preserves the constraint across drag, redraw and restart. Tangent uses the resolved point constraint. Original controls cover circle and straight-curve inputs. Native mouse and Return confirm the construction, and redraw and reopen retain its dependencies. Function Graph supports real single-expression graphs and sampled constrained points. G1 controls cover typed reads and redraw, and actual Native tests cover menu selection, cursor placement, dragging and restart. Actual Spreadsheet clipboard controls cover typed value, formula and format pastes, relative and absolute references, cancellation and saved results. Worksheet Sort covers bounded row strips, typed keys and payloads, relative formula movement, names, local formats and process restart. Worksheet CHOOSE uses the typed index and option values. Actual desktop controls cover selection, cancel, dependent formulas and reopen. External calculator collection text pastes into a rectangle or down a column. Prefixed vectors and matrices store a single evaluated value. Actual clipboard and process-reopen tests preserve formulas and the existing typed internal paste modes. Point Trace records directly dragged and dependent points. Actual desktop input, typed trace metadata and process reopen cover dots, connected traces, Stop and Clear. Pending construction text can be dragged horizontally or scrolled automatically, with Plot Setup and typed PPL sharing the persisted setting. Statistics 2Var S1–S5 readback retains typed definitions and fit equations. Do2VStats computes enabled analyses and actual plots republish fitted equations. Line-family intersections with arcs and nondegenerate ellipses update on redraw and persist. S1–S5 indexed and prefix edits connect PPL, Symbolic, and Plot with separately verified colors and persistent expression and fit state. Geometry App Library Reset clears only Geometry and restores its ten viewport defaults. Spreadsheet Get from Home recalls an editable entry or result and fills typed list and matrix collections on confirmation. Statistics 1Var App Library Reset clears its own definitions, columns and result caches and restores both Plot and Symbolic defaults. PPL and the Native views agree after restart. The same scoped workflow restores Statistics 2Var defaults, typed columns, fit expressions and colors. Worksheet Get from CAS recalls both inputs and exact results into editable drafts and preserves destination formats on confirmation. Exact worksheet CAS mode supports live formulas, frozen entries and typed PPL results after reopen. Statistics 2Var disabled-target caching follows the measured column-write invalidation and restart behavior, including refresh of other checked analyses before an error. Statistics 2Var Autoscale uses observation ranges in checked-analysis order. The real zoom menu and STARTVIEW(9) give the same saved viewport. The worksheet Color and Fill presets match measured local codes. Worksheet Sort handles measured word rounding and stable ties, nested lists, complex values and matrices. PredY modes 1–11 and PredX modes 1–8 execute in worksheet formulas and PPL with Spreadsheet active, including named coefficient references and formatted reopen. PredX polynomial inversion also covers distinct quadratics, degree reduction and exact roots at zero or one. Additional root selection cases and some repeated quadratic roots remain open. Geometry Ellipse runs from its Curve menu through actual dragging, PPL measurements and cold reopen. Circular arcs support wrapped drawing, signed length and area, real Point On dragging and saved angle endpoints. Statistics checkbox commands share both real Symbolic selectors and survive process restart. Function checkbox commands share the actual Symbolic selections and F0 uses index 0. STARTVIEW(2) publishes the active table from the PPL frame, including after a process restart. Graph 3D supports editable FZ definitions and checkboxes, typed PPL evaluation, rotatable surface plots, default Numeric rows and saved axis and camera settings. Additional Graph 3D tools remain open. Graph 3D Plot Setup and PPL share nine typed, app-scoped values with per-axis range errors, qualified cross-app reads and writes, and migration of existing GUI-only viewports. Numeric Setup shares both decimal axes and custom vectors with qualified PPL. Actual desktop Apply, Cancel, add, edit and remove controls drive the calculated table and persist independently from Function. Auto inherits the surrounding format, and changing number format preserves the digit setting. Word, complex and collection sort keys remain open. Additional Geometry tools, other cross-app references, Spreadsheet functions and app-specific plot tools remain open. Graph 3D Numeric Zoom keeps the selected coordinate pair at its row and supports independent axes, presets and Go To with typed PPL settings and separate-process restore. Statistics 1Var Dot preserves its measured layered shades, and all-zero Plot, Trace and Autoscale retain the distinct X positions. Graph 3D Custom Numeric edits and extends typed coordinate pairs, sorts by X, Y or a calculated FZ column, and displays the selected formula. Native and original virtual G1 agree on stable ties and undefined-first orders. Statistics 1Var Go To stays with the traced analysis in the verified Line and Normal Probability workflows. Graph 3D Plot Go To marks and evaluates the chosen coordinate pair. STARTVIEW with omitted or zero draw flag shows the real surface. Statistics 1Var Box controls include raw zero-weight observations for outlier drawing and Trace, while the weighted summary and No outliers Autoscale use weighted extrema. Graph 3D Plot Definition selects and edits the checked surface, redraws the result and persists the typed formula. Fresh Function Plot Setup starts with X ±15.9, Y ±10.9 and axes off, preserving earlier saved scopes. Statistics 1Var respects the active chart when calculating weighted Numeric and Do1VStats summaries. Direct CAS assignments to Spreadsheet cells publish through the shared typed setter, preserving formula dependencies and cell formats across restarts. Graph 3D fills both sides of sampled surfaces with the editable original default RGB pairs, tested depth and clipping, and persisted custom colors. Sequence opens with the measured app-specific window. The Library Reset verifies Cancel and confirm, restores Sequence defaults and preserves tested Home and Function controls. Standalone desktop CAS Spreadsheet value reads show decimal values while explicit formula attributes retain exact objects. Graph 3D all-axis, single-axis, center and Square XY controls update typed Plot Setup and redraw the trace. The tested undefined-height case centers Z on the previous window. Statistics 1Var disables unused Symbolic frequency input while retaining the saved expression and provides actual Numeric Stats cell navigation and values in its footer. Worksheet formulas recalculate Greek π and case-insensitive ASCII pi across typed worksheet, CAS and reopen routes. Statistics 1Var Numeric Stats copies the selected label or formatted result through both keyboard routes to the desktop clipboard. Geometry Reflection uses the same point or line operands in its construction tool and PPL. Reflected circles and straight objects preserve shape and geometry through edits and reopen. Statistics 1Var summary pointer selection honors visible labels, values and headings. Real fast click then Copy reads the selected cell, including after horizontal or vertical scrolling and reopening. Original-linked Statistics range selections and external clipboard preserve row and column layout, anchor extension, scalar defaults and cold reopen. Include Headers also matches the measured original clipboard shape and resets on re-entry. Geometry reflects polygons in both operand routes. Actual pointer construction, signed area, dependent redraw and saved vertices pass. Reflected arcs follow the measured sweep for oblique line and point mirrors. Named PPL measurements preserve angle precision and the original signed results after reopening. Real G1 and Native runs verify three- and four-analysis widths, five-analysis horizontal scroll, label retention, divider focus, sparse checked analyses, full-row Copy, and cold profiles. Virtual G1 and Native tests verify ellipse reflection, measured orientation, perimeter, the source secant and cold reopen. The first PPL Statistics 1Var request survives data-column initialization in the same frame. A convergent perimeter integral resolves the observed thin numeric ellipse errors. Seven genuine G1 and Native direct/cold controls passed within 4e-10, including four at the displayed value. New Graph 3D profiles match the visible face of 23 measured G1 planes. Existing saved views reproduce all 23 prior Native plot crops pixel for pixel. Reset view and cold reopen preserve the new camera and color. Function Numeric reuses successful integer CAS lookups within one calculation. Both enabled curves retain exact rows. A CAS edit or Home assignment is honored when the table is reopened. Spreadsheet PredX matches 21 measured monotone cubic values within the observed precision. Actual named formulas recalculate and preserve their typed results after an independent reopen. Cubic and quartic PredX support a unique crossing in the initial interval and an exact first secant step. The 31 measured G1 cases agree within the last-digit tolerance, and named quartic formulas survive recalc and cold reopen. Statistics 1Var supports measured wide frequency totals through 9E50 in the typed summary, with Numeric Stats and Histogram persistence. Actual Geometry Rotation selects circle, polygon and ellipse after the center and angle. Measurements follow center edits and restore after cold reopen. Actual Geometry Dilation prompts for the center and scale factor before selecting a point, circle, polygon or ellipse. Typed shape measurements follow changes to the defining objects and survive a cold reopen. Native Geometry Translation follows the measured object-first menu workflow and uses the same typed displacement as PPL. Actual interactions and dependent shape results survive a separate-process reopen. Actual Native Rotation selects segments, rays and arcs after the center and angle. Ordered endpoints, retained arc sweep, signed measurements and dependencies follow center movement and reopen. Named infinite lines rotate through the actual picker and preserve full extent and typed dependent intersections after input movement and a cold reopen. Actual straight-object Translation preserves line and ray extent, segment order and dependent intersections across displacement edits and cold reopen. Spreadsheet PredX uses the measured bracketed cubic results and shares its calculation with typed worksheet formulas. Ordered Quadrilateral supports actual draft, cancel, vertex motion, typed signed measurements and cold reopen. Statistics 1Var Plot axis controls share typed positive zoom factors, recenter on the trace, retain tick spacing and reopen the saved bounds. Variable Polygon follows the original finish and rollback gestures and restores ordered measurements. Statistics 1Var Center, two-axis factor zoom and Square match the selected trace, typed bounds and saved profile. Rectangle preserves ordered base points, signed projection of the third point, current measurements and saved objects in real Plot and PPL workflows. Statistics 1Var Set Factors commits typed X/Y factors and Recenter together. Keypad and menu zoom respect the measured unchecked windows, explicit Center still targets the trace, Cancel protects the saved choices, and cold reopen restores both factors and Recenter. Geometry Parallelogram creates its dependent fourth vertex and restores its downstream segment after a point move and cold process. Statistics 1Var Box Zoom accepts two corners by pointer or keyboard, shows a preview, commits the measured typed ranges in either direction, and preserves the prior window on Cancel. Spreadsheet SUM and AVERAGE insert into the current formula draft and use the shared worksheet evaluator. Statistics 1Var Undo Zoom switches between the two known windows and restores the measured typed bounds after zoom, Box, Decimal, and a completed Autoscale. Spreadsheet PredX certifies three archived cubic crossings despite one interior stationary point, with real coefficient edits and cold worksheet recalculation. Statistics 1Var Plot moves the free cursor by one LCD pixel for each arrow press, uses the pressed pixel on the plot, and centers both typed spans on the free position. Geometry Dilation preserves the selected segment or directed ray through signed scaling, downstream calculations, and cold reopen. Statistics 1Var Plot renders the measured axes, tick grid and dot settings. The Axes checkbox writes the original inverse value, and grid display and projected tick positions restore after reopen. Nonzero Dilation selects an existing infinite line and retains its direction, extrapolation and dependent intersections. Statistics 1Var Labels paints the bounds and axis letters using the realized Plot viewport. Native playback matched the measured glyphs outside plotted markers. Nonzero arc Dilation preserves signed angular bounds, metrics and dependent points. Statistics 1Var Plot Setup opens its numeric fields and shared display options. Inline edits use the normal calculator editor and validated typed application settings. Geometry Projection selects the line then the point and preserves the dependent foot through source changes and reopen. Statistics 1Var uses the selected typed Standard, Inverting or Blinking Plot cursor across redraw and reopen. Geometry translates circular arcs with ordered displacement, signed measurements and dependent points preserved. Statistics 1Var Plot Setup uses installed built-in images, five placement modes and saved opacity and XY bounds. Geometry intersects a circle and circular arc in either order and uses a nearby point to retain the dependent branch. Statistics 1Var can import a JPEG from another app, retain the original attachment and expose the copied image through PPL AFiles after reopen. Geometry intersects two independently clipped circular arcs and recomputes a selected branch after an upstream edit. Statistics Plot Background uses measured fixed-point raster steps for installed and attached images, including clipped XY Range and portrait Best Fit. Geometry shows a chooser when the second arc pick in Intersection hits overlapping circular arcs. Statistics 1Var imports PNG app files byte-for-byte and applies the measured centered and scaled transparency rules. Spreadsheet grid Shift+Esc opens a confirmation and clears the worksheet on acceptance while preserving copied data and other app state. Statistics Plot Background separates gallery scrolling from thumbnail selection. Spreadsheet Reset is also available on the highlighted app in the Application Library, with the same worksheet transaction and retained clipboard. Function Plot Setup and PPL share Standard, Inverting, and Blinking cursor modes. The Function trace uses the measured open-center cross. Geometry constructs tangents at points constrained to polynomial or rational Function Graphs and recalculates the tangent when the graph changes. Function Plot Setup controls axes, dots, lines and separate X and Y tick spacing on the same typed settings used by PPL. At a Function Graph Tangent overlap, Geometry offers the graph and its constrained point. Choosing the graph continues to point selection. The desktop Geometry Trace test selects a dependent point, drags its parent, and checks the evaluated coordinates, the original expression and the drawn trail. Function Graph tangents use the derivative at the selected abscissa. Original virtual G1 tests of y=x² at x=2 give slope 4 for all three supported call forms. The Polygon menu constructs constrained triangles and quadrilaterals and regular polygons. Its desktop test constructs a parallelogram from three clicked points and checks all four vertices and typed PPL areas. Spreadsheet cubic and quartic PredX recalculate on cell edits and retain their formulas on restart. Regression controls include the cubic root 4 changing to 2.20506763921 when the target changes to 6. Graph 3D Plot Zoom updates the typed bounds, preserves trace, redraws the surface and restores it after restart. Numeric Stats supports keyboard selection, and Statistics 1Var skips the Frequency control for charts where it is inactive. Spreadsheet entries resolve π. Geometry supports translation, reflection, rotation, dilation and similarity for straight objects, polygons and conics. G1 virtual firmware controls for a parabola, circular arc and ellipse verify tangent slopes. PPL and the worksheet share SUM and AVERAGE across multiple arguments, nested lists and numeric ranges. Quoted Spreadsheet formulas preserve cell ranges and PPL list syntax. The Grid/PPL desktop regression checks dependent sum and mean values before and after a cell edit and cold reopen. Worksheet STAT1 writes configurable statistical reports into adjacent cells. Separate samples and frequency pairs use the shared weighted calculations. A real editor test changes a source value, checks the adjacent report and reads it through PPL after restart. Original G1 controls distinguish reading a previously calculated result cell from reading the live report anchor. The Geometry Polygon menu accepts successive vertices and closes on its first point. A real desktop construction checks all four coordinates. Worksheet STAT2 handles paired and weighted columns, configurable rows, and live or frozen reports. On the virtual G1 the weighted sum of products is 186. The Native desktop reads 224 after modifying the first sample and restarting. Worksheet REGRS shares the Statistics 2Var fitter. Tests compare model-specific slopes, intercepts, transformed covariance and polynomial coefficients with original virtual G1 results. The desktop editor recalculates a linear fit after a sample edit, and a fresh process reads the slope, intercept and covariance through PPL. Geometry Excircle uses the first vertex to choose the opposite side. The virtual G1 gives center (6,6) and radius 6 for the 3–4–5 control. Native Plot supports selection of all three vertices and draws the calculated circle. Worksheet AMORT uses Finance calculations, signed principal and interest, grouping, configurable columns and a separate destination range. Virtual G1 controls distinguish the formula result from the top-left destination cell. The real editor and a separate process verify the changed principal, balance and retained formula. Function Numeric resolves the reachable CAS bindings for each checked curve before evaluating successive rows. A real Graph/Function test of an installed program reading Home T and CAS q passes all 90 workflow assertions. The Geometry Parabola command accepts either a focus and a directrix or a vertex and focal length. Original virtual G1 controls verify the point (2,1), tangent slope 1, signed area -288 and length 77.9767100689. Desktop selection, dragging the focus, recalculation and saved PPL measurements pass on reopen. Hyperbola draws both parametric branches, retains the defining point for its secant parameter and returns two curve expressions through PPL. Original virtual G1 controls distinguish the signed integral for an inline hyperbola from zero for its stored pair of branches. The native desktop constructs it, drags the defining point across the two foci, checks the constrained point and area, and repeats the reads in a fresh process. The tangent to a constrained point at (-2,-3) has slope 2. Geometry Conic reduces equations in x and y to circles, ellipses, parabolas, hyperbolas and straight or empty loci. Tests compare rotated and translated curves, Point On parameters and signed areas against original virtual G1 results. The desktop Curve menu constructs the guide’s radius-nine circle and reads its area as 254.469004941 through PPL after restart. Graph 3D surface normals select front and back illumination in camera space. Original virtual G1 plane captures verify blue 215 on a horizontal face, cyan 149 for X/2, blue 245 for Y/2 and blue 247 for (X+2Y)/4. Actual desktop plots match all four colors exactly and three flat-plane touch rotations within two intensity levels. Drags measure displacement from the press and the rotated saddle survives process restart. Geometry Locus evaluates the dependent point as its driver moves. The virtual G1 controls include a translated radius-two circle, a midpoint of a segment and a nonlinear coordinate construction. Geometry also draws parametric and polar expressions, explicit intervals and steps, and recursive Sequence cobwebs. The native desktop selects both locus points, enters all three plot commands, checks the sampled paths and reads the calculated areas and sequence endpoints through PPL after restart. All twelve worksheet hypothesis-test and confidence-interval commands share the native Inference distributions. Virtual G1 controls verify report order, critical scores, probability and decision fields, degrees of freedom, critical sample estimates and proportion rows. Actual worksheet editing, input changes, PPL reads and profile restart exercise the retained inference report. Geometry Projection, Inversion and Reciprocation share the dependency-aware scene, Transform menu and PPL bridge. The virtual G1 gives (2,2) for inversion about (1,1) with factor four and gives (0.5,0.5) as the pole of x+y=2 on the unit circle. The desktop constructs a scaled inversion and verifies the projected point, pole and polar slope after restart. The mixed-vector reciprocation example follows the guide; its original G1 program read returned a syntax error. Geometry Curve menu, saved definitions and PPL support implicit curves, slope fields, ODE solution paths and list plots. Original G1 controls establish the circle and cubic types, normalized segment coordinates, directed field segments and open polygon values. Marching squares joins adjacent cells, including closed curves, after dependent input edits. The native ODE integrates both ways from the initial condition through the displayed range. Adaptive step placement and off-screen termination differ from original G1 controls. The Native evaluator reports an undefined initial slope before constructing a path. Four well-defined control paths returned identical samples and typed reads through cold reopen. Real desktop selects each of the four Curve menu commands, checks path coordinates and field lengths and reads saved result types after restart. Spreadsheet PredX samples the initial secant and recovers a representable repeated quadratic root when the fitted vertex matches its stationary point at calculator precision. Original G1, worksheet and PPL controls include 0.25, 0.5 and 0.8. Original controls also distinguish Extremum found from a returned root near either endpoint. The packaged Native Home and worksheet return real 0.08 for PredX(9,0,0.0064,-0.16,1) in numeric mode 15751. Numeric mode 15157 reports Extremum found for the same expression. The 15157 result needs an original-build comparison. Offset targets can return a different rounded root on G1. Concurrent PPL Statistics 1Var definition writes retain newer GUI column imports. A deterministic worker/UI test refreshes the grid during SetSample and checks that the formula and the new column both survive. Geometry-dependent Statistics 1Var summary and plot pass again with genuine Giac.",
       "affected_components": [
         "native_tools.rs",
         "native_apps.rs",
@@ -39,6 +43,7 @@
         "native_plot_view.rs"
       ],
       "status": "partial",
+      "release_status": "Partially implemented",
       "previous_status": "partial",
       "source_files": [
         "crates/ppl-gui/src/ide/native_regression.rs",
@@ -55,7 +60,17 @@
         "tests/ide_xvfb_smoke/assert_native_function_symbolic.py",
         "crates/ppl-vm/src/app_numeric.rs",
         "crates/ppl-vm/tests/app_numeric.rs",
-        "tests/fixtures/native-app-numeric-controls.json"
+        "tests/fixtures/native-app-numeric-controls.json",
+        "crates/ppl-gui/src/ide/native_geometry/function.rs",
+        "crates/ppl-gui/src/ide/native_graph3d.rs",
+        "crates/ppl-vm/src/builtins/math/polynomial_roots.rs",
+        "tests/ide_xvfb_smoke/assert_native_geometry_dependent_trace.py",
+        "tests/ide_xvfb_smoke/assert_native_geometry_polygons.py",
+        "tests/ide_xvfb_smoke/assert_native_spreadsheet_predx_polynomial.py",
+        "tests/ide_xvfb_smoke/assert_native_graph3d_plot_zoom.py",
+        "crates/ppl-gui/src/ide/native_geometry/transform.rs",
+        "crates/ppl-syntax/src/lexer.rs",
+        "tests/ide_xvfb_smoke/assert_native_spreadsheet_stat1.py"
       ],
       "continuation_validation": {
         "commands": [
@@ -88,6 +103,7 @@
         "app_tools.rs"
       ],
       "status": "implemented",
+      "release_status": "Implemented and verified",
       "previous_status": "implemented",
       "source_files": [
         "crates/ppl-cas/src/lib.rs",
@@ -122,6 +138,7 @@
         "app_tools.rs"
       ],
       "status": "implemented",
+      "release_status": "Implemented and verified",
       "previous_status": "implemented",
       "source_files": [
         "crates/ppl-gui/src/ide/native_tools/views.rs"
@@ -150,13 +167,14 @@
         "26 User reducer/worker tests; native_side_user desktop",
         "app_info_tests; native_side_state_create/reopen Info note assertions"
       ],
-      "verification": "implemented; User worker/reducer tests and actual desktop temporary/locked workflows passed",
+      "verification": "implemented; User worker/reducer tests and actual desktop temporary/locked workflows passed Installed Help shows the original imaginary-unit form in supported examples. Copy emits portable PPL that evaluates after pasting into Native Home, including ARG and CONJ and both font modes.",
       "affected_components": [
         "native_user_keys.rs",
         "app_user_keys.rs",
         "execution/worker.rs"
       ],
       "status": "implemented",
+      "release_status": "Implemented and verified",
       "previous_status": "implemented",
       "source_files": [
         "crates/ppl-gui/src/app_user_keys.rs",
@@ -196,6 +214,7 @@
         "ppl-cas/units.rs"
       ],
       "status": "implemented",
+      "release_status": "Implemented and verified",
       "previous_status": "partial",
       "source_files": [
         "crates/ppl-gui/src/ide/native_tools/pickers.rs",
@@ -238,6 +257,7 @@
         "app_native.rs"
       ],
       "status": "implemented",
+      "release_status": "Implemented and verified",
       "previous_status": "implemented",
       "source_files": [
         "crates/ppl-gui/src/ide/native/keys.rs"
@@ -271,6 +291,7 @@
         "app_tools.rs"
       ],
       "status": "implemented",
+      "release_status": "Implemented and verified",
       "previous_status": "implemented",
       "source_files": [
         "crates/ppl-gui/src/ide/native/keys.rs"
@@ -303,6 +324,7 @@
         "native/expression.rs"
       ],
       "status": "implemented",
+      "release_status": "Implemented and verified",
       "previous_status": "implemented",
       "source_files": [
         "crates/ppl-gui/src/ide/native/keys.rs"
@@ -343,6 +365,7 @@
         "syntax lexer/parser"
       ],
       "status": "implemented",
+      "release_status": "Implemented and verified",
       "previous_status": "partial",
       "source_files": [
         "crates/ppl-gui/src/ide/native/polar_display.rs",
@@ -398,6 +421,7 @@
         "native/keys.rs"
       ],
       "status": "implemented",
+      "release_status": "Implemented and verified",
       "previous_status": "implemented",
       "source_files": [
         "crates/ppl-gui/src/keymap.rs",
@@ -434,6 +458,7 @@
         "native/math_layout.rs"
       ],
       "status": "implemented",
+      "release_status": "Implemented and verified",
       "previous_status": "implemented",
       "source_files": [
         "crates/ppl-gui/src/ide/native/expression.rs"
@@ -471,6 +496,7 @@
         "app_math_entry.rs"
       ],
       "status": "implemented",
+      "release_status": "Implemented and verified",
       "previous_status": "implemented",
       "source_files": [
         "crates/ppl-gui/src/ide/native/expression.rs",
@@ -507,6 +533,7 @@
         "native_profile.rs"
       ],
       "status": "implemented",
+      "release_status": "Implemented and verified",
       "previous_status": "implemented",
       "source_files": [
         "crates/ppl-gui/src/ide/native.rs"
@@ -540,6 +567,7 @@
         "dialog.rs"
       ],
       "status": "implemented",
+      "release_status": "Implemented and verified",
       "previous_status": "implemented",
       "source_files": [
         "crates/ppl-gui/src/app_native.rs",
@@ -575,6 +603,7 @@
         "native_tools.rs"
       ],
       "status": "implemented",
+      "release_status": "Implemented and verified",
       "previous_status": "implemented",
       "source_files": [
         "crates/ppl-gui/src/ide/native_tools.rs",
@@ -610,6 +639,7 @@
         "host.rs"
       ],
       "status": "implemented",
+      "release_status": "Implemented and verified",
       "previous_status": "implemented",
       "source_files": [
         "crates/ppl-gui/src/dialog.rs",
@@ -644,6 +674,7 @@
         "host.rs"
       ],
       "status": "implemented",
+      "release_status": "Implemented and verified",
       "previous_status": "implemented",
       "source_files": [
         "crates/ppl-gui/src/app_native.rs",
@@ -672,13 +703,14 @@
         "memory/profile tests; two-process create/reopen desktop",
         "SIGKILL/reopen desktop: eight assertions, including independent app Info memory"
       ],
-      "verification": "implemented for calculator memory; no suspended Native VM stack persistence promised",
+      "verification": "implemented for calculator memory; no suspended Native VM stack persistence promised Ordinary Native close flushes the current revision through the single writer. Pending writes coalesce and unchanged flushes keep the preceding saved generation. A controlled 25-second profile write delay verifies the latest real edit after reopening.",
       "affected_components": [
         "native_profile.rs",
         "execution/worker.rs",
         "session/memory.rs"
       ],
       "status": "implemented",
+      "release_status": "Implemented and verified",
       "previous_status": "implemented",
       "source_files": [
         "crates/ppl-gui/src/ide/native_profile.rs",
@@ -715,6 +747,7 @@
         "linker.rs"
       ],
       "status": "implemented",
+      "release_status": "Implemented and verified",
       "previous_status": "implemented",
       "source_files": [
         "crates/ppl-gui/src/app_catalog.rs",
@@ -742,7 +775,7 @@
       "tests": [
         "session CRUD/restart; native_side_state; EDITLIST tests"
       ],
-      "verification": "implemented; real egui list/matrix/note CRUD, transactional editors, profile reopen and desktop object restart verified",
+      "verification": "implemented; real egui list/matrix/note CRUD, transactional editors, profile reopen and desktop object restart verified. Native Notes bullet formatting supports toggling a paragraph, continuing the list with Enter and reopening saved marks while PPL retains plain note text.",
       "affected_components": [
         "native_tools.rs",
         "dialog/list.rs",
@@ -750,6 +783,7 @@
         "session.rs"
       ],
       "status": "implemented",
+      "release_status": "Implemented and verified",
       "previous_status": "implemented",
       "source_files": [
         "crates/ppl-gui/src/ide/native_tools.rs",
@@ -785,6 +819,7 @@
         "builtins/io.rs"
       ],
       "status": "implemented",
+      "release_status": "Implemented and verified",
       "previous_status": "implemented",
       "source_files": [
         "crates/ppl-gui/src/dialog/matrix.rs"
@@ -824,6 +859,7 @@
         "host.rs"
       ],
       "status": "implemented",
+      "release_status": "Implemented and verified",
       "previous_status": "partial",
       "source_files": [
         "crates/ppl-compiler/src/bytecode.rs",
@@ -881,6 +917,7 @@
         "host.rs"
       ],
       "status": "implemented",
+      "release_status": "Implemented and verified",
       "previous_status": "partial",
       "source_files": [
         "crates/ppl-compiler/src/compile.rs",
@@ -949,12 +986,13 @@
         "Current-number original programs:237 returned fields plus independent legacy controls; exact JSON/CLI arguments, CAS sharing and independent-process schema5 restore; full default2643/Giac2711 regressions.",
         "13 original menu and6 original UTF16/width/background full-frame comparisons plus actual IDE Run/calculator Enter GUI programs; full default2667/Giac2735 tests pass."
       ],
-      "verification": "Partial:237 original15751 returned fields, four additional15157 control sources and both native execution routes pass the new numeric-model checks. GUI profile/history rollout and remaining overload/raster/grammar/algebra boundaries remain required.",
+      "verification": "Partial:237 original15751 returned fields, four additional15157 control sources and both native execution routes pass the new numeric-model checks. Additional genuine controls pass for scaled overlapping BLIT reads, zero-size SUBGROB crops, pixel and Cartesian GROB dimensions, and solid, gradient and transparent 2D triangles. The triangle controls include a complete 7×7 LCD region from actual IDE Run. Additional tall edge controls match 90 shapes including independent holdouts. Native computes visible rows directly with the measured reciprocal and clipping rules. Signed horizontal crossings also match the measured wrapping controls when vertical extents are representable. Wide-row channel and transparency arithmetic matches measured controls within signed 32-bit coordinates and representable vertical extents. Raw GROB consumers retain the verified opaque word. FILLPOLY uses the active Cartesian projection. Independent half-pixel controls verify the shared conversion across C→PX, PIXON, LINE, RECT, TRIANGLE, and FILLPOLY. Both polygon forms accept the measured complex and mixed point shapes. LINE_P and TRIANGLE_P support packed complex numeric mesh points and preserve the measured depth writes. Direct lowercase stddev matches signed vector controls with fractional weights and exact cancellation. Unnormalized integral projected LINE_P matches measured fixed-point depth through clipping, equal-depth retention and signed comparison before storing the low byte. Normalized integral LINE_P also matches measured source decimal normalization and phase through projection, XY clipping and cache replay. Additional INVERT_P clipping controls pass, including negative fractional bounds and rejection of incomplete coordinate pairs. FILLPOLY_P controls cover implicit/default forms, point matrices, coordinate flooring, even-odd spans and transparency. An IDE Run control matches all 49 selected LCD pixels. Original stddev controls cover scalar inputs, equal-shaped weight matrices, and typed undefined results for empty and zero-weight inputs. Real observations and signed weights supplied as lists match measured real and imaginary results and typed zero-total cases. Direct lowercase signed vector controls and selected matching-shape matrix controls now pass. The matching matrix cases cover numeric fractional weights and typed zero-total cancellation. Integral nonzero exact radicals and other signed matrix forms remain open. Measured numeric complex list observations follow algebraic variance with real weights, preserve small components near the axes, and retain the typed zero-total outcomes. Broader exact complex-root parity and unmeasured vector and matrix forms still require original controls. Additional Home history formatting, overloads, raster, grammar and algebra boundaries remain open. Measured direct lowercase stddev calls with integral lists or vectors retain exact real radicals and fractions, including tested weights. Native desktop type checks, APPROX, ROUND and ABS and cold reopen use the same result. Exact imaginary radicals and other collection cases remain open. Direct lowercase stddev with signed integral lists preserves measured imaginary radicals and fractions through APPROX, real and imaginary component projections, current HComplex display, and cold reopen. Additional collection shapes remain open. The measured RGB BLIT_P transparency comparisons include upper word bits, with RGB-only comparison in Cartesian BLIT. Both BLIT entry points use the measured leading clip rounding and preserve the sampling phase. SUBGROB preserves the old destination at uncovered positions and resizes first for aliased copies. New uncovered pixels receive deterministic white initialization in Native. Matching weighted matrix expression literals return measured exact real and imaginary deviations. Lowercase stddev with equal-shape stored signed matrices produces typed numeric or complex columns and the measured symbolic undefined list for integral cancellation. In either operand order, the measured mixed matrix encodings produce a typed diagnostic string with the original newline. Equal-row matrices use the columns shared by both operands. Stored weighted matrices with unequal row counts return the measured typed diagnostic and evaluate each source operand once. Normalized LINE_P handles measured integral source-Z clipping, preserving the pixels and depth words on direct rendering and cold portable cache replay. Source-encoded matrices with unequal cell counts return the measured original diagnostic string and evaluate the two operands once in order. Distinct equal-length dimensions retain a separate residual. Integral expression-encoded matrices with equal cell counts and different dimensions reproduce the independently measured exact radicals, zero variance and exact cancellation in both operand orientations. Fractional cells in equal-count encoded matrices use the numeric per-matrix prefix model, preserving exact integral controls and real, complex and string result types after reopen. Participating complex observations in the measured equal-count source-encoded matrix path use algebraic variance. The signed components and cancellation result types survive Native save/reopen. In the measured non-participating complex matrix cases, exact radicals, typed cancellations, and left-to-right operands survive native execution and reopening. A supported local callback failure inside either source-encoded matrix preserves the later evaluation order and the diagnostic string through cold reopen. Measured inline zero division in encoded cells retains the observed typed result and ordered effects. Ordinary zero division behavior is preserved. Mixed encoded vectors and ordinary vectors or brace lists preserve the measured diagnostic type, source spelling and operand order. Ordinary uppercase failure and previous inline matrix guards are preserved. Two direct lowercase encoded vectors match 29 virtual G1 controls, including exact signed arithmetic, fractional cancellation and argument evaluation order. The original diagnostic newline and typed outcomes survive reopening. Source-encoded complex observation pairs with encoded weight vectors match 24 measured typed controls. A cold Native process retains the measured exact and diagnostic forms and both full decimal components. Two-row LINE_P without an eye matches the original RGB and packed depth for 13 controls, including cache redraw, and survives a cold restart. Original-linked mixed complex STDDEV controls retain both operand routes, callback effects and raw diagnostic newlines after reopening. Pure affine LINE_P normalization matches 12 original RGB and packed depth cases and redraws the same result after reopening a saved point cache. Normalized LINE_P matches 11 original cross-axis controls after source Z clipping, including different clip boxes, reversal and unused mesh vertices. All RGB pixels and packed depth words agree after a cold cache redraw. Fractional projected endpoints in the measured opaque LINE_P cases match all 12 original RGB and packed-depth controls, with real IDE cold cache redraw. Ordinary integral collinear compound STDDEV retains exact radicals and numeric approximations of both components through a cold restart. A scalar value saved by the previous edition remains readable. Measured fractional opaque gradients use source-plane clipping and match the original color and depth words through cache redraw. Ordinary unequal numeric list diagnostics preserve source identifiers or evaluated brace values as measured, evaluate both operands and retain literal newlines after cold reopen. Measured clipped buffered pixel LINE_P alpha and validity match RGB and depth during IDE Run and cold redraw. Measured ordinary weighted rational reciprocal STDDEV yields exact Type 8, numeric Type 3 projections and cold persistence. Certified no-root even quartics report Extremum found. APPEND matches measured numeric vector normalization, nested collection promotion, equal-width matrix rows, column forms and cold typed state. Measured CAS callback and string cases remain open. Measured APPEND array text payloads produce typed numeric or symbolic values through the supported input form. The retained callback and unsupported side-effect cases stay open. Measured clipped perspective LINE_P preserves the full pixel and packed-depth result through actual IDE Run and cold cache redraw. Direct exact CAS evaluation handles measured positive integer perfect roots and literal powers, while PPL CAS keeps its measured symbolic result. Weighted exact non-axial STDDEV follows the measured Gaussian integer quotient when the real or imaginary numerator has a common Gaussian factor. Exact and approximate values remain distinct through Home and cold restore. Source-marked APPEND numeric Home assignment and computed assignment-like text follow the measured distinction. Typed Native results and state changes are verified. APPEND confirms source-marked literal quotient assignment, the integral and positive-infinity cases, and the measured typed error string for nonintegral or undefined results. Runtime-produced assignment text remains text. Direct APPEND division cases are verified against source-linked original controls. Measured local callback division faults in direct APPEND payloads append the diagnostic and preserve observable evaluation order. APPEND retains measured computed strings with their source provenance in lists, vectors and matrix rows. Buffered eye-projected LINE_P uses the measured explicit row transparency, preserves the opaque integer clip and depth masks, and keeps source RGB blending and cache redraw consistent. Normalized buffered eye LINE_P uses the measured steep opaque gradient phase and integer depth raster. Source-order effects and cached redraw match the measured original controls. Measured descending buffered eye LINE_P retains the full packed opaque word at the writable signed endpoint, and preserves clipped placement and equal-depth retention in direct and cached draws. Descending opaque buffered eye LINE_P preserves signed packed endpoint color across the three channel rotations measured on the original, in both direct and cached rendering. Opaque, normalized, depth-buffered eye LINE_P admits exact equal-span diagonals using the measured integer Y phase, with exact depth and color through cached redraw. The measured vertical buffered eye LINE_P cases retain authored endpoint order when the projected X values tie, including signed wrapped depth and cold redraw. Lowercase append(matrix, LocalCallback()) retains the measured encoded or row-vector carrier when the immediate local callback divides by zero, with typed Home persistence and the original evaluation sequence. Measured argument type failures inside an immediate local callback to lowercase append preserve the collection carrier. Both immediate quotient callbacks run and the first fault supplies the result. Measured real/string division inside a complete immediate APPEND callback argument produces the original typed diagnostic as callback input. The callback and later operands run in the verified order.",
       "affected_components": [
         "builtins/{graphics,io,lists,math,strings}.rs",
         "dialog modules"
       ],
       "status": "partial",
+      "release_status": "Partially implemented",
       "previous_status": "partial",
       "source_files": [
         "crates/ppl-vm/src/value.rs",
@@ -1028,7 +1066,7 @@
         "The actual G1 eighteen-form palette, field navigation/history recovery and working Home/CAS calculations replace the former eight-template subset. Installed Prime faces can be selected for the calculator only; IDE families remain independent. Generic egui atlas glyphs and remaining screen/tool layouts are not declared pixel-identical to firmware.",
         "Measured Home header/18px entry/history font roles, working eighteen-form palette and root-field navigation; small/medium/large system fonts and typed historical formatting/recall are integrated. Statistics tables/forms/full-screen plots use computed app data. Whole calculator/tool raster parity remains unclaimed.",
         "Exact number origin and canonical typed history recall survive GUI copy/evaluation and independent restart; fresh profiles select Current15751 while older schema4 restores Legacy.",
-        "Validated installed Help data API decodes eight language books/18808indexes/6962095UTF16units plus281interface-string groups/29181strings; Native browser and markup/math rendering remain open. PPL menu texture/font parity is separately verified.",
+        "Validated installed Help data API decodes eight language books/18808indexes/6962095UTF16units plus281interface-string groups/29181strings; Native Help now supports installed-topic navigation, search, supported markup, and mathematical examples. Broader markup and presentation remain open. PPL menu texture/font parity is separately verified.",
         "Shared installed menu texture/native label ink/popup corners match two entire original320x20Function/Statistics strips. Primary732GUItests and18actual affected GUI processes/10assertions across both fonts and reopen pass.",
         "Original ARM grouped-string decoder executes against all281groups/29181strings and matches every Native UTF16 byte and NUL. Earlier auxiliary-image naming was corrected from executable firmware evidence."
       ],
@@ -1036,13 +1074,14 @@
         "layout tests; native_lcd_capture10; actual graph LCD screenshot",
         "Integrated19-session real GUI suite: preserved draft4*, copied result3\u21924*3\u219212; independent history deletion and reopen;12x12Show scrolling leaves Ans/run ID unchanged; typed nested collection and real Giac rational Show; requested Backspace/Characters regressions retained."
       ],
-      "verification": "partial: full textbook layout for all result types and exact HP softkey parity remain incomplete",
+      "verification": "Partial. Large textbook results scroll with drags and arrow keys in Show. Real X11 mouse and key input move a 12×12 matrix without changing Ans or the draft. Tall textbook exponents retain their fraction lines and cursor bounds. A desktop Show scenario scrolls to the end of a nested exponent. Composed square and nth roots show a connected radical and a stacked fraction in History and Show while preserving the evaluated result. The exact CAS fraction-matrix expression and typed result paint all four fraction rules in History. Show retains all four in the selected result. Static absolute values retain their internal stacked fractions in History and Show. The grouped-power factorial retains parentheses in both sides of CAS History. CAS Simplify executes the selected History operand or latest typed result, inserts a draft call with the cursor inside, and retains separate Home and CAS state. The equation softkey inserts the operator at the cursor. A thin Geometry tangent remains visible in the reduced full-keypad display. Captures at actual 1× and expanded scale remain pixel-identical. Additional result layouts and softkey presentation remain open. Installed Help lists render separate primary and nested markers, hanging continuation lines and matched closing delimiters. English original and Native search, scrolling and reopened topic controls pass. In History and Show generic calls stretch parentheses around tall nested and comma-separated arguments. Old typed profiles retain their values. Home and CAS list expressions and results enclose tall fractions, nested lists and matrices with braces. Standalone matrices align rows and bracket heights across the measured plain, fraction, mixed and radical controls in both History and Show. Long scrollable matrices keep their first, intermediate and final content accessible. Ordinary short list pixels and historical typed values remain stable. Editable textbook parentheses stretch around stacked call arguments. Original virtual G1 and direct Desktop input verify distinct caret stops, pointer movement between fraction fields, exact selected text and typed History evaluation. Measured one-, two- and three-row matrices and nested lists fit their braces in History and Show with one pixel above and below each enclosing list. A reopened result retains the same typed matrix cells and enclosure. Show scrolls eight pixels on vertical arrows and Shift moves to the endpoints. Direct desktop input preserves the draft and typed matrix history across close and reopen. Editable Home and CAS textbook list braces stretch around stacked fields. Actual mouse and keyboard input selects the complete brace height and moves the caret between fractional fields. OS clipboard copies preserve the underlying expression. Typed rational history and Show survive reopen. Selecting across a tall editable ABS bar includes the complete expression. Pointer and keyboard movement independently select the interior argument and fraction fields. Native clipboard preserves draft spelling and exact CAS history survives process reopen. A grouped power before factorial has full-height editable grouping and suffix selection. Actual Shift, pointer, exact source Copy, typed Home and CAS results and Show reopening are verified. Pure fraction factorial entry omits the outer grouping and preserves exact copy, caret traversal, Backspace and typed history. Shared superscript typography still differs from the reference. Ordinary and right-nested exponent drafts match the measured G1 full-size digit heights and rise. Actual Home and CAS navigation, selections, exact source Copy, typed evaluation and cold history still work. Drafts render powered-base grouping with separate full-height caret stops and selection. Right-nested and grouped-base associations remain visually distinct and return their exact typed values. Cold history and Show draw the preserved grouping. Direct structured fractional exponents keep their full glyph scale and raised fraction bar. Actual Home and CAS entry, pointer, field keys, copy, undo and cold History/Show passed. CAS math evaluation retains its existing behavior. Single- and two-digit textbook nth-root indices match the measured distance to a stacked denominator. Real pointer selection, Copy and cold Show retain the exact draft source. Installed English Help distinguishes bracketed key names from inline code with boxed labels and keeps multiword labels together when wrapping. Four measured Home and CAS tall indexed radicals match the original vertical stem, descending hook and pre-fraction clearance. X11 field selection, clipboard and Show survive a cold reopen. Two-digit width and broader typography remain open. Four reference tall drafts with a direct simple fraction match the full degree, numerator and denominator pixel crops and both overbar widths. The Home two-digit fraction rule is one endpoint pixel different. Actual field selection, Copy, typed history and Show survive reopening. Show centers matrix-bearing values on each fitting axis. Actual Home and CAS controls confirm retained matrix pixels, tall and wide scroll bounds, clipboard, typed history and cold reopen. Installed Help mode notes stay with their example results. Actual ARG and SIN Copy and evaluation, unannotated CONJ, topic navigation and cold profiles pass. Actual Home and CAS History and cold Show omit redundant direct numeric field grouping beneath an indexed fraction root. Draft pixels, exact history values and copied source remain available. Existing Home History indexed fraction numbers repaint for the current digit grouping. Native X11 settings, stored source, CAS, Show and cold Home passed. Measured Home and CAS History structural fractional powers and cold Show retain source and typed result while painting the evaluated form on its correct baseline. Installed Help short sources, results and mode notes share one line when they fit. Actual Copy, long wrapping controls, installed navigation and cold reopen passed. Consecutive installed syntax paragraphs use one continuous ivory panel. Five topics were compared with genuine G1 captures, and actual AFiles overload navigation and cold ARG checks passed. Right-associated two-level numeric powers use full-height exponent rows and align scalar results with the base. Genuine Home and CAS glyphs, raw source Copy, editing, and cold Show passed. The measured numeric fraction bases have full-height enclosing parentheses and fractional exponents at full size. CAS typed results, source Copy and cold source/result Show passed. Measured tall square roots enclose stacked fractions with a continuous vertical stem and preserve the bundled mathematical layout. Negative literal numerators retain full-size fields inside fractional exponents in Home and CAS. History, source Show, source Copy and prior typed results passed. Whole numeric fraction sources and exact rational results use full-sized stacked fields in History and Show. Typed results, raw Copy and earlier nested controls passed. Installed Help shows complete multiline PPL samples with source Copy and preserves measured expression example behavior. Installed Help opens the licensed complete PPL demo through the topic Example picker. The ordinary IDE editor keeps the current calculator catalog and unrelated tabs intact. Compact exact rational results in measured CAS History rows align their denominator with the numeric power base, retaining the source glyphs and original typed values through reopen. The newest compact numeric-power CAS History row aligns source and result to the current entry divider, including after resizing the draft and restoring the profile. The newest matching Home or CAS matrix pair anchors both outside rails to the measured boundary and remains selectable at the bottom edge, including after entry resize and cold reopen. Matched direct numeric matrices in Home and CAS History use the measured 20-pixel installed-font row pitch. Source and result digit rasters, edge selection, cold restore and the bundled font are verified. Installed-font direct CAS fraction and mixed matrix pairs use the measured 74 and 55 pixel rails. The recorded full-size digit masks and 10-pixel fraction rules match the original. Fitting textbook Show matrices, lists, and calls with stretched delimiters center on a titleless screen. Oversized content retains scrolling. Fitting installed-font two-column Show matrices use the measured rail heights and digit layout. CAS fractions use a ten-pixel rule, with large content retaining its original scroll bounds.",
       "affected_components": [
         "ide/native.rs",
         "native/math_layout.rs",
         "native_tools.rs"
       ],
       "status": "partial",
+      "release_status": "Partially implemented",
       "previous_status": "partial",
       "source_files": [
         "crates/ppl-gui/src/ide/native.rs",
@@ -1082,6 +1121,7 @@
         "ide/keypad.rs"
       ],
       "status": "implemented",
+      "release_status": "Implemented and verified",
       "previous_status": "implemented",
       "source_files": [
         "crates/ppl-gui/src/ide/keypad.rs"
@@ -1121,6 +1161,7 @@
         "session.rs"
       ],
       "status": "implemented",
+      "release_status": "Implemented, awaiting external verification",
       "previous_status": "partial",
       "source_files": [
         "crates/prime-emulator/src/guest_call/text.rs",
@@ -1173,6 +1214,7 @@
         "prime-emulator/session/typing.rs"
       ],
       "status": "implemented",
+      "release_status": "Implemented, awaiting external verification",
       "previous_status": "unresolved",
       "source_files": [
         "crates/prime-emulator/src/clipboard.rs",
@@ -1229,6 +1271,7 @@
         "services/fs/component.rs"
       ],
       "status": "implemented",
+      "release_status": "Implemented, awaiting external verification",
       "previous_status": "unresolved",
       "source_files": [
         "crates/prime-emulator/src/session.rs",
@@ -1323,6 +1366,7 @@
         "prime-emulator/services/{names,mod,handlers}.rs"
       ],
       "status": "implemented",
+      "release_status": "Implemented, awaiting external verification",
       "previous_status": "partial",
       "source_files": [
         "crates/prime-emulator/src/services/module_metadata.rs",
@@ -1377,6 +1421,7 @@
         "runner.rs"
       ],
       "status": "implemented",
+      "release_status": "Implemented, awaiting external verification",
       "previous_status": "partial",
       "source_files": [
         "crates/prime-emulator/src/services/threading.rs",
@@ -1431,6 +1476,7 @@
         "prime-emulator/services/system2.rs"
       ],
       "status": "implemented",
+      "release_status": "Implemented, awaiting external verification",
       "previous_status": "unresolved",
       "source_files": [
         "crates/ppl-engine/src/environment.rs",
@@ -1484,11 +1530,12 @@
         "native_side_input21 behavior assertions; graph/state/dialog/User workflows",
         "Desktop special-view scenario checks live-bound graph data immediately after wait_idle, without a settling delay."
       ],
-      "verification": "implemented",
+      "verification": "Desktop automation records unsuccessful screenshot paths and exits with an I/O error. A crossed-minute OpenGL readback confirms that covered Home clock changes preserve a visible app capture.",
       "affected_components": [
         "ide/automation.rs"
       ],
       "status": "implemented",
+      "release_status": "Implemented and verified",
       "previous_status": "implemented",
       "source_files": [
         "crates/ppl-gui/src/ide/automation.rs",
@@ -1555,5 +1602,2236 @@
   },
   "continuation_baseline": "2c80c4c7a8e8ca45f6ceedae0d19e4dac62b1cd4",
   "continuation_acceptance": "Incomplete:30 implemented,3 partial,0 unresolved. Findings1(app completeness),24(overloads/graphics/formatting) and25(display parity) remain required engineering. The all33 objective is not complete.",
-  "verified_counts_scope": "Historical original audit counts. Current continuation results and hashes are in verification.json.continuation.results."
+  "verified_counts_scope": "Historical original audit counts. Current continuation results and hashes are in verification.json.continuation.results.",
+  "release_candidate": {
+    "source_checkpoint": "ca8d41e0771d6180f865d055375333b1ea51b9b4",
+    "scope": "Statuses apply to the original finding criteria. The verified label for these scoped rows reflects recorded original evidence and applicable Native regressions. Firmware rows still need a current run with the original runtime assets. Whole-app, overload and display parity remain partial.",
+    "implementation_references": {
+      "1": [
+        "3605988 consolidates the application work",
+        "2158e60 isolates the lighting profile",
+        "2b51077 preserves typed tangent slope",
+        "25e6839 reuses Advanced Graphing coordinates",
+        "f0e3280 routes Zoom taps to the Statistics menu",
+        "190df21 aligns Screen Only rendering and measures Spreadsheet font sizing in LCD coordinates",
+        "d63d5b5 resolves near-pole trigonometric Geometry tangent slopes and uses the effective app angle",
+        "116d502 preserves distinct Spreadsheet quadratic PredX roots across the decimal range",
+        "afd012c reports undefined initial slopes before tracing a Geometry ODE"
+      ],
+      "18": [
+        "65db1fc makes forced-termination verification independent of the optional procfs children file"
+      ],
+      "24": [
+        "dcf5551 bounds raster drawing work and restores ordinary line and fill performance",
+        "ca8d41e fixes linked STDDEV source diagnostics and restores a compact instruction stream",
+        "adceb15 matches G1 packed pixel-grob format selection at exact plane capacity",
+        "c4cf2f2 preserves small components and principal signs in numerical complex roots and axial quotients",
+        "05e2949 uses a direct store for literal local zero-index appends",
+        "a8b979a branches directly from FOR and MAKELIST loop comparisons",
+        "9088811 writes already-clipped opaque calculator line pixels directly",
+        "1f7b1d0 clips opaque bitmap glyphs before writing pixels",
+        "b4f2f7f validates and persists literal APPEND Home angle assignments",
+        "f35f898 preserves the typed diagnostic for literal APPEND symbolic Home assignments",
+        "2e5f6cf evaluates numeric APPEND assignment sequences in order",
+        "88dc423 preserves infinity and evaluation order through APPEND callbacks",
+        "fd0611e preserves callback fault diagnostics through APPEND addition",
+        "925060e preserves source diagnostics and callback order for failed APPEND bases"
+      ],
+      "25": [
+        "190df21 aligns integer-scale calculator rendering to physical pixels"
+      ]
+    },
+    "acceptance": {
+      "applications": "Build and select the matching Giac helper, set PPL_BIN to the release binary, and run bash tests/ide_xvfb_smoke/run_native_side.sh. Expect live PPL/plot data and separate-process restore. The chart, lighting, dependent trace and report assertions target the relevant controls individually.",
+      "persistence": "With PPL_BIN and PPL_CAS_HELPER selected, run python3 tests/ide_xvfb_smoke/assert_native_side_crash_restart.py and python3 tests/ide_xvfb_smoke/assert_native_statistics_one_crash_restart.py. Each test requires the isolated child to exit from SIGKILL and a fresh child to restore the saved typed state.",
+      "firmware": "With local original firmware assets in PRIME_TEST_FIRMWARE, PRIME_TEST_INIT_DATA and PRIME_TEST_OS_ROM, run cargo build --locked --release -p prime-emulator and cargo test --locked -p prime-emulator --all-targets -- --test-threads=1 --nocapture. Set PRIME_TEST_RUNNER to the local runner for cargo test --locked -p ppl-compat --test checkpoint_scenarios -- --nocapture. Verify execution of the asset-dependent assertions for text, clipboard, live storage, OS contracts and virtual devices.",
+      "runtime": "Run cargo test --locked --workspace --all-targets --no-fail-fast. With the matching helper in PPL_CAS_HELPER, run cargo test --locked -p ppl-cas -p ppl-vm -p ppl-gui --features giac-integration --no-fail-fast.",
+      "install": "On Linux, run cargo install --locked --path crates/ppl-cli into a user-owned prefix, then run ppl gui. The tested Linux x86-64 archive requires glibc 2.39 or later, libudev.so.1, libz.so.1 and libgcc_s.so.1. Build and select the separate helper for symbolic calculations. Windows Native build and tests are covered by the Windows CI job when it is available.",
+      "original_native_resources": "Set PRIME_TEST_FONT_RESOURCE and PRIME_TEST_HELP_RESOURCE to lawful local assets. Run bash tests/ide_xvfb_smoke/run_native_side.sh with the released PPL_BIN and matching PPL_CAS_HELPER. Expect the font, menu, raw text and cold Help clauses to run and pass.",
+      "physical_type_and_string": "Replay ppl compare tests/compat/cases/core.toml --no-report and the matching g1_smoke.toml. Use tests/compat/cases/g1_string_resolution_v1.toml with the documented owner-assisted note capture to confirm actual character codes and length for disputed quoted values."
+    },
+    "linux_validation": {
+      "workspace": {
+        "passed": 3068,
+        "failed": 0,
+        "ignored": 6,
+        "benchmark_smoke_checks": 38,
+        "rerun_reason": "The initial concurrent run exceeded the existing editor timing threshold. The unchanged condition passed in the targeted retry and in the full rerun.",
+        "skipped_full_assertions_in_rust_ok_count": 85,
+        "skipped_optional_subchecks": 2,
+        "scope": "Of the 85 early returns, 84 require original resources and one requires the Giac helper covered in the feature run."
+      },
+      "giac_integration": {
+        "passed": 1482,
+        "failed": 0,
+        "ignored": 2,
+        "scope": "Feature-enabled CAS, VM and GUI test targets with the matching system Giac helper.",
+        "skipped_full_assertions_in_rust_ok_count": 10,
+        "resource_skip_scope": "Six font/resource tests and four installed Help tests lacked original assets."
+      },
+      "firmware_resources": "Optional runtime asset and physical hardware acceptance remains open.",
+      "python": {
+        "passed": 112,
+        "failed": 0,
+        "skipped": 2,
+        "scope": "Repository maintenance and emulator scripts. Two private evidence checks were skipped."
+      },
+      "focused_after_checkpoint": {
+        "adceb15": {
+          "passed": 16,
+          "failed": 0,
+          "ignored": 0,
+          "command": "cargo test --locked -p ppl-vm --test graphics3d"
+        },
+        "d63d5b5": {
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0,
+          "command": "cargo test --locked -p ppl-gui tangent"
+        }
+      },
+      "tooling_at_checkpoint": [
+        "cargo fmt --all -- --check",
+        "cargo clippy --locked --workspace --all-targets -- -D warnings",
+        "python3 scripts/maintenance/check_documentation.py --revision HEAD"
+      ]
+    },
+    "external_gates": [
+      "Firmware sessions with lawful G1 assets",
+      "Physical USB observations where the relevant acceptance procedure requires them",
+      "Hosted Linux and Windows CI at the integration head",
+      "Owner review and publication of updated public Markdown"
+    ],
+    "future_toolkit_cli": "Review an optional HP Prime Development Toolkit integration that consumes the emulator CLI's typed JSON diagnostics and execution results. The Toolkit is a separate project.",
+    "windows_gnu_validation": {
+      "status": "Passed",
+      "command": "cargo check --locked --workspace --exclude prime-emulator --all-targets --target x86_64-pc-windows-gnu",
+      "scope": "MinGW cross-check with the lockfile zlib include directory. Hosted MSVC CI and the Windows GUI lifecycle remain open."
+    },
+    "windows_gnu_link_verification": {
+      "integration_revision": "2db846420d2048cd96cdb394f19227069d5009c9",
+      "target": "x86_64-pc-windows-gnu",
+      "rustc": "1.100.0 (0ef1bc386 2026-11-09)",
+      "linker": "MinGW-w64 GCC 14-posix on Linux",
+      "build_command": "cargo build --locked --offline --target x86_64-pc-windows-gnu -p ppl-cli --bin ppl",
+      "all_targets_command": "cargo check --locked --offline --workspace --exclude prime-emulator --all-targets --target x86_64-pc-windows-gnu",
+      "profile": "Development profile, unoptimized, debug information disabled",
+      "setup": "Select MinGW for the target Rust linker and C library compiler, clear inherited Linux include directories and expose the locked libz-sys zlib headers to the target C build.",
+      "result": "The all-target cross-check and full executable link passed. The file header and 20 distinct DLL import names were inspected.",
+      "artifact": "ppl.exe",
+      "binary": {
+        "bytes": 105550773,
+        "sha256": "1a4603e79ac8c767b1f936065264535173761b9f1df7e750c0a1083f0212b61c",
+        "architecture": "AMD64",
+        "format": "PE32+",
+        "imported_dll_names": [
+          "advapi32.dll",
+          "api-ms-win-core-path-l1-1-0.dll",
+          "api-ms-win-core-synch-l1-2-0.dll",
+          "bcryptprimitives.dll",
+          "cfgmgr32.dll",
+          "dwmapi.dll",
+          "gdi32.dll",
+          "hid.dll",
+          "imm32.dll",
+          "kernel32.dll",
+          "msvcrt.dll",
+          "ntdll.dll",
+          "ole32.dll",
+          "opengl32.dll",
+          "shell32.dll",
+          "shlwapi.dll",
+          "user32.dll",
+          "userenv.dll",
+          "uxtheme.dll",
+          "ws2_32.dll"
+        ]
+      },
+      "native_verification": "On Windows, run .\\ppl.exe --version, then .\\ppl.exe run --engine native examples/SQUARE.ppl --entry SQUARE --args \"[7]\" --json from the checkout and expect typed real 49. Open .\\ppl.exe gui and verify a clean start and a separate-process reopen."
+    },
+    "current_source": "4bfa8941a00f9380487785a97b18c99c5b54d56b",
+    "runtime_follow_up": {
+      "source": "9b7e8ff040dcfa67118936fc2b01aaed3fc68e6b",
+      "implementation": "Local PPL calls use the already evaluated arguments as their callee slots. Cross-module initialization keeps its argument isolation. A focused regression exercises nested arguments, initialized locals and reuse after a depth-limit error.",
+      "artifact": "hp-prime-emulator-0.2.0-rc-linux-x86_64-9b7e8ff.tar.gz",
+      "sha256": "08a22378c588f53737cdc2c524163b3ffbeb0ed3bdeb9b9f0c9dbf40684f5488",
+      "workspace_harness": {"ok": 3071, "failed": 0, "ignored": 6},
+      "giac_harness": {"ok": 1485, "failed": 0, "ignored": 2},
+      "scope": "The Rust harness counts may include early returns for absent optional assets. The same optional asset gates remain open.",
+      "native_desktop": {
+        "sessions_passed": 226,
+        "sessions_failed": 0,
+        "sessions_unexecuted": 0,
+        "initial_assertion_groups_passed": 120,
+        "initial_assertion_groups_failed": 1,
+        "isolated_rerun_assertion_groups_passed": 1,
+        "isolated_rerun_assertion_groups_failed": 0,
+        "rerun_reason": "The initial Statistics Defn snapshot showed the Zoom menu still open when the script moved the trace. A fresh-profile serial run of the original create and reopen scenarios passed unchanged."
+      },
+      "other_acceptance": "The extracted package passed numerical and Giac checks, PPL input, waits, key retrieval, drawing, matrices and debugger stepping. The locked Linux workspace release build, formatting, Clippy, Windows GNU cross-check, both forced restarts and all 21 input assertions at each of 1x, 1.5x and 2x passed.",
+      "performance": {
+        "comparison_main": "9a23fae57608f578801c3f259da948d3df17cd07",
+        "criterion_workloads_run": 38,
+        "two_round_fibonacci_time_change_percent": 0.1,
+        "paired_fibonacci_time_change_percent_from_prior_candidate": -9.6,
+        "paired_fibonacci_time_change_percent_from_main": 12.6,
+        "standalone_fibonacci_median_wall_ms": {"main": 5.84, "d63d5b5": 6.11, "9b7e8ff": 5.74},
+        "standalone_rounds_per_build": 12,
+        "two_round_list_append_time_change_percent": 10.5,
+        "three_longer_round_median_time_changes_percent_from_main": {
+          "list_append_10k": 11.7,
+          "real_chain_10k": 7.0,
+          "compile_fireworks": -9.7,
+          "for_sum_100k": 6.9
+        },
+        "standalone_list_append_median_wall_ms": {"main": 2.63, "9b7e8ff": 2.60, "experimental_index_change": 2.58},
+        "scope": "Fibonacci improved against the preceding candidate. Its comparison against main varied by run. Criterion still measured slower list append in the longer comparison. The separate pinned harness did not reproduce that slowdown or establish an improvement from an alternative local index implementation, so that implementation was left out."
+      }
+    },
+    "complex_numeric_follow_up": {
+      "source": "c4cf2f25fe9c891da3e9ffa70e0917cc128b76a1",
+      "prior_comparison_source": "9b7e8ff040dcfa67118936fc2b01aaed3fc68e6b",
+      "implementation": "Complex square roots retain the principal sign and recover the small component from the original imaginary input. Division by a purely real or imaginary complex value divides both components independently. Math and PPL regression tests cover cancellation, magnitude separation and sign.",
+      "artifact": "hp-prime-emulator-0.2.0-rc-linux-x86_64-c4cf2f2.tar.gz",
+      "sha256": "ce0ace7cfae7fae3cca804768dd3bf7208414faad45d9fb59a5be15479bca701",
+      "workspace_harness": {
+        "ok": 3074,
+        "failed": 0,
+        "ignored": 6
+      },
+      "giac_harness": {
+        "ok": 1486,
+        "failed": 0,
+        "ignored": 2
+      },
+      "scope": "Harness counts include early returns for absent optional assets. The Windows GNU cross-check, formatting and warnings-denied Clippy passed. Native Windows, hardware and original asset acceptance remain open.",
+      "numeric_reference": {
+        "numeric_modes": [
+          "15157",
+          "15751"
+        ],
+        "decimal_reference_precision": 90,
+        "component_relative_error_threshold": "1e-11",
+        "tested_per_mode": {
+          "roots": 144,
+          "axial_divisions": 144
+        },
+        "previous_matches_per_mode": {
+          "roots": 50,
+          "axial_divisions": 140
+        },
+        "current_matches_per_mode": {
+          "roots": 144,
+          "axial_divisions": 144
+        },
+        "exact_typed_cli_regressions_per_mode": 6
+      },
+      "native_desktop": {
+        "sessions_passed": 226,
+        "sessions_failed": 0,
+        "sessions_unexecuted": 0,
+        "assertion_groups_passed": 121,
+        "assertion_groups_failed": 0,
+        "scope": "The installed optimized executable matched the archive bytes. All checked-in scenarios and assertion invocations ran with their original timeouts. The Statistics Definition create and reopen ran serially in their own fresh profile."
+      },
+      "other_acceptance": "The extracted package passed the numerical, Giac, input, wait, key retrieval, drawing, matrix, cross-module diagnostic and debugger checks. Both forced restart checks passed. All 21 input assertions passed at each of 1x, 1.5x and 2x. The five stored compatibility suites reproduced 44 verified, five failed, four partial and 64 unverified cases. Fresh physical evidence remains open.",
+      "performance": {
+        "comparison_main": "9a23fae57608f578801c3f259da948d3df17cd07",
+        "criterion_workloads_run": 38,
+        "method": "Two alternating quick rounds on one pinned core, followed by three alternating rounds on separate pinned cores for selected workloads. Longer rounds used one second of warm-up, two seconds of measurement and twenty samples per build. Negative time changes indicate improvements.",
+        "selected_two_round_median_time_changes_percent": {
+          "collections/list_append_10k": 16.2,
+          "collections/makelist_10k": 22.7,
+          "compile/fireworks": 6.2,
+          "editor/frame_after_edit_6220_lines": -18.7,
+          "graphics_grob/grob_fill_circle_x200": -68.8,
+          "graphics_grob/grob_line_x200": -39.8,
+          "graphics_ppl/ppl_fillcircle_p_x200": -26.7,
+          "parser/fireworks": 5.8,
+          "vm/fib_20": 2.5,
+          "vm/for_sum_100k": 30.4,
+          "vm/real_chain_10k": 13.9
+        },
+        "three_longer_round_median_time_changes_percent": {
+          "collections/list_append_10k": 9.8,
+          "collections/makelist_10k": 5.2,
+          "compile/fireworks": -14.8,
+          "parser/fireworks": -0.7,
+          "vm/fib_20": -0.7,
+          "vm/for_sum_100k": 12.1,
+          "vm/real_chain_10k": 5.2
+        },
+        "assessment": "Paired standalone trials reproduced slower timings against main on four real-valued and collection workloads. Separating ordinary and encoded binary instructions in a scratch build produced slightly slower timings than the candidate. The cause of the benchmark differences remains open.",
+        "standalone_trials_per_build": 8,
+        "standalone_median_wall_ms": {
+          "for_sum_100k": {
+            "main": 28.653,
+            "candidate": 31.094
+          },
+          "list_append_10k": {
+            "main": 2.577,
+            "candidate": 2.712
+          },
+          "makelist_10k": {
+            "main": 2.756,
+            "candidate": 2.889
+          },
+          "real_chain_10k": {
+            "main": 6.913,
+            "candidate": 7.236
+          }
+        },
+        "standalone_paired_wall_time_changes_percent": {
+          "for_sum_100k": 6.4,
+          "list_append_10k": 4.6,
+          "makelist_10k": 5.8,
+          "real_chain_10k": 4.1
+        },
+        "scratch_dispatch_experiment_time_change_percent_from_candidate": {
+          "for_sum_100k": 0.7,
+          "list_append_10k": 0.1,
+          "makelist_10k": 1.7,
+          "real_chain_10k": 0.2
+        }
+      }
+    },
+    "spreadsheet_quadratic_follow_up": {
+      "source": "116d5023b9195e9b391695d8779fdb10163c9c9c",
+      "artifact": "hp-prime-emulator-0.2.0-rc-linux-x86_64-116d502.tar.gz",
+      "sha256": "e3b62947048163b21fbfe4ff1173eb5cf2c4a523b8b963f65caa54041ef0ec64",
+      "implementation": "Quadratic PredX scales the discriminant terms independently and retains each root as a mantissa and exponent until selection. This preserves distinct roots when the coefficient magnitudes span hundreds of decimal orders.",
+      "previous_source": "c4cf2f25fe9c891da3e9ffa70e0917cc128b76a1",
+      "prior_reproduction": "The preceding release returned Unsupported for PredX(9,0,1E-400,-3E-200,1) in the VM session and native Spreadsheet. The new result is 3.8196601125E-201.",
+      "workspace_harness": {
+        "ok": 3075,
+        "failed": 0,
+        "ignored": 6
+      },
+      "workspace_benchmark_smoke_workloads": 38,
+      "giac_harness": {
+        "ok": 1487,
+        "failed": 0,
+        "ignored": 2
+      },
+      "giac_initial_harness": {
+        "ok": 1486,
+        "failed": 1,
+        "ignored": 2
+      },
+      "giac_rerun": "The first run failed the pre-existing graph cancellation timing assertion while the optimized executable linked. A focused retry and the full feature suite passed with the original assertion after linking completed.",
+      "harness_scope": "Reported ok counts include early returns for missing optional original resources. The matching Giac feature suite, warnings-denied Clippy and Windows GNU cross-check ran locally. Native Windows, original assets and hosted CI remain open.",
+      "focused_verification": "Nine Spreadsheet tests passed, including six wide-range cases and a true no-real-root control in both numeric modes. Existing ordinary and repeated-root selection tests passed. Additional repeated-root hardware parity remains open.",
+      "native_desktop": {
+        "sessions_passed": 226,
+        "sessions_failed": 0,
+        "sessions_unexecuted": 0,
+        "assertion_groups_passed": 121,
+        "assertion_groups_failed": 0,
+        "wide_quadratic_worksheet_cases_passed": 6,
+        "wide_quadratic_cases_passed_after_cold_reopen": 6,
+        "forced_restart_checks_passed": 2,
+        "input_assertions_passed_per_scale": {
+          "1x": 21,
+          "1.5x": 21,
+          "2x": 21
+        }
+      },
+      "package_smoke": "Extracted Linux executable passed syntax, numerical and exact Giac results, debugger stepping, input, key handling, drawing, typed matrix return and cross-module diagnostics. Five recorded compatibility suites replayed with 44 verified, five failed, four partial and 64 unverified cases.",
+      "performance": {
+        "comparison_main": "9a23fae57608f578801c3f259da948d3df17cd07",
+        "criterion_workloads_run": 38,
+        "method": "Two alternating quick rounds on one pinned core. Selected workloads used three alternating longer comparisons on separate pinned cores with twenty samples per build.",
+        "selected_two_round_time_changes_percent": {
+          "collections/list_append_10k": 3.1,
+          "compile/fireworks": 11.5,
+          "graphics_grob/grob_fill_circle_x200": -69.4,
+          "graphics_grob/grob_line_x200": -37.8,
+          "graphics_ppl/ppl_fillcircle_p_x200": -27.1,
+          "graphics_ppl/ppl_line_p_x200": 7.4,
+          "parser/fireworks": 6.4,
+          "vm/fib_20": 2.1,
+          "vm/for_sum_100k": 5.2,
+          "vm/real_chain_10k": 1.2
+        },
+        "selected_longer_median_time_changes_percent": {
+          "collections/list_append_10k": 11.2,
+          "compile/fireworks": -10.5,
+          "graphics_ppl/ppl_line_p_x200": 5.8,
+          "parser/fireworks": -2.5,
+          "vm/fib_20": -1.1,
+          "vm/for_sum_100k": 6.3,
+          "vm/real_chain_10k": 2.3
+        },
+        "assessment": "The longer comparisons reproduced higher elapsed times for list append, PPL LINE_P and the summing loop. List append showed the largest persistent difference in those runs. These workloads exercise VM and drawing paths outside Spreadsheet prediction. The performance differences remain open."
+      }
+    },
+    "local_append_follow_up": {
+      "source": "05e294939cfb569c5e87ac13e1b5abb047d180fe",
+      "previous_source": "116d5023b9195e9b391695d8779fdb10163c9c9c",
+      "artifact": "hp-prime-emulator-0.2.0-rc-linux-x86_64-05e2949.tar.gz",
+      "sha256": "44952972db56cf24820751cd0f6585f315adfdd1ebe92c99273d12199a15fdbe",
+      "implementation": "The compiler uses one local indexed store for a literal zero index. The VM retains the assigned value and uses the standard collection limit and copy-on-write handling. Other target types use the general indexed store.",
+      "focused_verification": "The regression and packaged CLI checks exercise one RHS evaluation, the assigned value, a shared source list, and initial list creation in both numeric modes. The Rust test also verifies existing vector and collection-limit errors.",
+      "workspace_harness": {
+        "ok": 3076,
+        "failed": 0,
+        "ignored": 6
+      },
+      "workspace_benchmark_smoke_workloads": 38,
+      "giac_harness": {
+        "ok": 1488,
+        "failed": 0,
+        "ignored": 2
+      },
+      "scope": "Reported ok counts include early returns for missing optional original resources. Formatting, warnings-denied Clippy and the GNU Windows cross-check passed. Native Windows, original resources and hosted CI stay open.",
+      "native_desktop": {
+        "sessions_passed": 226,
+        "sessions_failed": 0,
+        "sessions_unexecuted": 0,
+        "assertion_groups_passed": 121,
+        "assertion_groups_failed": 0,
+        "forced_restart_checks_passed": 2,
+        "input_assertions_passed_per_scale": {
+          "1x": 21,
+          "1.5x": 21,
+          "2x": 21
+        }
+      },
+      "package_smoke": "The extracted executable passed numerical and exact Giac results, debugger stepping, input, key handling, drawing, typed matrices, cross-module diagnostics and the existing numerical complex controls. The five stored compatibility suites replayed with 44 verified, five failed, four partial and 64 unverified cases.",
+      "performance": {
+        "comparison_main": "9a23fae57608f578801c3f259da948d3df17cd07",
+        "criterion_workloads_run": 38,
+        "method": "Two alternating quick rounds followed by three longer paired comparisons on pinned cores. The list append rerun rotates all three builds with the same collection workload.",
+        "standalone_patch_rounds_per_build": 9,
+        "standalone_paired_time_changes_percent": {
+          "list_append_10k": {
+            "previous_from_main": 7.5,
+            "experiment_from_previous": -11.3,
+            "experiment_from_main": -3.9
+          },
+          "makelist_10k": {
+            "previous_from_main": 5.8,
+            "experiment_from_previous": 0.8,
+            "experiment_from_main": 7.6
+          },
+          "for_sum_100k": {
+            "previous_from_main": 6.3,
+            "experiment_from_previous": -0.2,
+            "experiment_from_main": 6.2
+          },
+          "fib_20": {
+            "previous_from_main": -0.8,
+            "experiment_from_previous": 0.7,
+            "experiment_from_main": 1.3
+          }
+        },
+        "selected_two_round_time_changes_percent": {
+          "collections/list_append_10k": -2.9,
+          "collections/makelist_10k": 16.5,
+          "compile/fireworks": 8.7,
+          "editor/frame_after_edit_24772_lines": 35.8,
+          "editor/frame_steady_1252_lines": 39.8,
+          "graphics_grob/grob_fill_circle_x200": -58.6,
+          "graphics_grob/grob_line_x200": -39.5,
+          "graphics_ppl/ppl_fillcircle_p_x200": -26.0,
+          "graphics_ppl/ppl_line_p_x200": 6.5,
+          "vm/fib_20": -0.9,
+          "vm/for_sum_100k": 5.6,
+          "vm/real_chain_10k": 5.7
+        },
+        "selected_longer_median_time_changes_percent": {
+          "collections/list_append_10k": -11.5,
+          "collections/makelist_10k": 10.2,
+          "compile/fireworks": -9.4,
+          "editor/frame_after_edit_24772_lines": 1.0,
+          "editor/frame_steady_1252_lines": 1.0,
+          "graphics_ppl/ppl_line_p_x200": 6.3,
+          "vm/fib_20": 4.7,
+          "vm/for_sum_100k": 4.9,
+          "vm/real_chain_10k": 4.3
+        },
+        "longer_list_append_median_time_change_from_previous_percent": -14.0,
+        "makelist_direct_rounds_per_build": 6,
+        "makelist_direct_median_change_from_previous_percent": 3.7,
+        "makelist_direct_median_change_from_main_percent": 10.6,
+        "makelist_direct_previous_median_change_from_main_percent": 6.4,
+        "assessment": "The direct store reduced list append time in the standalone and Criterion comparisons. The six-round MAKELIST comparison measured a 3.7% median increase from the preceding candidate with varied paired timings. The standalone patch comparison measured a 0.8% increase. PPL line drawing, the summing loop and the real arithmetic chain remained slower than main in the longer comparisons."
+      }
+    },
+    "loop_guard_follow_up": {
+      "source": "a8b979a3f2427e9a7b683387070090661343f882",
+      "previous_source": "05e294939cfb569c5e87ac13e1b5abb047d180fe",
+      "artifact": "hp-prime-emulator-0.2.0-rc-linux-x86_64-a8b979a.tar.gz",
+      "sha256": "eb3eb041fb740b9a0399a1266dba4fa0e803b9eec84856475d079f6a7c49a321",
+      "implementation": "FOR and MAKELIST compile the counter comparison and exit jump as one instruction. The VM compares the existing operands with the shared comparator and the linker follows both control-flow paths.",
+      "focused_verification": "The 98 linked, semantics and parity tests passed. The new linked regression checks both reachable reads and both runtime paths. Packaged PPL checks descending FOR, empty and stepped MAKELIST, and counter restoration in both numeric modes.",
+      "workspace_harness": {
+        "ok": 3077,
+        "failed": 0,
+        "ignored": 6
+      },
+      "workspace_benchmark_smoke_workloads": 38,
+      "giac_harness": {
+        "ok": 1489,
+        "failed": 0,
+        "ignored": 2
+      },
+      "scope": "Reported ok counts include early returns for missing optional original resources. Formatting, warnings-denied Clippy and the GNU Windows cross-check passed. Native Windows, original resources and hosted CI stay open.",
+      "native_desktop": {
+        "sessions_passed": 226,
+        "sessions_failed": 0,
+        "sessions_unexecuted": 0,
+        "assertion_groups_passed": 121,
+        "assertion_groups_failed": 0,
+        "forced_restart_checks_passed": 2,
+        "input_assertions_passed_per_scale": {
+          "1x": 21,
+          "1.5x": 21,
+          "2x": 21
+        }
+      },
+      "package_smoke": "The extracted executable passed numerical and exact Giac results, debugger stepping, input, key handling, drawing, typed matrices, cross-module diagnostics and the existing numerical complex controls. The five stored compatibility suites replayed with 44 verified, five failed, four partial and 64 unverified cases.",
+      "performance": {
+        "comparison_main": "9a23fae57608f578801c3f259da948d3df17cd07",
+        "criterion_workloads_run": 38,
+        "method": "Two alternating quick rounds followed by three longer paired comparisons on pinned cores. List append, MAKELIST, summing and real arithmetic use the same three builds in rotated order.",
+        "standalone_patch_rounds_per_build": 9,
+        "standalone_paired_time_changes_percent": {
+          "list_append_10k": {
+            "previous_from_main": -5.3,
+            "experiment_from_previous": -6.6,
+            "experiment_from_main": -12.2
+          },
+          "makelist_10k": {
+            "previous_from_main": 7.9,
+            "experiment_from_previous": -5.7,
+            "experiment_from_main": 3.5
+          },
+          "for_sum_100k": {
+            "previous_from_main": 6.7,
+            "experiment_from_previous": -5.1,
+            "experiment_from_main": -1.5
+          },
+          "fib_20": {
+            "previous_from_main": -1.6,
+            "experiment_from_previous": 0.2,
+            "experiment_from_main": -2.2
+          },
+          "real_chain_10k": {
+            "previous_from_main": 9.0,
+            "experiment_from_previous": -4.3,
+            "experiment_from_main": 4.3
+          }
+        },
+        "selected_two_round_time_changes_percent": {
+          "collections/list_append_10k": -11.5,
+          "collections/makelist_10k": 1.4,
+          "compile/fireworks": 0.5,
+          "graphics_grob/grob_fill_circle_x200": -59.0,
+          "graphics_grob/grob_line_x200": -38.4,
+          "graphics_ppl/ppl_fillcircle_p_x200": -31.8,
+          "graphics_ppl/ppl_line_p_x200": 5.9,
+          "vm/fib_20": 1.2,
+          "vm/for_sum_100k": 1.4,
+          "vm/real_chain_10k": 1.4
+        },
+        "selected_longer_median_time_changes_percent": {
+          "collections/list_append_10k": -12.7,
+          "collections/makelist_10k": 2.1,
+          "compile/fireworks": 2.1,
+          "graphics_ppl/ppl_line_p_x200": 5.3,
+          "vm/fib_20": 3.4,
+          "vm/for_sum_100k": 4.2,
+          "vm/real_chain_10k": 0.5
+        },
+        "selected_longer_time_changes_from_previous_percent": {
+          "collections/list_append_10k": -8.9,
+          "collections/makelist_10k": -3.7,
+          "vm/for_sum_100k": -3.6,
+          "vm/real_chain_10k": -3.0
+        },
+        "assessment": "The direct loop exit reduced list append, MAKELIST, summing and real arithmetic elapsed time against the preceding candidate in the longer comparisons. MAKELIST and the summing loop remained slower than main. PPL line drawing also retained a slower median against main."
+      }
+    },
+    "opaque_line_follow_up": {
+      "source": "90888116e43ac3c9a4952276f99093efac699629",
+      "previous_source": "a8b979a3f2427e9a7b683387070090661343f882",
+      "artifact": "hp-prime-emulator-0.2.0-rc-linux-x86_64-9088811.tar.gz",
+      "sha256": "2c15ace5abb1f7065b96543d6fb6d70754072c968e12aaecdc9478def6bea443",
+      "implementation": "Opaque calculator lines write the already-clipped pixels directly to the GROB buffer. The same raster supplies the sample order and phase. Translucent lines and mesh depth drawing use the existing per-pixel behavior.",
+      "focused_verification": "All 99 focused graphics and VM controls passed. The packaged scalar LINE_P program produced byte-identical PNGs and matching typed results against the preceding release for opaque, clipped, translucent and fully transparent lines in both numeric modes.",
+      "matching_package_png_sha256_by_numeric_mode": {
+        "15157": "ce9e90c00e6b2c506b86648cce9147ccd000625190bd82a86902c6e19990b0b6",
+        "15751": "ce9e90c00e6b2c506b86648cce9147ccd000625190bd82a86902c6e19990b0b6"
+      },
+      "workspace_harness": {
+        "ok": 3078,
+        "failed": 0,
+        "ignored": 6
+      },
+      "workspace_initial_harness": {
+        "ok": 3077,
+        "failed": 1,
+        "ignored": 6
+      },
+      "workspace_rerun": "The first workspace run exceeded the IDE highlighting time limit for 500,000 characters while the release executable linked. The focused test and complete workspace suite passed with the original assertion after linking finished.",
+      "workspace_benchmark_smoke_workloads": 38,
+      "giac_harness": {
+        "ok": 1489,
+        "failed": 0,
+        "ignored": 2
+      },
+      "scope": "Reported ok counts include early returns for missing optional original resources. Formatting, warnings-denied Clippy and the GNU Windows cross-check passed. Native Windows, original resources and hosted CI stay open.",
+      "native_desktop": {
+        "sessions_passed": 226,
+        "sessions_failed": 0,
+        "sessions_unexecuted": 0,
+        "assertion_groups_passed": 121,
+        "assertion_groups_failed": 0,
+        "forced_restart_checks_passed": 2,
+        "input_assertions_passed_per_scale": {
+          "1x": 21,
+          "1.5x": 21,
+          "2x": 21
+        }
+      },
+      "package_smoke": "The extracted executable passed numerical and exact Giac results, debugger stepping, input, key handling, drawing, typed matrices, cross-module diagnostics and the existing numerical complex controls. The five stored compatibility suites replayed with 44 verified, five failed, four partial and 64 unverified cases.",
+      "performance": {
+        "comparison_main": "9a23fae57608f578801c3f259da948d3df17cd07",
+        "criterion_workloads_run": 38,
+        "method": "Two alternating quick rounds followed by three longer paired comparisons on pinned cores. PPL lines, filled circles and text use the same three builds in rotated order.",
+        "standalone_patch_rounds_per_build": 9,
+        "standalone_paired_time_changes_percent": {
+          "ppl_line_p_x200": {
+            "previous_from_main": 6.1,
+            "experiment_from_previous": -35.5,
+            "experiment_from_main": -30.8
+          },
+          "ppl_fillcircle_p_x200": {
+            "previous_from_main": -27.5,
+            "experiment_from_previous": 1.2,
+            "experiment_from_main": -26.4
+          },
+          "ppl_textout_p_x200": {
+            "previous_from_main": 4.2,
+            "experiment_from_previous": -0.8,
+            "experiment_from_main": 3.3
+          }
+        },
+        "selected_two_round_time_changes_percent": {
+          "collections/list_append_10k": -12.2,
+          "collections/makelist_10k": -3.1,
+          "compile/fireworks": 2.2,
+          "graphics_grob/grob_fill_circle_x200": -66.7,
+          "graphics_grob/grob_line_x200": -44.2,
+          "graphics_ppl/ppl_fillcircle_p_x200": -23.0,
+          "graphics_ppl/ppl_line_p_x200": -27.9,
+          "graphics_ppl/ppl_textout_p_x200": 4.5,
+          "vm/fib_20": 3.2,
+          "vm/for_sum_100k": 3.9,
+          "vm/real_chain_10k": 1.3
+        },
+        "selected_longer_median_time_changes_percent": {
+          "collections/list_append_10k": -8.9,
+          "collections/makelist_10k": 3.4,
+          "compile/fireworks": 4.6,
+          "graphics_ppl/ppl_fillcircle_p_x200": -26.8,
+          "graphics_ppl/ppl_line_p_x200": -31.1,
+          "graphics_ppl/ppl_textout_p_x200": 5.1,
+          "vm/fib_20": -2.5,
+          "vm/for_sum_100k": 3.1,
+          "vm/real_chain_10k": 1.3
+        },
+        "selected_longer_time_changes_from_previous_percent": {
+          "graphics_ppl/ppl_fillcircle_p_x200": 0.3,
+          "graphics_ppl/ppl_line_p_x200": -36.0,
+          "graphics_ppl/ppl_textout_p_x200": 0.9
+        },
+        "assessment": "Scalar PPL line drawing took 36.0% less time than the preceding candidate and 31.1% less time than main in the longer comparisons. The filled circle and text medians moved by less than 1% from the preceding candidate. PPL text drawing and the summing loop still took longer than main."
+      }
+    },
+    "opaque_text_follow_up": {
+      "source": "1f7b1d0fb904437036b83bd90821177145ac00f8",
+      "previous_source": "90888116e43ac3c9a4952276f99093efac699629",
+      "artifact": "hp-prime-emulator-0.2.0-rc-linux-x86_64-1f7b1d0.tar.gz",
+      "sha256": "c52677cc406ab39114e15fc3abad5890242ec1feaeb3da599426381372bf7121",
+      "implementation": "The renderer clips opaque non-antialiased glyphs to the framebuffer once and applies the original coverage threshold while writing each visible row. Font selection, text width, glyph bearings and blended rendering use the existing rules.",
+      "focused_verification": "Graphics and VM controls reported 88 ok, zero failed and zero ignored. The original-font control returned early for the missing optional asset. Packaged TEXTOUT_P matched the preceding release byte for byte in both modes, including framebuffer and width clipping, translucent ink, backgrounds, Unicode and raw UTF-16 units.",
+      "matching_package_png_sha256_by_numeric_mode": {
+        "15157": "1da065636c84396600a51a669e04ea5fb6b7ae91c4f38972a89830a74edd632d",
+        "15751": "1da065636c84396600a51a669e04ea5fb6b7ae91c4f38972a89830a74edd632d"
+      },
+      "workspace_harness": {
+        "ok": 3079,
+        "failed": 0,
+        "ignored": 6
+      },
+      "workspace_benchmark_smoke_workloads": 38,
+      "giac_harness": {
+        "ok": 1489,
+        "failed": 0,
+        "ignored": 2
+      },
+      "scope": "Reported ok counts include early returns for missing optional original resources. Formatting, warnings-denied Clippy and the GNU Windows cross-check passed. Native Windows, original resources and hosted CI stay open.",
+      "native_desktop": {
+        "sessions_passed": 226,
+        "sessions_failed": 0,
+        "sessions_unexecuted": 0,
+        "assertion_groups_passed": 121,
+        "assertion_groups_failed": 0,
+        "forced_restart_checks_passed": 2,
+        "input_assertions_passed_per_scale": {
+          "1x": 21,
+          "1.5x": 21,
+          "2x": 21
+        }
+      },
+      "package_smoke": "The extracted executable passed numerical and exact Giac results, debugger stepping, input, key handling, drawing, typed matrices, cross-module diagnostics and the existing numerical complex controls. The five stored compatibility suites replayed with 44 verified, five failed, four partial and 64 unverified cases.",
+      "clean_install_acceptance": {
+        "package_source": "1f7b1d0fb904437036b83bd90821177145ac00f8",
+        "sha256": "c52677cc406ab39114e15fc3abad5890242ec1feaeb3da599426381372bf7121",
+        "host": "Debian GNU/Linux 13 x86-64, glibc 2.41",
+        "highest_imported_glibc_symbol_version": "2.39",
+        "method": "Verified the archive checksum and REVISION, then installed the extracted binary into a new user-owned bin directory with isolated HOME and XDG directories. The numerical and debugger checks ran with the library path override unset. Built the helper from tools/giac-helper at the package source revision with Debian libgiac-dev 1.9.0.93+dfsg2-3 from the runner’s user-owned dependency prefix.",
+        "numerical_and_debugger_result": "49",
+        "helper_placements": {
+          "explicit": "PPL_CAS_HELPER",
+          "sibling": "~/.local/bin/ppl-giac-helper",
+          "xdg": "$XDG_DATA_HOME/hp-prime-emulator/cas/ppl-giac-helper",
+          "home": "~/.local/share/hp-prime-emulator/cas/ppl-giac-helper with XDG_DATA_HOME unset",
+          "path": "ppl-giac-helper on PATH"
+        },
+        "symbolic_result_in_each_placement": [
+          "-2",
+          "2"
+        ],
+        "missing_helper_exit": 3,
+        "missing_helper_diagnostic": "CAS helper unavailable with instructions for selecting PPL_CAS_HELPER.",
+        "desktop_sessions_passed": 6,
+        "desktop_sessions_failed": 0,
+        "desktop_sessions_skipped": 0,
+        "desktop_assertion_groups_passed": 3,
+        "desktop_assertion_groups_failed": 0,
+        "desktop_assertion_groups_skipped": 0,
+        "default_native_profile": "$XDG_DATA_HOME/hp-prime-emulator/native/state-v1.json",
+        "desktop_acceptance": "With the helper discovered beside ppl and in XDG data, the installed executable passed exact CAS values, typed strings, undefined and infinity, failed-assignment rollback, CAS softkey simplification and separate-process reopen. A second XDG run used the default Native profile and restored its saved state with PPL_NATIVE_PROFILE unset."
+      },
+      "ubuntu_2404_minimum_runtime": {
+        "package_source": "1f7b1d0fb904437036b83bd90821177145ac00f8",
+        "archive_sha256": "c52677cc406ab39114e15fc3abad5890242ec1feaeb3da599426381372bf7121",
+        "image": "docker.io/library/ubuntu:24.04",
+        "base_image_digest": "sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b",
+        "glibc_runtime": "2.39",
+        "distribution_package_versions": {
+          "libc6": "2.39-0ubuntu8.12",
+          "libgcc-s1": "14.2.0-4ubuntu2~24.04.1",
+          "libgiac-dev": "1.9.0.93+dfsg2-2",
+          "libgiac0t64": "1.9.0.93+dfsg2-2",
+          "libudev1": "255.4-1ubuntu8.19",
+          "xvfb": "2:21.1.12-1ubuntu1.9",
+          "zlib1g": "1:1.3.dfsg-3.1ubuntu2.3"
+        },
+        "method": "Installed Ubuntu build and X11 dependencies into one disposable container. Disconnected its network before copying the verified release archive and selected source fixtures. The installed executable and separately compiled helper used the container libraries with LD_LIBRARY_PATH unset.",
+        "runtime_checks": "The archive passed its checksum, both ldd dependency checks, PPL syntax, numerical return 49, debugger stop and resume, and exact Giac roots −2 and 2 with sibling helper discovery.",
+        "desktop_scenarios": [
+          "cas_special",
+          "cas_special_reopen",
+          "function_numeric_exact",
+          "function_numeric_exact_reopen"
+        ],
+        "desktop_sessions_passed": 4,
+        "desktop_sessions_failed": 0,
+        "desktop_sessions_skipped": 0,
+        "desktop_assertion_groups_passed": 2,
+        "desktop_assertion_groups_failed": 0,
+        "desktop_assertion_groups_skipped": 0,
+        "desktop_acceptance": "Native CAS and Function Numeric passed against the installed binary under Xvfb. Both journeys restored their typed state after a separate process opened the default XDG profile."
+      },
+      "test_execution_audit": {
+        "integration_revision": "b101858ee58c3284f2a3d102bfd92671230214dc",
+        "method": "Ran both test commands with RUST_TEST_NOCAPTURE=1. Compared logged gates against the environment and checked the source guards and test names for 27 silent workspace returns and four silent Giac-suite returns. The default workspace run had no Giac helper selected.",
+        "workspace": {
+          "rust_harness_ok": 3079,
+          "failed": 0,
+          "ignored": 6,
+          "full_asset_gate_early_returns": 84,
+          "full_helper_gate_early_returns": 1,
+          "original_asset_subchecks_omitted": 2,
+          "ok_excluding_full_early_returns": 2994,
+          "ok_without_the_identified_asset_or_helper_omissions": 2992,
+          "benchmark_smoke_cases": 38
+        },
+        "giac": {
+          "rust_harness_ok": 1489,
+          "failed": 0,
+          "ignored": 2,
+          "full_asset_gate_early_returns": 10,
+          "full_helper_gate_early_returns": 0,
+          "original_asset_subchecks_omitted": 0,
+          "ok_excluding_full_early_returns": 1479,
+          "ok_without_the_identified_asset_or_helper_omissions": 1479,
+          "benchmark_smoke_cases": 0
+        },
+        "separate_linux_checks_from_workspace_ignored_tests": {
+          "passed": 3,
+          "failed": 0,
+          "remaining_ignored": 3,
+          "cases_passed": [
+            "gui_renders_and_closes_promptly",
+            "app::compile_tests::measure_analysis_latency",
+            "measure_capture_and_encoding"
+          ],
+          "remaining_scope": "A private mirror hardware capture and two original-firmware file compatibility tests require local fixtures."
+        }
+      },
+      "spreadsheet_predx_reproduction": {
+        "expression": "PredX(9,0,0.0064,-0.16,1)",
+        "procedure": "Select Spreadsheet, enter the expression in Home, then save the same expression in a worksheet cell and read the cell in PPL. Repeat with Native profiles set to 15157 and 15751. PredX(9,0,0.0625,-0.5,1) returns real 0.25 in both profiles.",
+        "numeric_modes": {
+          "15157": {
+            "home_and_worksheet": "Undefined result (Extremum found)",
+            "sampled_vertex": "8.00000000505E-2",
+            "coefficient_vertex": "0.08"
+          },
+          "15751": {
+            "home_and_worksheet": "Real 0.08",
+            "sampled_vertex": "0.08",
+            "coefficient_vertex": "0.08"
+          }
+        },
+        "implementation": "crates/ppl-vm/src/builtins/math/prediction.rs sampled_quadratic_vertex",
+        "remaining_verification": "Verify the 15157 result against original 15157 resources. Offset targets and other numerical boundaries remain open."
+      },
+      "performance": {
+        "comparison_main": "9a23fae57608f578801c3f259da948d3df17cd07",
+        "criterion_workloads_run": 38,
+        "method": "Two alternating quick rounds followed by three longer paired comparisons on pinned cores. PPL lines, filled circles and text use the same three builds in rotated order.",
+        "build_command": "cargo bench --locked -p ppl-bench --no-run",
+        "quick_criterion_args": "--bench --quick",
+        "longer_criterion_args": "--bench <workload> --exact --warm-up-time 1 --measurement-time 2 --sample-size 20",
+        "standalone_patch_rounds_per_build": 9,
+        "standalone_paired_time_changes_percent": {
+          "ppl_textout_p_x200": {
+            "previous_from_main": 5.6,
+            "experiment_from_previous": -18.1,
+            "experiment_from_main": -17.0
+          },
+          "ppl_line_p_x200": {
+            "previous_from_main": -30.7,
+            "experiment_from_previous": -0.5,
+            "experiment_from_main": -32.0
+          },
+          "ppl_fillcircle_p_x200": {
+            "previous_from_main": -28.0,
+            "experiment_from_previous": 2.3,
+            "experiment_from_main": -27.5
+          }
+        },
+        "selected_two_round_time_changes_percent": {
+          "collections/list_append_10k": -14.4,
+          "collections/makelist_10k": -2.7,
+          "compile/fireworks": -0.2,
+          "editor/diagnostics_24772_lines": 8.2,
+          "editor/frame_after_edit_6220_lines": 21.9,
+          "editor/frame_steady_24772_lines": 70.5,
+          "editor/frame_steady_6220_lines": 20.0,
+          "graphics_grob/grob_draw_text_x200": -26.2,
+          "graphics_grob/grob_fill_circle_x200": -56.8,
+          "graphics_grob/grob_line_x200": -43.6,
+          "graphics_ppl/ppl_fillcircle_p_x200": -26.3,
+          "graphics_ppl/ppl_line_p_x200": -24.1,
+          "graphics_ppl/ppl_textout_p_x200": -11.7,
+          "vm/fib_20": -2.6,
+          "vm/for_sum_100k": -0.2,
+          "vm/real_chain_10k": 0.0
+        },
+        "selected_longer_median_time_changes_percent": {
+          "collections/list_append_10k": -13.7,
+          "collections/makelist_10k": -1.4,
+          "compile/fireworks": -7.5,
+          "editor/diagnostics_24772_lines": 1.5,
+          "editor/frame_after_edit_6220_lines": 0.2,
+          "editor/frame_steady_24772_lines": 13.0,
+          "editor/frame_steady_6220_lines": -2.5,
+          "graphics_ppl/ppl_fillcircle_p_x200": -28.6,
+          "graphics_ppl/ppl_line_p_x200": -31.2,
+          "graphics_ppl/ppl_textout_p_x200": -14.2,
+          "vm/fib_20": 0.8,
+          "vm/for_sum_100k": 1.1,
+          "vm/real_chain_10k": 2.4
+        },
+        "selected_longer_time_changes_from_previous_percent": {
+          "graphics_ppl/ppl_fillcircle_p_x200": -1.5,
+          "graphics_ppl/ppl_line_p_x200": 1.8,
+          "graphics_ppl/ppl_textout_p_x200": -18.2
+        },
+        "single_core_editor_recheck": {
+          "workload": "editor/frame_steady_24772_lines",
+          "method": "Seven paired rounds on the same logical CPU with alternating build order. Reused the exact main and package-source Criterion binaries from the full comparison.",
+          "criterion_args": "--bench editor/frame_steady_24772_lines --exact --warm-up-time 1 --measurement-time 3 --sample-size 20",
+          "logical_cpu": 4,
+          "paired_time_changes_percent": [
+            1.79,
+            -1.02,
+            0.89,
+            11.06,
+            2.51,
+            0.29,
+            -1.05
+          ],
+          "median_time_change_percent": 0.89,
+          "raw_estimates_verified": 14
+        },
+        "assessment": "Longer comparisons put PPL text drawing 14.2% below main and 18.2% below the preceding candidate in median elapsed time. PPL line and filled-circle drawing were 31.2% and 28.6% below main. List append was 13.7% below main. The steady editor frame for 24,772 lines had a median 13.0% above main and individual results from 5.1% below to 14.1% above. The 100,000-iteration sum had a median 1.1% above main and individual results from 4.0% below to 29.4% above. The real arithmetic chain median was 2.4% above main. All 239 saved Criterion estimates were checked against the summaries."
+      },
+      "giac_initial_harness": {
+        "ok": 1488,
+        "failed": 1,
+        "ignored": 2
+      },
+      "giac_rerun": "The existing mirror title test seeded 5.0 capture/s into a live mock worker. The worker could recalculate the rate before the assertion, as shown by the first run's 0.0 capture/s. The unchanged test passed in isolation and the unchanged full Giac-enabled suite passed on rerun."
+    },
+    "geometry_ode_follow_up": {
+      "source": "afd012c6930b68d452c5acf2e6a0ba1b015cc728",
+      "previous_source": "1f7b1d0fb904437036b83bd90821177145ac00f8",
+      "artifact": "hp-prime-emulator-0.2.0-rc-linux-x86_64-afd012c.tar.gz",
+      "sha256": "75e8fb7a510207093cbc30ec0893f9ab8f1892862910586c889a342e9e0d4495",
+      "implementation": "The Geometry evaluator checks the slope at the initial point before tracing either direction. An undefined or nonnumeric starting slope produces a diagnostic.",
+      "focused_harness": {
+        "ok": 63,
+        "failed": 0,
+        "ignored": 0
+      },
+      "ubuntu_2404_runtime_smoke": "The extracted archive passed checksum, dynamic dependency loading and typed numeric return 49 in a network-disconnected Ubuntu 24.04 container with glibc 2.39.",
+      "geometry_reproduction": {
+        "procedure": "Append the definitions with Geometry.Instruction(0), open Geometry Plot, and read the scene after a fresh process opens the saved profile.",
+        "invalid_expression": "plotode(1/x,[x=-2..2,y],[0,1])",
+        "previous_result": "Single point at (0,1)",
+        "candidate_result": "ODE slope is undefined at the initial point",
+        "ppl_read_after_reopen": "Typed symbolic undefined",
+        "matching_paths": [
+          {
+            "definition": "plotode(x,[x=-2..2,y],[0,1])",
+            "samples": 129,
+            "first": {
+              "x": -2.0,
+              "y": 3.0
+            },
+            "last": {
+              "x": 2.0,
+              "y": 3.0
+            }
+          },
+          {
+            "definition": "plotode(y,[x=-2..2,y],[0,1])",
+            "samples": 129,
+            "first": {
+              "x": -2.0,
+              "y": 0.13533528323470895
+            },
+            "last": {
+              "x": 2.0,
+              "y": 7.389056098830185
+            }
+          },
+          {
+            "definition": "plotode(1/(x-0.25)^2,[x=-1..1,y],[0,0])",
+            "samples": 2103,
+            "first": {
+              "x": -1.0,
+              "y": -3.2000000000156
+            },
+            "last": {
+              "x": 0.2499999881401891,
+              "y": 84318375.76650661
+            }
+          },
+          {
+            "definition": "plotode(1,[x=-2..2,y],[3,7])",
+            "samples": 65,
+            "first": {
+              "x": -2.0,
+              "y": 2.0
+            },
+            "last": {
+              "x": 3.0,
+              "y": 7.0
+            }
+          }
+        ],
+        "remaining": "Original G1 adaptive placement and termination outside the viewport still require comparison."
+      },
+      "workspace_harness": {
+        "ok": 3080,
+        "failed": 0,
+        "ignored": 6
+      },
+      "workspace_benchmark_smoke_workloads": 38,
+      "giac_harness": {
+        "ok": 1490,
+        "failed": 0,
+        "ignored": 2
+      },
+      "scope": "The harness ok counts include original-resource early returns and the workspace default helper guard. Formatting, warnings-denied Clippy and the Windows GNU all-target cross-check passed. Native Windows and original resources remain open.",
+      "native_desktop": {
+        "sessions_passed": 226,
+        "sessions_failed": 0,
+        "sessions_unexecuted": 0,
+        "assertion_groups_passed": 121,
+        "assertion_groups_failed": 0,
+        "additional_ode_sessions_passed": 3,
+        "forced_restart_checks_passed": 2,
+        "input_assertions_passed_per_scale": {
+          "1x": 21,
+          "1.5x": 21,
+          "2x": 21
+        }
+      },
+      "matching_package_graphics": {
+        "text": {
+          "15157": "1da065636c84396600a51a669e04ea5fb6b7ae91c4f38972a89830a74edd632d",
+          "15751": "1da065636c84396600a51a669e04ea5fb6b7ae91c4f38972a89830a74edd632d"
+        },
+        "line": {
+          "15157": "ce9e90c00e6b2c506b86648cce9147ccd000625190bd82a86902c6e19990b0b6",
+          "15751": "ce9e90c00e6b2c506b86648cce9147ccd000625190bd82a86902c6e19990b0b6"
+        }
+      },
+      "compatibility_replay": {
+        "failed": 5,
+        "partial": 4,
+        "unverified": 64,
+        "verified": 44
+      },
+      "performance": {
+        "comparison_main": "9a23fae57608f578801c3f259da948d3df17cd07",
+        "criterion_workloads_run": 38,
+        "longer_workloads_run": 11,
+        "method": "Two alternating quick rounds followed by three longer paired comparisons on pinned cores. PPL line, filled-circle and text workloads also include the preceding package build.",
+        "selected_longer_median_time_changes_percent": {
+          "collections/list_append_10k": -13.5,
+          "collections/makelist_10k": 1.9,
+          "compile/fireworks": 0.9,
+          "graphics_ppl/ppl_fillcircle_p_x200": -29.9,
+          "graphics_ppl/ppl_line_p_x200": -31.5,
+          "graphics_ppl/ppl_textout_p_x200": -13.8,
+          "vm/fib_20": 1.6,
+          "vm/for_sum_100k": 3.4,
+          "vm/real_chain_10k": 3.0,
+          "collections/det_20x20": 1.1,
+          "editor/frame_after_edit_24772_lines": -2.7
+        },
+        "selected_longer_time_changes_from_previous_percent": {
+          "graphics_ppl/ppl_fillcircle_p_x200": 0.1,
+          "graphics_ppl/ppl_line_p_x200": -0.4,
+          "graphics_ppl/ppl_textout_p_x200": -1.2
+        },
+        "pinned_vm_recheck": {
+          "method": "Seven pairs per workload on logical CPU 4. Alternated main-first and candidate-first order using the same optimized Criterion binaries as the release comparison.",
+          "criterion_args": "--bench <workload> --exact --warm-up-time 1 --measurement-time 3 --sample-size 20",
+          "raw_estimates_verified": 28,
+          "workloads": {
+            "vm/for_sum_100k": {
+              "paired_time_changes_percent": [
+                -1.36,
+                3.29,
+                0.63,
+                -2.66,
+                -1.64,
+                -6.19,
+                -0.74
+              ],
+              "median_time_change_percent": -1.36
+            },
+            "vm/real_chain_10k": {
+              "paired_time_changes_percent": [
+                5.38,
+                -15.34,
+                3.84,
+                7.11,
+                -1.17,
+                -0.85,
+                4.06
+              ],
+              "median_time_change_percent": 3.84
+            }
+          },
+          "matching_preceding_archive_typed_results_by_numeric_mode": {
+            "for_sum_100k": {
+              "15157": "5000050000",
+              "15751": "5000050000"
+            },
+            "real_chain_10k": {
+              "15157": "734245.618253",
+              "15751": "734245.618253"
+            }
+          },
+          "full_mantissa_root_inputs": [
+            "5.12345678901",
+            "5.12345678901E-31",
+            "5.12345678901E31"
+          ],
+          "full_mantissa_root_results_by_numeric_mode": {
+            "15157": [
+              "2.26350542058",
+              "7.15783262518E-16",
+              "7.15783262518E15"
+            ],
+            "15751": [
+              "2.26350542058",
+              "7.15783262518E-16",
+              "7.15783262518E15"
+            ]
+          }
+        },
+        "assessment": "The longer comparisons put PPL line, filled-circle and text drawing 31.5%, 29.9% and 13.8% below main in median elapsed time. Their changes from the preceding candidate were −0.4%, +0.1% and −1.2%. Longer follow-ups for the two most variable quick workloads measured the matrix determinant 1.1% above main and the 24,772-line editor edit 2.7% below main. The 100,000-iteration sum and real arithmetic chain were 3.4% and 3.0% above main. Verified 227 saved Criterion estimates for 38 quick workloads and 11 longer workloads."
+      }
+    },
+    "append_angle_follow_up": {
+      "source": "b4f2f7f4ac8f19f26878ca903cb567f1a79af9c3",
+      "previous_source": "afd012c6930b68d452c5acf2e6a0ba1b015cc728",
+      "artifact": "hp-prime-emulator-0.2.0-rc-linux-x86_64-b4f2f7f.tar.gz",
+      "sha256": "fa93bacd1b4423623f7f92b36076db1ea1935449dbf69c33e99bc39d334a5a86",
+      "finding": 24,
+      "implementation": "Literal lowercase append adds the numeric HAngle assignment result to the collection, then validates and updates the live setting. The same angle validator handles direct PPL and Home writes. Settings serialize through the normal profile path.",
+      "original_control": {
+        "fixture": "tests/fixtures/native-append-assignment-payload-controls.json",
+        "case": "home_rhs_and_target",
+        "zero_based_row": 7
+      },
+      "desktop_reproduction": "In a clean radians profile, run a PPL program with LOCAL R:=append([1,2],\"HAngle:=1\"); RETURN {TYPE(R),STRING(R),SIN(90)};. Confirm Home HAngle is 1, close the emulator and launch a separate process using the same profile. Read HAngle and SIN(90) again. Run with numeric versions 15157 and 15751.",
+      "before": "The prior Linux candidate returned Bad argument type. The reopened profile remained in radians and SIN(90) returned 0.893996663601 in either numeric mode.",
+      "after": "Both numeric modes return type 4, [1,2,1], and real 1 for SIN(90). Home and a separate reopen process report HAngle 1 and SIN(90) 1. The profile keeps the angle in Home settings.",
+      "append_replay": {
+        "fixture_files": 10,
+        "program_invocations": 68,
+        "exact_rows_per_mode": 207,
+        "differing_rows_per_mode": 23
+      },
+      "workspace_harness": {
+        "ok": 3081,
+        "failed": 0,
+        "ignored": 6
+      },
+      "workspace_benchmark_smoke_workloads": 38,
+      "giac_harness": {
+        "ok": 1491,
+        "failed": 0,
+        "ignored": 2
+      },
+      "native_desktop": {
+        "sessions_passed": 226,
+        "sessions_failed": 0,
+        "assertion_groups_passed": 121,
+        "assertion_groups_failed": 0,
+        "additional_angle_sessions_passed": 4,
+        "additional_ode_sessions_passed": 2,
+        "forced_restart_checks_passed": 2,
+        "input_assertions_passed_per_scale": {
+          "1x": 21,
+          "1.5x": 21,
+          "2x": 21
+        }
+      },
+      "packaged_runtime": "The extracted archive passed source and archive checks, numerical evaluation, symbolic solve with the Giac helper, the interactive debugger, INPUT, WAIT, GETKEY, graphics, and cross-module STDDEV diagnostics.",
+      "ubuntu_2404_runtime_smoke": "The extracted archive passed checksum, dependency loading and typed real 49 in an isolated glibc 2.39 container with networking disconnected.",
+      "windows_gnu_check": "cargo check --locked --offline --workspace --exclude prime-emulator --all-targets --target x86_64-pc-windows-gnu passed. An actual Windows desktop remains to be verified.",
+      "compatibility_replay": {
+        "failed": 5,
+        "partial": 4,
+        "unverified": 64,
+        "verified": 44
+      },
+      "performance": {
+        "comparison_main": "9a23fae57608f578801c3f259da948d3df17cd07",
+        "procedure": "Three alternating pairs per workload on the same logical core with 1 s warmup, 2 s measurement and 20 samples. Compare Criterion median time.",
+        "raw_estimates_verified": 18,
+        "workloads": {
+          "collections/list_append_10k": {
+            "cpu": 4,
+            "paired_time_changes_percent": [
+              -14.23,
+              -7.8,
+              -6.33
+            ],
+            "median_time_change_percent": -7.8
+          },
+          "vm/for_sum_100k": {
+            "cpu": 4,
+            "paired_time_changes_percent": [
+              1.58,
+              6.05,
+              -0.93
+            ],
+            "median_time_change_percent": 1.58
+          },
+          "vm/real_chain_10k": {
+            "cpu": 4,
+            "paired_time_changes_percent": [
+              0.87,
+              2.91,
+              5.08
+            ],
+            "median_time_change_percent": 2.91
+          }
+        }
+      },
+      "scope": "Formatting and workspace Clippy with warnings denied passed. Rust harness totals include early returns for unavailable original resources. The 23 reproduced APPEND differences, hosted CI, native Windows and owner review remain open."
+    },
+    "append_symbolic_assignment_follow_up": {
+      "source": "f35f89884b8721541d85a26f4cf50ee1d06cf405",
+      "previous_source": "b4f2f7f4ac8f19f26878ca903cb567f1a79af9c3",
+      "artifact": "hp-prime-emulator-0.2.0-rc-linux-x86_64-f35f898.tar.gz",
+      "sha256": "f356244fae86d88a43a524d2022773de83cb83001d7dbb2b41bbc7c0ca88f7bb",
+      "finding": 24,
+      "implementation": "Literal lowercase append turns the unresolved symbolic right-hand side of a Home assignment into a typed Bad argument type string. That result follows the existing collection and persistence path. The assignment target keeps its previous value.",
+      "original_control": {
+        "fixture": "tests/fixtures/native-append-assignment-payload-controls.json",
+        "case": "assignment_guards_and_faults",
+        "zero_based_row": 3
+      },
+      "desktop_reproduction": "In a clean profile, set A to 7 and run a PPL program with L1:=append([1,2],\"A:=zztscope\"); RETURN L1;. Read A, close the emulator and launch a separate process using the same profile. Read L1 and A again. Run with numeric versions 15157 and 15751.",
+      "before": "The prior Linux candidate raised Bad argument type. A wrapped IFERR returned a real sentinel and a fresh process reopened with an empty L1.",
+      "after": "Both numeric modes return and reopen the typed list {1,2,\"Error: Bad argument type\"} with typed real A equal to 7. The separate Home angle start and reopen probes also passed in each mode.",
+      "append_replay": {
+        "fixture_files": 10,
+        "program_invocations": 68,
+        "exact_rows_per_mode": 208,
+        "differing_rows_per_mode": 22
+      },
+      "stddev_replay": {
+        "program_invocations": 318,
+        "exact_rows": 1605,
+        "rows_matching_existing_numeric_comparisons": 41,
+        "unexpected_rows": 0
+      },
+      "workspace_harness": {
+        "ok": 3082,
+        "failed": 0,
+        "ignored": 6
+      },
+      "workspace_benchmark_smoke_workloads": 38,
+      "giac_harness": {
+        "ok": 1492,
+        "failed": 0,
+        "ignored": 2
+      },
+      "native_desktop": {
+        "sessions_passed": 226,
+        "sessions_failed": 0,
+        "assertion_groups_passed": 121,
+        "assertion_groups_failed": 0,
+        "additional_assignment_sessions_passed": 4,
+        "additional_angle_sessions_passed": 4,
+        "forced_restart_checks_passed": 2,
+        "initial_run": {
+          "sessions_passed": 224,
+          "sessions_failed": 1,
+          "sessions_unexecuted": 1,
+          "assertion_groups_passed": 120,
+          "assertion_groups_failed": 1
+        },
+        "clipboard_retry": {
+          "session_names": [
+            "spreadsheet_clipboard",
+            "spreadsheet_clipboard_reopen"
+          ],
+          "sessions_passed": 2,
+          "sessions_failed": 0,
+          "assertion": "assert_native_spreadsheet_clipboard.py",
+          "assertion_groups_passed": 1,
+          "assertion_groups_failed": 0
+        }
+      },
+      "packaged_runtime": "The extracted archive passed source and archive checks, numerical evaluation, symbolic solve with the Giac helper, the interactive debugger, INPUT, WAIT, GETKEY, graphics, and cross-module STDDEV diagnostics.",
+      "ubuntu_2404_runtime_smoke": "The extracted archive passed checksum, dependency loading and typed real 49 in an isolated glibc 2.39 container with networking disconnected.",
+      "windows_gnu_check": "cargo check --locked --offline --workspace --exclude prime-emulator --all-targets --target x86_64-pc-windows-gnu passed. An actual Windows desktop remains to be verified.",
+      "compatibility_replay": {
+        "failed": 5,
+        "partial": 4,
+        "unverified": 64,
+        "verified": 44
+      },
+      "performance": {
+        "comparison_main": "9a23fae57608f578801c3f259da948d3df17cd07",
+        "procedure": "Three alternating pairs per workload on the same logical core with 1 s warmup, 2 s measurement and 20 samples. Compare Criterion median time.",
+        "raw_estimates_verified": 18,
+        "workloads": {
+          "collections/list_append_10k": {
+            "cpu": 4,
+            "paired_time_changes_percent": [
+              -14.78,
+              -8.55,
+              -5.86
+            ],
+            "median_time_change_percent": -8.55
+          },
+          "vm/for_sum_100k": {
+            "cpu": 4,
+            "paired_time_changes_percent": [
+              0.33,
+              -2.81,
+              -9.98
+            ],
+            "median_time_change_percent": -2.81
+          },
+          "vm/real_chain_10k": {
+            "cpu": 4,
+            "paired_time_changes_percent": [
+              -0.61,
+              3.86,
+              3.5
+            ],
+            "median_time_change_percent": 3.5
+          }
+        }
+      },
+      "scope": "Formatting and workspace Clippy with warnings denied passed. Rust harness totals include early returns for unavailable original resources. The 22 reproduced APPEND differences, hosted CI, native Windows and owner review remain open."
+    },
+    "append_assignment_sequence_follow_up": {
+      "source": "2e5f6cfcafdeee2c132371f6a972265a9f3ee1b9",
+      "previous_source": "f35f89884b8721541d85a26f4cf50ee1d06cf405",
+      "artifact": "hp-prime-emulator-0.2.0-rc-linux-x86_64-2e5f6cf.tar.gz",
+      "sha256": "b651057eac8b564b90f6d3f2c23b4b3968a11c467deb4ea7d274b2c9c3d74eb3",
+      "finding": 24,
+      "implementation": "Lowercase append evaluates a literal sequence of numeric Home assignments from left to right for a vector base. Each statement can read earlier assignments. The vector and its limits are checked before recording the Home writes.",
+      "original_control": {
+        "fixture": "tests/fixtures/native-append-assignment-payload-controls.json",
+        "case": "assignment_guards_and_faults",
+        "zero_based_row": 5
+      },
+      "desktop_reproduction": "In a clean profile, set A to 7 and B to 11. Run a PPL program with M1:=append([1,2],\"A:=77;B:=8\"); RETURN {TYPE(M1),STRING(M1),A,B};. Close the emulator and launch a separate process using the same profile. Read M1, A and B again. Run with numeric versions 15157 and 15751.",
+      "before": "The prior Linux candidate raised Bad argument type. A wrapped IFERR returned a real sentinel and a fresh process reopened with M1=[0], A=7 and B=11.",
+      "after": "Both numeric modes return and reopen the typed vector [1,2,77,8] with A=77 and B=8. A VM regression verifies dependent and repeated assignments in order and unchanged variables after malformed text or exceeding the collection limit. The separate Home angle start and reopen probes also passed in each mode.",
+      "append_replay": {
+        "fixture_files": 10,
+        "program_invocations": 68,
+        "exact_rows_per_mode": 209,
+        "differing_rows_per_mode": 21
+      },
+      "stddev_replay": {
+        "program_invocations": 318,
+        "exact_rows": 1605,
+        "rows_matching_existing_numeric_comparisons": 41,
+        "unexpected_rows": 0
+      },
+      "workspace_harness": {
+        "ok": 3083,
+        "failed": 0,
+        "ignored": 6
+      },
+      "workspace_benchmark_smoke_workloads": 38,
+      "giac_harness": {
+        "ok": 1493,
+        "failed": 0,
+        "ignored": 2
+      },
+      "native_desktop": {
+        "sessions_passed": 226,
+        "sessions_failed": 0,
+        "assertion_groups_passed": 121,
+        "assertion_groups_failed": 0,
+        "additional_assignment_sessions_passed": 4,
+        "additional_angle_sessions_passed": 4,
+        "forced_restart_checks_passed": 2
+      },
+      "packaged_runtime": "The extracted archive passed source and archive checks, numerical evaluation, symbolic solve with the Giac helper, the interactive debugger, INPUT, WAIT, GETKEY, graphics, and cross-module STDDEV diagnostics.",
+      "ubuntu_2404_runtime_smoke": "The extracted archive passed checksum, dependency loading and typed real 49 in an isolated glibc 2.39 container with networking disconnected.",
+      "windows_gnu_check": "cargo check --locked --offline --workspace --exclude prime-emulator --all-targets --target x86_64-pc-windows-gnu passed. An actual Windows desktop remains to be verified.",
+      "compatibility_replay": {
+        "failed": 5,
+        "partial": 4,
+        "unverified": 64,
+        "verified": 44
+      },
+      "performance": {
+        "comparison_main": "9a23fae57608f578801c3f259da948d3df17cd07",
+        "procedure": "Three alternating pairs per workload on the same logical core with 1 s warmup, 2 s measurement and 20 samples. Compare Criterion median time.",
+        "raw_estimates_verified": 18,
+        "workloads": {
+          "collections/list_append_10k": {
+            "cpu": 4,
+            "paired_time_changes_percent": [
+              -15.02,
+              -13.05,
+              -12.21
+            ],
+            "median_time_change_percent": -13.05
+          },
+          "vm/for_sum_100k": {
+            "cpu": 4,
+            "paired_time_changes_percent": [
+              2.58,
+              6.44,
+              0.28
+            ],
+            "median_time_change_percent": 2.58
+          },
+          "vm/real_chain_10k": {
+            "cpu": 4,
+            "paired_time_changes_percent": [
+              48.74,
+              -7.16,
+              2.56
+            ],
+            "median_time_change_percent": 2.56
+          }
+        },
+        "real_chain_recheck": {
+          "procedure": "Repeat the real arithmetic workload in five alternating pairs on the same logical core with 1 s warmup, 3 s measurement and 20 samples after the initial +48.74% observation.",
+          "raw_estimates_verified": 10,
+          "cpu": 4,
+          "paired_time_changes_percent": [
+            0.2,
+            4.26,
+            4.73,
+            3.51,
+            2.18
+          ],
+          "median_time_change_percent": 3.51
+        }
+      },
+      "scope": "Formatting and workspace Clippy with warnings denied passed. Rust harness totals include early returns for unavailable original resources. The 21 reproduced APPEND differences, hosted CI, native Windows and owner review remain open."
+    },
+    "append_callback_infinity_follow_up": {
+      "source": "88dc423b990634f7ce25c92ef47deb30145416c9",
+      "previous_source": "2e5f6cfcafdeee2c132371f6a972265a9f3ee1b9",
+      "artifact": "hp-prime-emulator-0.2.0-rc-linux-x86_64-88dc423.tar.gz",
+      "sha256": "4b5ef309fac27dd73a9845841ded3c478fb7c86bbf138e10c4b9b53cd9fcbddf",
+      "finding": 24,
+      "implementation": "An evaluated positive integer divided by zero in a complete argument of an immediate lowercase append callback becomes typed positive infinity for a collection base. The VM preserves the callback result through a positive real divisor and retains the measured collection layout. Compiler metadata distinguishes the fully literal quotient path.",
+      "original_controls": [
+        {
+          "fixture": "tests/fixtures/native-append-callback-division-controls.json",
+          "case": "callback_and_arithmetic_boundaries",
+          "zero_based_rows": [
+            0,
+            1
+          ]
+        },
+        {
+          "fixture": "tests/fixtures/native-append-matrix-callback-controls.json",
+          "case": "matrix_effects",
+          "zero_based_rows": [
+            4
+          ]
+        }
+      ],
+      "desktop_reproduction": "In a clean profile, set A to 7, B to 11, C and D to zero and run L1:=append([[A],[2]],RCAPPTICK(2,B/C)); with a local RCAPPTICK(S,V) that sets D:=D*10+S and returns V. Read the collection, element types and D. Close the emulator and repeat the reads in a fresh process using the same profile. Run with numeric versions 15157 and 15751.",
+      "before": "The prior Linux candidate raised a division error before the callback. A wrapped IFERR returned a real sentinel and a fresh process reopened with an empty L1 and D=0.",
+      "after": "Both numeric modes return and reopen the list {1,2,1,7,2,+Inf}. TYPE of the last element is 0 and D is 2. The callback-quotient fixture records the ordered effect trace 123. The separate Home angle start and reopen probes also passed in each mode.",
+      "append_replay": {
+        "fixture_files": 10,
+        "program_invocations": 68,
+        "exact_rows_per_mode": 212,
+        "differing_rows_per_mode": 18
+      },
+      "stddev_replay": {
+        "program_invocations": 318,
+        "exact_rows": 1605,
+        "rows_matching_existing_numeric_comparisons": 41,
+        "unexpected_rows": 0
+      },
+      "workspace_harness": {
+        "ok": 3082,
+        "failed": 1,
+        "ignored": 6
+      },
+      "editor_stress_retry": {
+        "ok": 20,
+        "failed": 0,
+        "ignored": 0,
+        "initial_cached_layout": "84.07164ms",
+        "retried_cached_layout": "23.694669ms"
+      },
+      "editor_stress_workspace_binary_retry": {
+        "ok": 1,
+        "failed": 0,
+        "ignored": 0,
+        "retried_cached_layout": "27.2633ms"
+      },
+      "workspace_coverage_after_editor_retry": {
+        "ok": 3083,
+        "failed": 0,
+        "ignored": 6
+      },
+      "workspace_benchmark_smoke_workloads": 38,
+      "giac_harness": {
+        "ok": 1493,
+        "failed": 0,
+        "ignored": 2
+      },
+      "native_desktop": {
+        "sessions_passed": 226,
+        "sessions_failed": 0,
+        "assertion_groups_passed": 121,
+        "assertion_groups_failed": 0,
+        "additional_callback_sessions_passed": 4,
+        "additional_angle_sessions_passed": 4,
+        "forced_restart_checks_passed": 2
+      },
+      "packaged_runtime": "The extracted archive passed source and archive checks, numerical evaluation, symbolic solve with the Giac helper, the interactive debugger, INPUT, WAIT, GETKEY, graphics, and cross-module STDDEV diagnostics.",
+      "ubuntu_2404_runtime_smoke": "The extracted archive passed checksum, dependency loading and typed real 49 in an isolated glibc 2.39 container with networking disconnected.",
+      "windows_gnu_check": "cargo check --locked --offline --workspace --exclude prime-emulator --all-targets --target x86_64-pc-windows-gnu passed. An actual Windows desktop remains to be verified.",
+      "compatibility_replay": {
+        "failed": 5,
+        "partial": 4,
+        "unverified": 64,
+        "verified": 44
+      },
+      "performance": {
+        "comparison_main": "9a23fae57608f578801c3f259da948d3df17cd07",
+        "procedure": "Three alternating pairs per workload on the same logical core with 1 s warmup, 2 s measurement and 20 samples. Compare Criterion median time.",
+        "raw_estimates_verified": 18,
+        "workloads": {
+          "collections/list_append_10k": {
+            "cpu": 4,
+            "paired_time_changes_percent": [
+              -9.2,
+              -11.29,
+              -9.34
+            ],
+            "median_time_change_percent": -9.34
+          },
+          "vm/for_sum_100k": {
+            "cpu": 4,
+            "paired_time_changes_percent": [
+              0.55,
+              -2.26,
+              -3.37
+            ],
+            "median_time_change_percent": -2.26
+          },
+          "vm/real_chain_10k": {
+            "cpu": 4,
+            "paired_time_changes_percent": [
+              5.58,
+              4.71,
+              1.19
+            ],
+            "median_time_change_percent": 4.71
+          }
+        }
+      },
+      "scope": "Formatting and workspace Clippy with warnings denied passed. Rust harness totals include early returns for unavailable original resources. The 18 reproduced APPEND differences, hosted CI, native Windows and owner review remain open."
+    },
+    "append_callback_arithmetic_follow_up": {
+      "source": "fd0611edb0b7c36dd35f5ac67f7bf274eb4f54a1",
+      "previous_source": "88dc423b990634f7ce25c92ef47deb30145416c9",
+      "artifact": "hp-prime-emulator-0.2.0-rc-linux-x86_64-fd0611e.tar.gz",
+      "sha256": "6458c2ade94cc8ca92eb00b1678fac49be838186ff55a369e744053eb9e9171e",
+      "finding": 24,
+      "implementation": "The compiler retains the fault from a local callback followed by a numeric literal addition in lowercase append. The VM returns the typed callback diagnostic through the original collection path. An immediate callback can also receive the existing string quotient diagnostic when a literal is added to that quotient.",
+      "original_controls": [
+        {
+          "fixture": "tests/fixtures/native-append-callback-division-controls.json",
+          "case": "callback_and_arithmetic_boundaries",
+          "zero_based_rows": [
+            7
+          ]
+        },
+        {
+          "fixture": "tests/fixtures/native-append-callback-type-controls.json",
+          "case": "type_fault_boundaries",
+          "zero_based_rows": [
+            5
+          ]
+        },
+        {
+          "fixture": "tests/fixtures/native-append-string-quotient-rejection-controls.json",
+          "case": "preentry_boundaries",
+          "zero_based_rows": [
+            4
+          ]
+        }
+      ],
+      "desktop_reproduction": "Start with A=7, B=11, C=0 and D=0. Use a local base function that appends digit 1 to D and returns [A,2]. Call append with payloads RCFAIL(2)+1, RCTYPE(2)+1 and RCTICK(2,B/\"bad\"+2). Each callback appends digit 2 to D. RCFAIL returns B/C, RCTYPE returns B/\"bad\", and RCTICK returns its second argument. Save the three results in L1 through L3 and reread them with D after reopening in each numeric mode.",
+      "before": "The prior Linux candidate raised three trappable errors. Its effect trace was 12121 and a new process reopened three empty lists.",
+      "after": "Each numeric mode returned and reopened typed lists with Error: X/0, Error: Bad argument type, and string / Error: Bad Argument Value. The trace was 121212. The ordinary callback addition and the guard for KILL passed the focused tests. The separate Home angle start and reopen probes passed in each mode.",
+      "append_replay": {
+        "fixture_files": 10,
+        "program_invocations": 68,
+        "exact_rows_per_mode": 215,
+        "differing_rows_per_mode": 15
+      },
+      "stddev_replay": {
+        "program_invocations": 318,
+        "exact_rows": 1605,
+        "rows_matching_existing_numeric_comparisons": 41,
+        "unexpected_rows": 0
+      },
+      "workspace_harness": {
+        "ok": 3084,
+        "failed": 0,
+        "ignored": 6
+      },
+      "workspace_benchmark_smoke_workloads": 38,
+      "giac_harness": {
+        "ok": 1494,
+        "failed": 0,
+        "ignored": 2
+      },
+      "native_desktop": {
+        "sessions_passed": 226,
+        "sessions_failed": 0,
+        "assertion_groups_passed": 121,
+        "assertion_groups_failed": 0,
+        "additional_callback_arithmetic_sessions_passed": 4,
+        "additional_angle_sessions_passed": 4,
+        "forced_restart_checks_passed": 2
+      },
+      "packaged_runtime": "The extracted archive passed source and archive checks, numerical evaluation, symbolic solve with the Giac helper, the interactive debugger, INPUT, WAIT, GETKEY, graphics, and cross-module STDDEV diagnostics.",
+      "ubuntu_2404_runtime_smoke": "The extracted archive passed checksum, dependency loading and typed real 49 in an isolated glibc 2.39 container with networking disconnected.",
+      "windows_gnu_check": "cargo check --locked --offline --workspace --exclude prime-emulator --all-targets --target x86_64-pc-windows-gnu passed. An actual Windows desktop remains to be verified.",
+      "compatibility_replay": {
+        "failed": 5,
+        "partial": 4,
+        "unverified": 64,
+        "verified": 44
+      },
+      "performance": {
+        "comparison_main": "9a23fae57608f578801c3f259da948d3df17cd07",
+        "procedure": "Three alternating pairs per workload on the same logical core with 1 s warmup, 2 s measurement and 20 samples. Compare Criterion median time.",
+        "raw_estimates_verified": 18,
+        "workloads": {
+          "collections/list_append_10k": {
+            "cpu": 4,
+            "paired_time_changes_percent": [
+              -17.17,
+              -15.6,
+              -15.85
+            ],
+            "median_time_change_percent": -15.85
+          },
+          "vm/for_sum_100k": {
+            "cpu": 4,
+            "paired_time_changes_percent": [
+              6.34,
+              3.59,
+              1.82
+            ],
+            "median_time_change_percent": 3.59
+          },
+          "vm/real_chain_10k": {
+            "cpu": 4,
+            "paired_time_changes_percent": [
+              34.92,
+              -3.77,
+              9.87
+            ],
+            "median_time_change_percent": 9.87
+          }
+        },
+        "real_chain_recheck": {
+          "procedure": "Repeat the real arithmetic workload in five alternating pairs on the same logical core with 1 s warmup, 3 s measurement and 20 samples after the initial +34.92% observation.",
+          "raw_estimates_verified": 10,
+          "cpu": 4,
+          "paired_time_changes_percent": [
+            10.47,
+            3.03,
+            3.84,
+            5.18,
+            4.14
+          ],
+          "median_time_change_percent": 4.14
+        }
+      },
+      "scope": "Formatting and workspace Clippy with warnings denied passed. Rust harness totals include early returns for unavailable original resources. The 15 reproduced APPEND differences, hosted CI, native Windows and owner review remain open."
+    },
+    "append_callback_diagnostic_follow_up": {
+      "source": "925060e988a4d4ad2fe560ae994b4c6b5984dec5",
+      "previous_source": "fd0611edb0b7c36dd35f5ac67f7bf274eb4f54a1",
+      "artifact": "hp-prime-emulator-0.2.0-rc-linux-x86_64-925060e.tar.gz",
+      "sha256": "330034da8705fe977860819ae23aad063c19d6866f1e6dc28b0a2633c788d849",
+      "finding": 24,
+      "implementation": "For direct local callbacks with a literal scalar base, APPEND retains the source-bearing typed Bad Argument Value diagnostic. When a local base callback fails with a supported argument or division error, the next local callback still runs before the source diagnostic is returned. The diagnostic stores a line-feed character and STRING renders it as backslash-n.",
+      "original_controls": [
+        {
+          "fixture": "tests/fixtures/native-append-callback-division-controls.json",
+          "case": "callback_and_arithmetic_boundaries",
+          "zero_based_rows": [
+            5,
+            6
+          ]
+        },
+        {
+          "fixture": "tests/fixtures/native-append-callback-type-controls.json",
+          "case": "type_fault_boundaries",
+          "zero_based_rows": [
+            3
+          ]
+        },
+        {
+          "fixture": "tests/fixtures/native-append-collection-controls.json",
+          "case": "copies_and_faults",
+          "zero_based_rows": [
+            3
+          ]
+        },
+        {
+          "fixture": "tests/fixtures/native-append-string-quotient-rejection-controls.json",
+          "case": "preentry_boundaries",
+          "zero_based_rows": [
+            0
+          ]
+        }
+      ],
+      "desktop_reproduction": "Set B=11, C=0 and D=0. Each local callback adds its first argument as a digit to D. Save append(RCFAIL(1),RCTICK(2,3)), append(1,RCFAIL(2)), append(1,RCTYPE(2)) and append(1,RCTICK(2,B/\"bad\")) in Home variables. RCFAIL returns B/C, RCTYPE returns B/\"bad\", and RCTICK returns its second argument. Reopen a clean running process with the same profile and verify D, all raw strings, the string length and code units, and the escaped STRING projection in numeric modes 15157 and 15751.",
+      "before": "The prior archive raised four trappable errors. The trace was 122 and four empty strings reopened.",
+      "after": "Both modes returned and reopened four typed diagnostics with the original call source and trace 12222. The saved line feed has code 10. STRING renders backslash-n and SIZE counts one unit. The collection fixture confirms the recorded length 61. The focused test also verifies that KILL in the base stops the program before the payload. The Home angle start and reopen probes also passed in both modes.",
+      "append_replay": {
+        "fixture_files": 10,
+        "program_invocations": 68,
+        "exact_rows_per_mode": 220,
+        "differing_rows_per_mode": 10
+      },
+      "stddev_replay": {
+        "program_invocations": 318,
+        "exact_rows": 1605,
+        "rows_matching_existing_numeric_comparisons": 41,
+        "unexpected_rows": 0
+      },
+      "workspace_harness": {
+        "ok": 3084,
+        "failed": 0,
+        "ignored": 6
+      },
+      "workspace_benchmark_smoke_workloads": 38,
+      "giac_harness": {
+        "ok": 1494,
+        "failed": 0,
+        "ignored": 2
+      },
+      "native_desktop": {
+        "sessions_passed": 226,
+        "sessions_failed": 0,
+        "assertion_groups_passed": 121,
+        "assertion_groups_failed": 0,
+        "additional_callback_diagnostic_sessions_passed": 4,
+        "additional_angle_sessions_passed": 4,
+        "forced_restart_checks_passed": 2
+      },
+      "packaged_runtime": "The extracted archive passed source and archive checks, numerical evaluation, symbolic solve with the Giac helper, the interactive debugger, INPUT, WAIT, GETKEY, graphics, and cross-module STDDEV diagnostics.",
+      "ubuntu_2404_runtime_smoke": "The extracted archive passed checksum, dependency loading and typed real 49 in an isolated glibc 2.39 container with networking disconnected.",
+      "windows_gnu_check": "cargo check --locked --offline --workspace --exclude prime-emulator --all-targets --target x86_64-pc-windows-gnu passed. An actual Windows desktop remains to be verified.",
+      "compatibility_replay": {
+        "failed": 5,
+        "partial": 4,
+        "unverified": 64,
+        "verified": 44
+      },
+      "performance": {
+        "comparison_main": "9a23fae57608f578801c3f259da948d3df17cd07",
+        "procedure": "Three alternating pairs per workload on the same logical core with 1 s warmup, 2 s measurement and 20 samples. Compare Criterion median time.",
+        "raw_estimates_verified": 18,
+        "for_sum_recheck": {
+          "procedure": "Five additional alternating pairs on the same logical core with 1 s warmup, 3 s measurement and 20 samples after all three initial pairs showed a higher elapsed time.",
+          "raw_estimates_verified": 10,
+          "cpu": 4,
+          "paired_time_changes_percent": [
+            -4.55,
+            -5.0,
+            -4.8,
+            4.84,
+            0.86
+          ],
+          "median_time_change_percent": -4.55
+        },
+        "workloads": {
+          "collections/list_append_10k": {
+            "cpu": 4,
+            "paired_time_changes_percent": [
+              -16.99,
+              -13.23,
+              -4.74
+            ],
+            "median_time_change_percent": -13.23
+          },
+          "vm/for_sum_100k": {
+            "cpu": 4,
+            "paired_time_changes_percent": [
+              5.65,
+              7.72,
+              6.59
+            ],
+            "median_time_change_percent": 6.59
+          },
+          "vm/real_chain_10k": {
+            "cpu": 4,
+            "paired_time_changes_percent": [
+              0.1,
+              5.42,
+              2.97
+            ],
+            "median_time_change_percent": 2.97
+          }
+        }
+      },
+      "scope": "Formatting and workspace Clippy with warnings denied passed. Rust harness totals include early returns for unavailable original resources. The 10 reproduced APPEND differences, hosted CI, native Windows and owner review remain open."
+    },
+    "linux_release_archive": {
+      "source": "d63d5b5c3680b275d1571a75f3f4e2edcae069bb",
+      "artifact": "hp-prime-emulator-0.2.0-rc-linux-x86_64-d63d5b5.tar.gz",
+      "sha256": "7c6c5fc9ce4d880098bbbfb881637d643079108bb3f5ae75df43fe9a265c7118",
+      "build": "cargo install --locked --path crates/ppl-cli --root <isolated-prefix>",
+      "acceptance": "The extracted executable passed the numeric, CAS, debugger, INPUT, WAIT, GETKEY, drawing, matrix and cross-module STDDEV checks. The extracted desktop passed program save, close, reopen and run. Geometry returned three numeric tangent slopes and identified both undefined pole cases.",
+      "forced_termination": "Both checked-in SIGKILL and independent-process restore scripts passed with the current binary. Persistence covered general values and presentation metadata, and Statistics data, result caches and saved plot settings.",
+      "current_rust_validation": {
+        "workspace": {
+          "command": "cargo test --locked --workspace --all-targets --no-fail-fast",
+          "rust_harness_ok": 3070,
+          "failed": 0,
+          "ignored": 6,
+          "benchmark_smoke_workloads_passed": 38
+        },
+        "giac": {
+          "command": "PPL_CAS_HELPER=<matching-helper> cargo test --locked -p ppl-cas -p ppl-vm -p ppl-gui --features giac-integration --no-fail-fast",
+          "rust_harness_ok": 1484,
+          "failed": 0,
+          "ignored": 2
+        },
+        "asset_gates": "The Rust harness ok count includes tests that return early when the required local hardware or installed assets are absent. These optional paths remain unverified. Three default-workspace ignored checks were run explicitly and passed: Xvfb rendering and exit, analysis latency, and display capture and encoding."
+      },
+      "desktop_input_scaling": {
+        "scales": [1, 1.5, 2],
+        "assertions_passed_per_scale": 21
+      },
+      "focused_desktop_rerun": {
+      "full_desktop": {
+      "performance": {
+        "baseline": "9a23fae57608f578801c3f259da948d3df17cd07",
+        "candidate": "d63d5b5c3680b275d1571a75f3f4e2edcae069bb",
+        "workloads": 38,
+        "method": "Two alternating pinned Criterion quick rounds, then three alternating longer pinned rounds on seven outliers. Negative time changes are improvements.",
+        "representative_time_changes_percent": {
+          "grob_fill_circle": -55.8,
+          "grob_line": -30.7,
+          "ppl_fill_circle": -26.1,
+          "fireworks_compile_longer_rerun": -8.5,
+          "matrix_multiply_longer_rerun": -1.8,
+          "matrix_determinant_longer_rerun": -0.4,
+          "editor_diagnostics_6220_lines_longer_rerun": -0.7,
+          "vm_for_sum_longer_rerun": -0.1,
+          "vm_fib_20_longer_rerun": 8.5,
+          "list_append_longer_rerun": 4.6
+        },
+        "follow_up": "The larger outliers did not reproduce in longer runs. Recursive VM calls and list appends retained smaller measured increases, and their exact causes remain open."
+      },
+        "runner": "tests/ide_xvfb_smoke/run_native_side.sh scenarios and assertions, in isolated profiles using the optimized executable",
+        "sessions_passed": 226,
+        "sessions_failed": 0,
+        "sessions_unexecuted": 0,
+        "assertion_groups_passed": 121,
+        "assertion_groups_failed": 0,
+        "scope": "All checked-in native scenarios and their assertion invocations. Earlier timeout and sequencing failures were rerun with original limits and assertions."
+      },
+        "sessions_passed": 7,
+        "sessions_failed": 0,
+        "assertion_groups_passed": 4,
+        "assertion_groups_failed": 0,
+        "scope": "Fresh serial Spreadsheet clipboard and cold reopen, Statistics 2Var scale and cold reopen, Statistics 1Var trace, and Statistics 1Var infinite Autoscale and cold reopen. Original timeouts and assertions were preserved."
+      }
+    },
+    "physical_replay_at_checkpoint": {
+      "core": {
+        "verified": 40,
+        "failed": 4,
+        "partial": 4,
+        "unverified": 24
+      },
+      "g1_smoke": {
+        "verified": 4,
+        "failed": 1
+      },
+      "strings_baseconv": {
+        "unverified": 20
+      },
+      "g1_assessment_v1": {
+        "unverified": 8
+      },
+      "g1_string_resolution_v1": {
+        "unverified": 12
+      },
+      "scope": "Stored TYPE/STRING observations. The disagreements involve quote, imaginary glyph, exponent and minus representations. Fresh device confirmation is open."
+    },
+    "stddev_assertion_follow_up": {
+      "package_source": "afd012c6930b68d452c5acf2e6a0ba1b015cc728",
+      "fixture_glob": "tests/fixtures/native-stddev-*-controls.json",
+      "fixture_files": 26,
+      "programs": 159,
+      "numeric_modes": [
+        15157,
+        15751
+      ],
+      "packaged_invocations": 318,
+      "profile_reopen_cases_outside_cli_audit": 10,
+      "result_rows": {
+        "compared": 1646,
+        "exact": 1605,
+        "matched_existing_numeric_comparison": 41,
+        "unexpected": 0
+      },
+      "scope": "All executed program source hashes matched. The numerical comparisons cover 38 rows with different display text and matching typed rounded components, and three rows within the existing numeric tolerance. Profile reopen cases require separate desktop sessions.",
+      "new_exact_assertions": [
+        {
+          "fixture": "tests/fixtures/native-stddev-encoded-complex-vector-controls.json",
+          "case": "inline_and_ordinary_guards",
+          "zero_based_rows": [
+            3,
+            4
+          ],
+          "outcome": "Typed argument diagnostic and exact complex radical."
+        },
+        {
+          "fixture": "tests/fixtures/native-stddev-ordinary-weighted-complex-controls.json",
+          "case": "cancellation_and_length",
+          "zero_based_rows": [
+            5
+          ],
+          "outcome": "Typed diagnostic for unequal weight length."
+        },
+        {
+          "fixture": "tests/fixtures/native-stddev-ordinary-weighted-complex-controls.json",
+          "case": "two_participating_cells",
+          "zero_based_rows": [
+            4
+          ],
+          "outcome": "Exact complex quotient and typed approximation with both components."
+        }
+      ],
+      "regression_command": "cargo test --locked -p ppl-vm --test stddev_signed",
+      "regression_counts": {
+        "default": {
+          "passed": 32,
+          "failed": 0,
+          "ignored": 0
+        },
+        "giac_integration": {
+          "passed": 32,
+          "failed": 0,
+          "ignored": 0
+        }
+      }
+    },
+    "append_assertion_follow_up": {
+      "package_source": "afd012c6930b68d452c5acf2e6a0ba1b015cc728",
+      "fixture_glob": "tests/fixtures/native-append-*-controls.json",
+      "fixture_files": 10,
+      "programs": 34,
+      "numeric_modes": [
+        15157,
+        15751
+      ],
+      "packaged_invocations": 68,
+      "results": {
+        "rows_per_mode": 230,
+        "exact_per_mode": 206,
+        "differing_per_mode": 24,
+        "new_exact_assertions": 14
+      },
+      "reproduction": "Write a case source to a .ppl file and verify its UTF-8 source_sha256. Run ppl run --engine native --numeric-version <15157 or 15751> <case.ppl> --entry <exported function> --json. Compare return_value against the recorded rows, using typed list, real and string projections. The remaining zero-based row indices are the fixture holdout_indices.",
+      "remaining_differences": [
+        {
+          "fixture": "native-append-assignment-payload-controls.json",
+          "rows": 6,
+          "scope": "Lowercase and HAngle targets, multiple or unusual assignment forms, a symbolic right-hand side and scalar-base diagnostics."
+        },
+        {
+          "fixture": "native-append-callback-division-controls.json",
+          "rows": 5,
+          "scope": "Quotients nested in callback operands, callback failure in the base, scalar-base diagnostics and faults inside arithmetic around a callback."
+        },
+        {
+          "fixture": "native-append-callback-type-controls.json",
+          "rows": 2,
+          "scope": "Callback type faults with scalar bases or arithmetic around the callback."
+        },
+        {
+          "fixture": "native-append-collection-controls.json",
+          "rows": 1,
+          "scope": "Evaluation of the second operand and the typed diagnostic after a base callback fault."
+        },
+        {
+          "fixture": "native-append-inline-division-controls.json",
+          "rows": 6,
+          "scope": "Scalar-base and base-quotient diagnostics, nested arithmetic, square root and complex argument, and leading-dot literal division."
+        },
+        {
+          "fixture": "native-append-matrix-callback-controls.json",
+          "rows": 1,
+          "scope": "Positive infinity and encoded matrix shape when a callback receives a quotient."
+        },
+        {
+          "fixture": "native-append-string-quotient-rejection-controls.json",
+          "rows": 3,
+          "scope": "Source-preserving scalar diagnostic and continuation after nested division and callback faults."
+        }
+      ],
+      "regression_command": "cargo test --locked -p ppl-vm --test overloads",
+      "regression_counts": {
+        "default": {
+          "passed": 22,
+          "failed": 0,
+          "ignored": 0
+        },
+        "giac_integration": {
+          "passed": 22,
+          "failed": 0,
+          "ignored": 0
+        }
+      }
+    },
+    "stored_transcript_audit": {
+      "package_source": "1f7b1d0fb904437036b83bd90821177145ac00f8",
+      "method": "Verified the three archived screenshot SHA-256 values against their evidence records. In each of the four string rows, compared the opening and closing double quote pixels as 6 by 4 windows in the 16-bit RGB565 PNG. The windows all have identical row-major samples, serialized as big-endian 16-bit integers for hashing.",
+      "shared_glyph_sha256": "1a0de582340de3e3dee002b31089a78db50ee44570bbd5f7cdeaa98bb76090a5",
+      "region_order": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "string_cases": {
+        "type_str_val": {
+          "archived_transcript": "c2|2|hello",
+          "artifact": "tests/compat/evidence/core/ZZT_3115CB.screen.raw.png",
+          "artifact_sha256": "a6f4f18ba62f26e8e823f9a08acbb79413d1c8ff0698ee3ee63bbc409e4967c5",
+          "identical_raw_glyph_pixels": [
+            [
+              40,
+              54,
+              6,
+              4
+            ],
+            [
+              78,
+              54,
+              6,
+              4
+            ]
+          ]
+        },
+        "str_concat_num": {
+          "archived_transcript": "c5|2|ab1",
+          "artifact": "tests/compat/evidence/core/ZZT_3115CB.screen.raw.png",
+          "artifact_sha256": "a6f4f18ba62f26e8e823f9a08acbb79413d1c8ff0698ee3ee63bbc409e4967c5",
+          "identical_raw_glyph_pixels": [
+            [
+              40,
+              102,
+              6,
+              4
+            ],
+            [
+              69,
+              102,
+              6,
+              4
+            ]
+          ]
+        },
+        "str_mid": {
+          "archived_transcript": "c6|2|ell",
+          "artifact": "tests/compat/evidence/core/ZZT_3115CB.screen.raw.png",
+          "artifact_sha256": "a6f4f18ba62f26e8e823f9a08acbb79413d1c8ff0698ee3ee63bbc409e4967c5",
+          "identical_raw_glyph_pixels": [
+            [
+              40,
+              118,
+              6,
+              4
+            ],
+            [
+              62,
+              118,
+              6,
+              4
+            ]
+          ]
+        },
+        "smoke_strcat": {
+          "archived_transcript": "c5|2|ABC",
+          "artifact": "tests/compat/evidence/g1_smoke/ZZT_998C5E.screen-2.raw.png",
+          "artifact_sha256": "0de303c9aa2ffb0d4b59e4ca123f8cda813eb26ca3451e0cc5ddb77a681c80d6",
+          "identical_raw_glyph_pixels": [
+            [
+              40,
+              102,
+              6,
+              4
+            ],
+            [
+              72,
+              102,
+              6,
+              4
+            ]
+          ]
+        }
+      },
+      "package_repeat": "All 12 string-resolution cases returned identical typed values in numeric modes 15157 and 15751. The four string fingerprints returned TYPE 2, the expected lengths and character codes, and code 34 at both ends of STRING(value).",
+      "complex_case": {
+        "archived_transcript": "c6|3|1+2*i",
+        "artifact": "tests/compat/evidence/core/ZZT_82E3D2.screen.raw.png",
+        "artifact_sha256": "1e93e45a89d6093bf31233df16afbad90db918187cde0cd6cc5d3dbef68ea14a",
+        "stored_virtual_control": "expr-locale-reference-expr5",
+        "stored_virtual_fixture": "tests/fixtures/native-settings-controls.json",
+        "package_components": {
+          "real": "1",
+          "imaginary": "2"
+        },
+        "package_string_utf16_units": [
+          49,
+          43,
+          50,
+          42,
+          57347
+        ]
+      },
+      "complex_scope": "The package returns TYPE 3, components 1 and 2, and ends STRING(value) with U+E003 in both modes. The stored original virtual control records the same TYPE and string. The physical screenshot transcript records ASCII i. The terminal bitmap alone leaves the physical character code unverified.",
+      "strict_replay_counts": {
+        "verified": 44,
+        "failed": 5,
+        "partial": 4,
+        "unverified": 64
+      },
+      "remaining_verification": "Resolve the four screenshot transcriptions through owner confirmation or a fresh raw note. To confirm the physical complex glyph, have the owner capture the typed result of LOCAL v:=(1,2),s:=STRING(v); RETURN {TYPE(v),SIZE(s),ASC(s)}; through the established note workflow."
+    },
+    "remaining_engineering": {
+      "1": "Some Graph 3D and Geometry tools, cross-app values, Spreadsheet calculations and app-specific plots need further parity work. Geometry ODE sampling and some repeated Spreadsheet PredX roots are recorded differences.",
+      "24": "Exact complex radicals, remaining collection overloads, CAS callback/string behavior and raster/syntax edge cases require further parity work.",
+      "25": "Remaining result layouts, softkey presentation and original font metrics require additional reference captures and implementation."
+    },
+    "final_release_verification": {
+      "source": "4bfa8941a00f9380487785a97b18c99c5b54d56b",
+      "finding_counts": {
+        "Partially implemented": 3,
+        "Implemented and verified": 24,
+        "Implemented, awaiting external verification": 6
+      },
+      "append_and_stddev_cli_replay": {
+        "append": {
+          "15157": {
+            "cases": 34,
+            "exact": 230,
+            "numeric": 0,
+            "unexpected": []
+          },
+          "15751": {
+            "cases": 34,
+            "exact": 230,
+            "numeric": 0,
+            "unexpected": []
+          }
+        },
+        "stddev": {
+          "15157": {
+            "cases": 159,
+            "exact": 801,
+            "numeric": 22,
+            "unexpected": []
+          },
+          "15751": {
+            "cases": 159,
+            "exact": 804,
+            "numeric": 19,
+            "unexpected": []
+          }
+        }
+      },
+      "locally_resolved": {
+        "1": "Function literal complex definitions preserve executable tuple identity and typed results after reopen.",
+        "24": "All 230 recorded APPEND rows match in each numeric mode. Four focused desktop sessions reproduced the assignment and callback results and verified typed state after reopening both modes.",
+        "25": "A bare literal complex Function definition remains symbolic and STRING matches the recorded algebraic spelling."
+      },
+      "function_definition": {
+        "reference": "tests/fixtures/native-function-definition-controls.json, complex_literal_text",
+        "verified": "Assignment of literal (1,2) retains the executable tuple. A bare read stays type 8 and STRING returns 1+2*i. The Function call returns real component 1 and imaginary component 2 before and after a fresh desktop process."
+      },
+      "workspace": {
+        "command": "cargo test --locked --workspace --all-targets --no-fail-fast",
+        "harness_ok": 3086,
+        "failed": 0,
+        "ignored": 6,
+        "criterion_smoke_checks": 38
+      },
+      "giac": {
+        "command": "cargo test --locked -p ppl-cas -p ppl-vm -p ppl-gui --features giac-integration --no-fail-fast",
+        "helper": "tools/giac-helper built and run against libgiac 1.9.0.93+dfsg2-3",
+        "harness_ok": 1496,
+        "failed": 0,
+        "ignored": 2
+      },
+      "harness_scope": "Harness passing totals include early returns when optional original firmware, fonts, Help or private fixtures are absent.",
+      "tooling": "Workspace formatting, warnings-denied Clippy, and documentation publication checks passed.",
+      "desktop": {
+        "sessions_executed": 226,
+        "session_failures": [],
+        "assertions_executed": 121,
+        "assertion_failures": [],
+        "runner": "Checked-in Native Xvfb scripts, profile order, timeouts and assertion groups using the extracted optimized binary.",
+        "linked_ide_assertions": 15,
+        "debugger_assertions": 40,
+        "additional_input_scale_1_5_and_2": "21 assertions passed at each scale.",
+        "forced_termination": "General Native and Statistics 1Var SIGKILL and fresh-process restore checks passed."
+      },
+      "package": {
+        "archive": "hp-prime-emulator-0.2.0-rc-linux-x86_64-4bfa894.tar.gz",
+        "sha256": "87647c90655af6d97698d4eabe9ba6b4157b48c96d5f4ce6c1a3a44f7746b05a",
+        "acceptance": "Verified checksum, source revision, installed binary bytes, dynamic dependency loading and native CLI execution. An offline Ubuntu 24.04 container (glibc 2.39) extracted and ran the archive as an unprivileged user.",
+        "cli_checks": [
+          "syntax",
+          "typed numeric return",
+          "debugger stop and resume",
+          "Giac exact roots",
+          "INPUT",
+          "WAIT",
+          "GETKEY",
+          "graphics PNG",
+          "matrix return"
+        ]
+      },
+      "stored_physical_replay": {
+        "verified": 44,
+        "failed": 5,
+        "partial": 4,
+        "unverified": 64,
+        "scope": "Same counts as the recorded checkpoint across five suites. The four quoted string rows and the complex glyph require owner-confirmed transcripts or raw typed observations per stored_transcript_audit."
+      },
+      "current_external_checks": {
+        "27": {
+          "local": "Native input, editing and clipboard scenarios pass on the current release build. These exercise the desktop frontend and Native engine.",
+          "required": "Boot original G1 firmware with its initial data and ROM. Recheck guest-program and note insertion, long Unicode paste, running INPUT and queued text during live resume."
+        },
+        "28": {
+          "local": "Native clipboard and cold restore passed. Historical guest clipboard evidence is retained.",
+          "required": "Run the original G1 selection Copy and Cut probes. Verify guest UTF-16 units and the desktop OS clipboard using the firmware clipboard scenario."
+        },
+        "29": {
+          "local": "Asset-independent ARM kernel, wait, VFS and fresh-process restore tests passed. Both Native SIGKILL/restart checks passed.",
+          "required": "With original firmware and profile assets, test live active and timed PPL Save and Resume through independent processes, previous-generation recovery and incompatible-resource refusal."
+        },
+        "30": {
+          "local": "Current import, dispatch, resource and synthetic ARM tests passed. The recorded 742-slot inventory remains scoped to its observed ABI.",
+          "required": "Run strict boot, catalog, compile and guest I/O against the original G1 system assets. Measure optional service coverage only when the original call can be observed."
+        },
+        "31": {
+          "local": "Current ARM interrupt, thread and timed-wait restore suites passed.",
+          "required": "Run the established original OS ROM service contracts and supported G1 firmware session scenarios. Physical cycle accuracy lies outside this finding."
+        },
+        "32": {
+          "local": "Current ARM virtual peer, battery, indicator, absent-device and disk tests passed.",
+          "required": "Run the original OS ROM device contracts and G1 virtual-device end-to-end scenarios with the required assets. Electrical and physical USB behavior require separate evidence."
+        }
+      },
+      "integration": {
+        "pull_request": 39,
+        "target": "main",
+        "hosted_source_run": 46169918639,
+        "hosted_linux": "Passed at the build source revision.",
+        "hosted_windows": "All-target check, Clippy and tests passed at the build source revision. The hosted release build was in progress at handoff.",
+        "remaining": "Hosted checks at the final integration head, native Windows desktop acceptance and owner review."
+      }
+    }
+  }
 }

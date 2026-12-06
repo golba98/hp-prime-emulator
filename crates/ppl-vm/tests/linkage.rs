@@ -49,6 +49,60 @@ fn initialize(s: &mut SessionContext, sources: &BTreeMap<String, ModuleSource>, 
 fn n(v: Value) -> i64 {
     v.expect_i64("test").unwrap()
 }
+
+#[test]
+fn linked_loop_guard_keeps_both_dependency_paths_reachable() {
+    let sources = modules(&[(
+        "ROOT",
+        "EXPORT TOP(lo,hi) BEGIN LOCAL k; FOR k FROM lo TO hi DO RETURN A+1; END; RETURN B+2; END;",
+    )]);
+    let linked = link_sources(&sources, "ROOT").unwrap();
+    let dependencies = linked.calculator_dependencies("TOP").unwrap();
+    assert_eq!(dependencies.reads, ["A".into(), "B".into()].into());
+    assert!(dependencies.writes.is_empty());
+
+    let mut session = SessionContext::default();
+    for (lo, hi, expected) in [(1, 1, 1), (2, 1, 2)] {
+        let result = call(
+            &mut session,
+            &sources,
+            "ROOT",
+            "TOP",
+            vec![Value::from_i64(lo), Value::from_i64(hi)],
+        )
+        .result
+        .unwrap();
+        assert_eq!(n(result), expected);
+    }
+}
+
+#[test]
+fn linked_stddev_retains_names_from_the_defining_module() {
+    let sources = modules(&[
+        (
+            "A",
+            "EXPORT TOP() BEGIN LOCAL padding:={11,22,33,44,55}; RETURN LISTSTATS(); END;",
+        ),
+        (
+            "B",
+            "EXPORT LISTSTATS() BEGIN LOCAL data:={1,3}, weights:={1}; RETURN stddev(data,weights); END;",
+        ),
+    ]);
+    let result = call(
+        &mut SessionContext::default(),
+        &sources,
+        "A",
+        "TOP",
+        Vec::new(),
+    )
+    .result
+    .unwrap();
+    assert_eq!(
+        result.expect_str("STDDEV diagnostic").unwrap().as_ref(),
+        "stddev(data,weights) \n Error: Bad Argument Value"
+    );
+}
+
 #[test]
 fn three_program_calls_share_globals_and_isolate_private_values() {
     let sources = modules(&[

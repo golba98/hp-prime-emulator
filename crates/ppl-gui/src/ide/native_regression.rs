@@ -62,6 +62,27 @@ impl FitKind {
             Self::UserDefined => "User Defined",
         }
     }
+    pub(crate) fn transformed_pair(self, a: f64, b: f64) -> Result<[f64; 2], String> {
+        use FitKind::*;
+        if !a.is_finite() || !b.is_finite() {
+            return Err("Values must be finite real numbers".into());
+        }
+        let x = match self {
+            Logarithmic | Power if a > 0. => a.ln(),
+            Logarithmic | Power => return Err("This fit requires positive x values".into()),
+            Inverse if a != 0. => 1. / a,
+            Inverse => return Err("Inverse fit requires nonzero x values".into()),
+            _ => a,
+        };
+        let y = match self {
+            Exponential | Exponent | Power if b > 0. => b.ln(),
+            Exponential | Exponent | Power => {
+                return Err("This fit requires positive y values".into());
+            }
+            _ => b,
+        };
+        Ok([x, y])
+    }
     fn degree(self) -> usize {
         match self {
             Self::Quadratic => 2,
@@ -125,6 +146,47 @@ pub struct PairedSummary {
     pub correlation: Option<f64>,
 }
 impl Regression {
+    pub(crate) fn equation(&self) -> String {
+        let c = self
+            .coefficients
+            .iter()
+            .map(|&n| {
+                let number = ppl_math::Real::from_f64(n)
+                    .map(|value| value.to_string())
+                    .unwrap_or_else(|_| n.to_string());
+                format!("({number})")
+            })
+            .collect::<Vec<_>>();
+        match self.kind {
+            FitKind::UserDefined => self.user_expression.clone().unwrap_or_default(),
+            FitKind::Logistic if c.len() == 3 => format!("{}/(1+{}*EXP(-{}*X))", c[0], c[1], c[2]),
+            FitKind::Trigonometric if c.len() == 4 => {
+                let angle = format!("{}*X+{}", c[1], c[2]);
+                let angle = match self.angle_code {
+                    1 => format!("({angle})*180/π"),
+                    2 => format!("({angle})*200/π"),
+                    _ => angle,
+                };
+                format!("{}*SIN({angle})+{}", c[0], c[3])
+            }
+            FitKind::Logarithmic if c.len() == 2 => format!("{}*LN(X)+{}", c[1], c[0]),
+            FitKind::Power if c.len() == 2 => format!("{}*X^{}", c[0], c[1]),
+            FitKind::Exponential if c.len() == 2 => format!("{}*EXP({}*X)", c[0], c[1]),
+            FitKind::Exponent if c.len() == 2 => format!("{}*{}^X", c[0], c[1]),
+            FitKind::Inverse if c.len() == 2 => format!("{}/X+{}", c[1], c[0]),
+            _ => c
+                .iter()
+                .enumerate()
+                .rev()
+                .map(|(power, c)| match power {
+                    0 => c.clone(),
+                    1 => format!("{c}*X"),
+                    _ => format!("{c}*X^{power}"),
+                })
+                .collect::<Vec<_>>()
+                .join("+"),
+        }
+    }
     pub fn predict(&self, x: f64) -> Result<f64, String> {
         use FitKind::*;
         let c = &self.coefficients;
@@ -258,23 +320,9 @@ impl Statistics2 {
         let mut x = Vec::new();
         let mut y = Vec::new();
         for &(a, b, _) in &points {
-            if !a.is_finite() || !b.is_finite() {
-                return Err("Values must be finite real numbers".into());
-            }
-            x.push(match self.fit_kind {
-                Logarithmic | Power if a > 0. => a.ln(),
-                Logarithmic | Power => return Err("This fit requires positive x values".into()),
-                Inverse if a != 0. => 1. / a,
-                Inverse => return Err("Inverse fit requires nonzero x values".into()),
-                _ => a,
-            });
-            y.push(match self.fit_kind {
-                Exponential | Exponent | Power if b > 0. => b.ln(),
-                Exponential | Exponent | Power => {
-                    return Err("This fit requires positive y values".into());
-                }
-                _ => b,
-            });
+            let [a, b] = self.fit_kind.transformed_pair(a, b)?;
+            x.push(a);
+            y.push(b);
         }
         let weights: Vec<_> = points.iter().map(|p| p.2).collect();
         let mut coefficients = match self.fit_kind {
