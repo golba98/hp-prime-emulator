@@ -17,8 +17,8 @@ impl MenuBar {
         if state.input_owner == super::native::InputOwner::IdeModal {
             return;
         }
-        // The firmware calculator owns the keyboard while focused (Ctrl is
-        // its Alpha key): only Stop stays an IDE shortcut. Clicking the
+        // The firmware calculator owns the keyboard while focused (F1–F12
+        // are calculator keys): only Stop stays an IDE shortcut. Clicking the
         // editor returns the keyboard to the IDE.
         if state.firmware_backend && state.calc_input_focus {
             if ctx.input_mut(|i| i.consume_key(egui::Modifiers::SHIFT, Key::F5)) {
@@ -133,20 +133,39 @@ impl MenuBar {
     }
 }
 
+/// A shortcut written as "Ctrl+Shift+S", shown the platform's way
+/// (⇧⌘S on macOS, where Ctrl means ⌘ in this app).
+pub fn keys(ctx: &egui::Context, text: &str) -> String {
+    let mut modifiers = egui::Modifiers::NONE;
+    let mut key = None;
+    for token in text.split('+').filter(|t| !t.is_empty()) {
+        match token {
+            "Ctrl" => modifiers |= egui::Modifiers::COMMAND,
+            "Shift" => modifiers |= egui::Modifiers::SHIFT,
+            "Alt" => modifiers |= egui::Modifiers::ALT,
+            other => key = Key::from_name(other),
+        }
+    }
+    match key {
+        Some(key) => ctx.format_shortcut(&egui::KeyboardShortcut::new(modifiers, key)),
+        None => text.to_owned(),
+    }
+}
+
 impl IdePanel for MenuBar {
     fn render(&mut self, ui: &mut egui::Ui, state: &mut IdeAppState) {
         egui::MenuBar::new().ui(ui, |ui| {
             // File Menu
             ui.menu_button("File", |ui| {
                 if ui
-                    .add(egui::Button::new("New Program").shortcut_text("Ctrl+N"))
+                    .add(egui::Button::new("New Program").shortcut_text(keys(ui.ctx(), "Ctrl+N")))
                     .clicked()
                 {
                     state.queue_action(IdeAction::ShowNewProgramDialog);
                     ui.close();
                 }
                 if ui
-                    .add(egui::Button::new("Open...").shortcut_text("Ctrl+O"))
+                    .add(egui::Button::new("Open...").shortcut_text(keys(ui.ctx(), "Ctrl+O")))
                     .clicked()
                 {
                     state.queue_action(IdeAction::OpenFile(None));
@@ -173,21 +192,24 @@ impl IdePanel for MenuBar {
                 }
                 ui.separator();
                 if ui
-                    .add(egui::Button::new("Save").shortcut_text("Ctrl+S"))
+                    .add(egui::Button::new("Save").shortcut_text(keys(ui.ctx(), "Ctrl+S")))
                     .clicked()
                 {
                     state.queue_action(IdeAction::SaveActiveFile);
                     ui.close();
                 }
                 if ui
-                    .add(egui::Button::new("Save As...").shortcut_text("Ctrl+Shift+S"))
+                    .add(
+                        egui::Button::new("Save As...")
+                            .shortcut_text(keys(ui.ctx(), "Ctrl+Shift+S")),
+                    )
                     .clicked()
                 {
                     state.queue_action(IdeAction::SaveActiveFileAs);
                     ui.close();
                 }
                 if ui
-                    .add(egui::Button::new("Close Tab").shortcut_text("Ctrl+W"))
+                    .add(egui::Button::new("Close Tab").shortcut_text(keys(ui.ctx(), "Ctrl+W")))
                     .clicked()
                 {
                     state.queue_action(IdeAction::CloseActiveTab);
@@ -195,10 +217,11 @@ impl IdePanel for MenuBar {
                 }
                 ui.separator();
                 if ui
-                    .add(egui::Button::new("Exit").shortcut_text("Ctrl+Q"))
+                    .add(egui::Button::new("Exit").shortcut_text(keys(ui.ctx(), "Ctrl+Q")))
                     .clicked()
                 {
-                    ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+                    ui.ctx()
+                        .send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Close);
                     ui.close();
                 }
             });
@@ -224,7 +247,7 @@ impl IdePanel for MenuBar {
                         ui.separator();
                     }
                     if ui
-                        .add(egui::Button::new(label).shortcut_text(keys))
+                        .add(egui::Button::new(label).shortcut_text(self::keys(ui.ctx(), keys)))
                         .clicked()
                     {
                         state.queue_action(IdeAction::Edit(cmd));
@@ -233,21 +256,21 @@ impl IdePanel for MenuBar {
                 }
                 ui.separator();
                 if ui
-                    .add(egui::Button::new("Find").shortcut_text("Ctrl+F"))
+                    .add(egui::Button::new("Find").shortcut_text(keys(ui.ctx(), "Ctrl+F")))
                     .clicked()
                 {
                     state.queue_action(IdeAction::ShowFind);
                     ui.close();
                 }
                 if ui
-                    .add(egui::Button::new("Replace").shortcut_text("Ctrl+H"))
+                    .add(egui::Button::new("Replace").shortcut_text(keys(ui.ctx(), "Ctrl+H")))
                     .clicked()
                 {
                     state.queue_action(IdeAction::ShowFindReplaceDialog);
                     ui.close();
                 }
                 if ui
-                    .add(egui::Button::new("Go to Line...").shortcut_text("Ctrl+G"))
+                    .add(egui::Button::new("Go to Line...").shortcut_text(keys(ui.ctx(), "Ctrl+G")))
                     .clicked()
                 {
                     state.queue_action(IdeAction::ShowGoToLineDialog);
@@ -258,14 +281,17 @@ impl IdePanel for MenuBar {
             // Program Menu
             ui.menu_button("Program", |ui| {
                 if ui
-                    .add(egui::Button::new("Check Syntax").shortcut_text("F7"))
+                    .add(egui::Button::new("Check Syntax").shortcut_text(keys(ui.ctx(), "F7")))
                     .clicked()
                 {
                     state.queue_action(IdeAction::CheckSyntax);
                     ui.close();
                 }
                 if ui
-                    .add(egui::Button::new("Format Source").shortcut_text("Ctrl+Shift+F"))
+                    .add(
+                        egui::Button::new("Format Source")
+                            .shortcut_text(keys(ui.ctx(), "Ctrl+Shift+F")),
+                    )
                     .clicked()
                 {
                     state.queue_action(IdeAction::FormatSource);
@@ -275,7 +301,8 @@ impl IdePanel for MenuBar {
                 if ui
                     .add_enabled(
                         state.device_busy.is_none(),
-                        egui::Button::new("Send to Calculator").shortcut_text("Ctrl+Shift+U"),
+                        egui::Button::new("Send to Calculator")
+                            .shortcut_text(keys(ui.ctx(), "Ctrl+Shift+U")),
                     )
                     .clicked()
                 {
@@ -294,7 +321,7 @@ impl IdePanel for MenuBar {
                 if ui
                     .add_enabled(
                         !is_running,
-                        egui::Button::new(run_label).shortcut_text("F5"),
+                        egui::Button::new(run_label).shortcut_text(keys(ui.ctx(), "F5")),
                     )
                     .clicked()
                 {
@@ -308,7 +335,7 @@ impl IdePanel for MenuBar {
                 if ui
                     .add_enabled(
                         is_active,
-                        egui::Button::new("Stop").shortcut_text("Shift+F5"),
+                        egui::Button::new("Stop").shortcut_text(keys(ui.ctx(), "Shift+F5")),
                     )
                     .clicked()
                 {
@@ -316,7 +343,7 @@ impl IdePanel for MenuBar {
                     ui.close();
                 }
                 if ui
-                    .add(egui::Button::new("Restart").shortcut_text("Ctrl+F5"))
+                    .add(egui::Button::new("Restart").shortcut_text(keys(ui.ctx(), "Ctrl+F5")))
                     .clicked()
                 {
                     state.queue_action(IdeAction::RestartProgram);
@@ -354,14 +381,14 @@ impl IdePanel for MenuBar {
             // Debug Menu
             ui.menu_button("Debug", |ui| {
                 if ui
-                    .add(egui::Button::new("Start Debugging").shortcut_text("F9"))
+                    .add(egui::Button::new("Start Debugging").shortcut_text(keys(ui.ctx(), "F9")))
                     .clicked()
                 {
                     state.queue_action(IdeAction::StartDebugging);
                     ui.close();
                 }
                 if ui
-                    .add(egui::Button::new("Continue").shortcut_text("F5"))
+                    .add(egui::Button::new("Continue").shortcut_text(keys(ui.ctx(), "F5")))
                     .clicked()
                 {
                     state.queue_action(IdeAction::ContinueExecution);
@@ -369,21 +396,21 @@ impl IdePanel for MenuBar {
                 }
                 ui.separator();
                 if ui
-                    .add(egui::Button::new("Step Into").shortcut_text("F11"))
+                    .add(egui::Button::new("Step Into").shortcut_text(keys(ui.ctx(), "F11")))
                     .clicked()
                 {
                     state.queue_action(IdeAction::StepInto);
                     ui.close();
                 }
                 if ui
-                    .add(egui::Button::new("Step Over").shortcut_text("F10"))
+                    .add(egui::Button::new("Step Over").shortcut_text(keys(ui.ctx(), "F10")))
                     .clicked()
                 {
                     state.queue_action(IdeAction::StepOver);
                     ui.close();
                 }
                 if ui
-                    .add(egui::Button::new("Step Out").shortcut_text("Shift+F11"))
+                    .add(egui::Button::new("Step Out").shortcut_text(keys(ui.ctx(), "Shift+F11")))
                     .clicked()
                 {
                     state.queue_action(IdeAction::StepOut);
@@ -391,7 +418,9 @@ impl IdePanel for MenuBar {
                 }
                 ui.separator();
                 if ui
-                    .add(egui::Button::new("Toggle Breakpoint").shortcut_text("F12"))
+                    .add(
+                        egui::Button::new("Toggle Breakpoint").shortcut_text(keys(ui.ctx(), "F12")),
+                    )
                     .clicked()
                 {
                     state.queue_action(IdeAction::ToggleBreakpoint(state.cursor_line));
@@ -402,19 +431,28 @@ impl IdePanel for MenuBar {
             // View Menu
             ui.menu_button("View", |ui| {
                 if ui
-                    .checkbox(&mut state.show_explorer, "Program Explorer (Ctrl+B)")
+                    .checkbox(
+                        &mut state.show_explorer,
+                        format!("Program Explorer ({})", keys(ui.ctx(), "Ctrl+B")),
+                    )
                     .clicked()
                 {
                     ui.close();
                 }
                 if ui
-                    .checkbox(&mut state.show_calculator, "Calculator & Keypad (Ctrl+K)")
+                    .checkbox(
+                        &mut state.show_calculator,
+                        format!("Calculator & Keypad ({})", keys(ui.ctx(), "Ctrl+K")),
+                    )
                     .clicked()
                 {
                     ui.close();
                 }
                 if ui
-                    .checkbox(&mut state.show_bottom_dock, "Bottom Dock (Ctrl+J)")
+                    .checkbox(
+                        &mut state.show_bottom_dock,
+                        format!("Bottom Dock ({})", keys(ui.ctx(), "Ctrl+J")),
+                    )
                     .clicked()
                 {
                     ui.close();
@@ -522,7 +560,13 @@ impl IdePanel for MenuBar {
 
             // Help Menu
             ui.menu_button("Help", |ui| {
-                if ui.button("PPL completion reference · Ctrl+Space").clicked() {
+                if ui
+                    .button(format!(
+                        "PPL completion reference · {}",
+                        keys(ui.ctx(), "Ctrl+Space")
+                    ))
+                    .clicked()
+                {
                     state.queue_action(IdeAction::Edit(super::EditCommand::TriggerCompletion));
                     ui.close();
                 }
@@ -582,5 +626,27 @@ mod tests {
             menu.handle_shortcuts(ctx, &mut state)
         });
         assert_eq!(state.take_actions(), vec![IdeAction::SaveActiveFile]);
+    }
+
+    #[test]
+    fn shortcut_labels_follow_the_platform() {
+        let ctx = egui::Context::default();
+        ctx.set_fonts(crate::theme::font_definitions());
+        let mac = cfg!(target_os = "macos");
+        ctx.set_os(if mac {
+            egui::os::OperatingSystem::Mac
+        } else {
+            egui::os::OperatingSystem::Windows
+        });
+        let _ = ctx.run(Default::default(), |ctx| {
+            let save_as = keys(ctx, "Ctrl+Shift+S");
+            if mac {
+                assert_eq!(save_as, "⇧⌘S");
+            } else {
+                assert_eq!(save_as, "Ctrl+Shift+S");
+            }
+            assert_eq!(keys(ctx, "F5"), "F5");
+            assert_eq!(keys(ctx, "nonsense+"), "nonsense+");
+        });
     }
 }

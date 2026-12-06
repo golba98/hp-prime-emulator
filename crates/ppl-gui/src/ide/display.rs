@@ -1,7 +1,12 @@
-//! 320×240 GROB framebuffer display container with nearest-neighbor scaling.
+//! 320×240 GROB framebuffer display container.
+//!
+//! At whole-pixel scales the texture is sampled nearest-neighbour. At
+//! fractional scales a "sharp bilinear" copy is used instead: the frame is
+//! first enlarged by a whole factor on the CPU, then filtered, so every LCD
+//! pixel keeps a crisp, uniform size without shimmering.
 
 use super::{IdeAppState, IdePanel};
-use crate::theme::{ACCENT_BLUE, BORDER_CRISP};
+use crate::theme::ACCENT_BLUE;
 use egui::{Color32, ColorImage, Rect, Stroke, StrokeKind, TextureOptions, Vec2};
 use ppl_graphics::Grob;
 
@@ -9,20 +14,33 @@ use ppl_graphics::Grob;
 pub struct CalculatorDisplay {
     pub texture: Option<egui::TextureHandle>,
     pub last_generation: u64,
-    pub zoom_mode: ZoomMode,
     pub smooth: bool,
     /// Screen rect in window coordinates, for touch mapping.
     pub last_display_rect: Rect,
+    /// The last frame, kept to build the sharp-bilinear copy on demand.
+    source: Option<ColorImage>,
+    /// Whole-factor enlargement used at fractional scales.
+    sharp: Option<SharpTexture>,
 }
+
+struct SharpTexture {
+    texture: egui::TextureHandle,
+    factor: usize,
+    generation: u64,
+}
+
+/// Largest CPU enlargement factor for the sharp-bilinear path.
+const MAX_SHARP_FACTOR: usize = 6;
 
 impl Default for CalculatorDisplay {
     fn default() -> Self {
         Self {
             texture: None,
             last_generation: 0,
-            zoom_mode: ZoomMode::default(),
             smooth: false,
             last_display_rect: Rect::NOTHING,
+            source: None,
+            sharp: None,
         }
     }
 }
@@ -32,17 +50,9 @@ impl std::fmt::Debug for CalculatorDisplay {
         f.debug_struct("CalculatorDisplay")
             .field("has_texture", &self.texture.is_some())
             .field("last_generation", &self.last_generation)
-            .field("zoom_mode", &self.zoom_mode)
+            .field("sharp_factor", &self.sharp.as_ref().map(|s| s.factor))
             .finish()
     }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum ZoomMode {
-    Fit,
-    #[default]
-    Scale1x,
-    Scale2x,
 }
 
 impl CalculatorDisplay {
@@ -84,6 +94,7 @@ impl CalculatorDisplay {
         }
 
         let image = ColorImage::new([width, height], pixels);
+        self.source = Some(image.clone());
 
         let options = self.texture_options();
         if let Some(tex) = &mut self.texture {
@@ -126,6 +137,7 @@ impl CalculatorDisplay {
                 .map(|p| Color32::from_rgb((p >> 16) as u8, (p >> 8) as u8, *p as u8))
                 .collect(),
         );
+        self.source = Some(image.clone());
         let options = self.texture_options();
         if let Some(tex) = &mut self.texture {
             tex.set(image, options);
@@ -151,9 +163,14 @@ impl CalculatorDisplay {
             });
         }
         ui.painter().rect_filled(rect, 0.0, Color32::BLACK);
-        if let Some(texture) = &self.texture {
+        let physical = rect.width() / 320.0 * ui.ctx().pixels_per_point();
+        let texture = match sharp_factor(physical, self.smooth) {
+            Some(factor) => self.sharp_texture(ui.ctx(), factor),
+            None => self.texture.as_ref().map(|t| t.id()),
+        };
+        if let Some(texture) = texture {
             ui.painter().image(
-                texture.id(),
+                texture,
                 rect,
                 Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
                 Color32::WHITE,
@@ -162,19 +179,45 @@ impl CalculatorDisplay {
         if state.firmware_backend {
             self.paint_session_state(ui, state, rect);
         }
-        ui.painter().rect_stroke(
-            rect,
-            0.0,
-            Stroke::new(
-                1.0_f32,
-                if state.calc_input_focus {
-                    ACCENT_BLUE.gamma_multiply(0.6)
-                } else {
-                    BORDER_CRISP
-                },
-            ),
-            StrokeKind::Outside,
-        );
+        if state.calc_input_focus {
+            ui.painter().rect_stroke(
+                rect.expand(1.0),
+                1.0,
+                Stroke::new(1.5_f32, ACCENT_BLUE.gamma_multiply(0.7)),
+                StrokeKind::Outside,
+            );
+        }
+    }
+
+    /// The enlarged copy for the current frame, rebuilt when stale.
+    fn sharp_texture(&mut self, ctx: &egui::Context, factor: usize) -> Option<egui::TextureId> {
+        let source = self.source.as_ref()?;
+        let fresh = self
+            .sharp
+            .as_ref()
+            .is_some_and(|s| s.factor == factor && s.generation == self.last_generation);
+        if !fresh {
+            let image = upscale_nearest(source, factor);
+            match &mut self.sharp {
+                Some(sharp) => {
+                    sharp.texture.set(image, TextureOptions::LINEAR);
+                    sharp.factor = factor;
+                    sharp.generation = self.last_generation;
+                }
+                None => {
+                    self.sharp = Some(SharpTexture {
+                        texture: ctx.load_texture(
+                            "calc_screen_sharp",
+                            image,
+                            TextureOptions::LINEAR,
+                        ),
+                        factor,
+                        generation: self.last_generation,
+                    });
+                }
+            }
+        }
+        self.sharp.as_ref().map(|s| s.texture.id())
     }
 }
 impl CalculatorDisplay {
@@ -209,6 +252,33 @@ impl CalculatorDisplay {
         painter.galley(rect.center() - galley.size() / 2.0, galley, Color32::WHITE);
     }
 }
+/// The CPU enlargement for drawing at `physical` device pixels per LCD
+/// pixel: `None` when nearest sampling is already exact (whole multiples),
+/// or when the user chose smooth scaling.
+pub fn sharp_factor(physical: f32, smooth: bool) -> Option<usize> {
+    if smooth || !physical.is_finite() || physical <= 0.0 {
+        return None;
+    }
+    if (physical - physical.round()).abs() < 1e-3 {
+        return None;
+    }
+    Some((physical.ceil() as usize).clamp(2, MAX_SHARP_FACTOR))
+}
+
+/// Enlarges an image by a whole factor with nearest sampling.
+pub fn upscale_nearest(src: &ColorImage, factor: usize) -> ColorImage {
+    let factor = factor.max(1);
+    let [w, h] = src.size;
+    let mut pixels = Vec::with_capacity(w * h * factor * factor);
+    for y in 0..h * factor {
+        let row = &src.pixels[(y / factor) * w..(y / factor + 1) * w];
+        for x in 0..w * factor {
+            pixels.push(row[x / factor]);
+        }
+    }
+    ColorImage::new([w * factor, h * factor], pixels)
+}
+
 /// The largest whole-number LCD scale (in physical pixels) that fits, as a
 /// size in points; `None` below 1× or with smooth scaling.
 pub fn pixel_perfect_size(available: Vec2, pixels_per_point: f32, smooth: bool) -> Option<Vec2> {
@@ -251,6 +321,30 @@ mod tests {
             None
         );
         assert_eq!(pixel_perfect_size(Vec2::new(900.0, 900.0), 1.0, true), None);
+    }
+
+    #[test]
+    fn sharp_path_only_for_fractional_unsmoothed_scales() {
+        assert_eq!(sharp_factor(2.0, false), None);
+        assert_eq!(sharp_factor(1.0, false), None);
+        assert_eq!(sharp_factor(1.37, false), Some(2));
+        assert_eq!(sharp_factor(2.5, false), Some(3));
+        assert_eq!(sharp_factor(0.7, false), Some(2));
+        assert_eq!(sharp_factor(9.4, false), Some(MAX_SHARP_FACTOR));
+        assert_eq!(sharp_factor(1.37, true), None);
+    }
+
+    #[test]
+    fn upscale_repeats_each_pixel_in_a_block() {
+        let src = ColorImage::new([2, 1], vec![Color32::RED, Color32::BLUE]);
+        let big = upscale_nearest(&src, 3);
+        assert_eq!(big.size, [6, 3]);
+        for y in 0..3 {
+            for x in 0..6 {
+                let want = if x < 3 { Color32::RED } else { Color32::BLUE };
+                assert_eq!(big.pixels[y * 6 + x], want);
+            }
+        }
     }
 
     #[test]

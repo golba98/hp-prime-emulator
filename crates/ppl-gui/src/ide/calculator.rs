@@ -4,8 +4,9 @@ use super::{
     display::CalculatorDisplay,
     keypad::VirtualKeypad,
     layout::{CalculatorMode, DEVICE_MIN_SCALE, WorkspaceLayout},
+    skin,
 };
-use egui::{Color32, Rect, Stroke, StrokeKind, Vec2};
+use egui::{Color32, Rect, Vec2};
 pub const DEVICE_SIZE: Vec2 = Vec2::new(381.0, 797.0);
 /// The G1 Firmware session controls: (enabled, title, action).
 pub fn session_actions(state: &IdeAppState) -> [(bool, &'static str, IdeAction); 6] {
@@ -105,6 +106,31 @@ fn session_bar(ui: &mut egui::Ui, state: &mut IdeAppState) {
         }
     });
 }
+/// LCD and housing appearance, shared by every calculator menu.
+pub fn appearance_menu(ui: &mut egui::Ui, state: &mut IdeAppState) {
+    ui.label(
+        egui::RichText::new("LCD")
+            .small()
+            .color(crate::theme::TEXT_MUTED),
+    );
+    for (look, name) in skin::LcdLook::ALL {
+        ui.radio_value(&mut state.skin.lcd_look, look, name);
+    }
+    ui.checkbox(&mut state.smooth_display, "Smooth scaling")
+        .on_hover_text("Blur pixels instead of keeping them sharp");
+    ui.separator();
+    ui.checkbox(&mut state.skin.key_travel, "Animated key presses");
+    ui.checkbox(
+        &mut state.skin.show_pc_keys,
+        "Show PC keys on calculator keys",
+    )
+    .on_hover_text(format!(
+        "Or hold {} while the calculator has the keyboard",
+        crate::keymap::MOD_LABEL.trim_end_matches('+')
+    ));
+    ui.checkbox(&mut state.skin.branding, "Show branding");
+}
+
 pub fn device_rect(available: Rect) -> Rect {
     let scale = (available.width() / DEVICE_SIZE.x)
         .min(available.height() / DEVICE_SIZE.y)
@@ -140,6 +166,13 @@ pub fn show(
                     WorkspaceLayout::Calculator
                 }));
             }
+            if ui
+                .small_button("Detach")
+                .on_hover_text("Open the calculator in its own window")
+                .clicked()
+            {
+                state.queue_action(IdeAction::DetachCalculator(true));
+            }
             ui.menu_button("···", |ui| {
                 for (mode, name) in [
                     (CalculatorMode::Full, "Full Calculator"),
@@ -154,7 +187,7 @@ pub fn show(
                     }
                 }
                 ui.separator();
-                ui.checkbox(&mut state.smooth_display, "Smooth LCD scaling");
+                appearance_menu(ui, state);
                 if state.firmware_backend {
                     ui.separator();
                     ui.label("Desktop typing follows the firmware Alpha indicator.");
@@ -217,53 +250,26 @@ pub fn show(
         }
         ui.add_space(4.0);
     }
-    let rect = device_rect(ui.available_rect_before_wrap().shrink(8.0));
-    let scale = rect.width() / DEVICE_SIZE.x;
+    let natural = device_rect(ui.available_rect_before_wrap().shrink(8.0));
+    let ppp = ui.ctx().pixels_per_point();
+    // Shrink slightly when that lands each LCD pixel on whole device pixels.
+    let scale = skin::lcd::snap_scale(natural.width() / DEVICE_SIZE.x, ppp);
     if scale <= 0.0 {
         keypad.release(state);
         return;
     }
-    let p = ui.painter();
-    // Original vector materials: restrained metal rim, black upper face, silver key bank.
-    p.rect_filled(rect, 20.0 * scale, Color32::from_gray(162));
-    p.rect_stroke(
-        rect.shrink(scale),
-        20.0 * scale,
-        Stroke::new(scale, Color32::from_gray(204)),
-        StrokeKind::Inside,
+    let origin = skin::lcd::round_to_pixels(natural.center() - DEVICE_SIZE * scale / 2.0, ppp);
+    let frame = skin::Frame { origin, scale };
+    let painter = ui.painter().clone();
+    let fonts = skin::LegendFonts::of(ui.ctx());
+    skin::housing::paint(&painter, frame, &state.skin, &fonts, false);
+    let lcd = Rect::from_min_size(
+        frame.at(skin::LCD_ORIGIN.x, skin::LCD_ORIGIN.y),
+        skin::LCD_SIZE * scale,
     );
-    p.rect_filled(
-        rect.shrink(5.0 * scale),
-        16.0 * scale,
-        Color32::from_gray(106),
-    );
-    let at = |x, y| rect.min + Vec2::new(x, y) * scale;
-    let upper = Rect::from_min_max(at(10.0, 8.0), at(371.0, 417.0));
-    p.rect_filled(upper, 8.0 * scale, Color32::from_gray(7));
-    let bank = Rect::from_min_max(at(15.0, 417.0), at(366.0, 776.0));
-    p.rect_filled(bank, 7.0 * scale, Color32::from_gray(166));
-    p.line_segment(
-        [bank.left_top(), bank.right_top()],
-        Stroke::new(scale, Color32::from_gray(205)),
-    );
-    p.text(
-        at(21.0, 27.0),
-        egui::Align2::LEFT_CENTER,
-        "HP Prime Graphing Calculator",
-        egui::FontId::proportional(13.0 * scale),
-        Color32::WHITE,
-    );
-    p.circle_filled(at(338.0, 27.0), 12.0 * scale, Color32::from_gray(235));
-    p.text(
-        at(338.0, 27.0),
-        egui::Align2::CENTER_CENTER,
-        "hp",
-        egui::FontId::proportional(17.0 * scale),
-        Color32::from_gray(12),
-    );
-    let lcd = Rect::from_min_size(at(28.0, 58.0), Vec2::new(320.0, 240.0) * scale);
     display.paint_at(ui, state, lcd);
-    keypad.paint_at(ui, state, rect.min, scale);
+    skin::lcd::paint_glass(&painter, lcd, state.skin.lcd_look, ppp);
+    keypad.paint_at(ui, state, origin, scale);
     ui.allocate_space(ui.available_size());
 }
 #[cfg(test)]

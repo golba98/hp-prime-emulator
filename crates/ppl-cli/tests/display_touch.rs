@@ -18,7 +18,8 @@ use std::time::Duration;
 
 use ppl_graphics::{Grob, rgb};
 use ppl_gui::host::{GuiHost, GuiSharedState};
-use ppl_gui::ide::display::{CalculatorDisplay, ZoomMode};
+use ppl_gui::ide::display::{CalculatorDisplay, sharp_factor};
+use ppl_gui::ide::skin::lcd::{is_whole, snap_scale};
 use ppl_gui::scaler::{
     ASPECT_RATIO, LOGICAL_HEIGHT, LOGICAL_WIDTH, Viewport, blit_scaled, window_to_framebuffer,
 };
@@ -566,90 +567,47 @@ fn test_pointer_rapid_boundary_jitter_stress() {
 }
 
 // ============================================================================
-// AREA 3: Rapid Zoom Mode Toggling (1x, 2x, Fit)
+// AREA 3: LCD scaling (whole-pixel snapping, sharp upscale)
 // ============================================================================
 
 #[test]
-fn test_zoom_mode_rapid_toggling_aspect_ratio_invariance() {
-    let modes = [
-        ZoomMode::Scale1x,
-        ZoomMode::Scale2x,
-        ZoomMode::Fit,
-        ZoomMode::Scale1x,
-        ZoomMode::Fit,
-        ZoomMode::Scale2x,
-    ];
-    let widths: [f32; 7] = [320.0, 400.0, 640.0, 800.0, 1024.0, 1920.0, 3840.0];
-
-    for &width in &widths {
-        let available_width = width.max(320.0);
-        for &mode in &modes {
-            let (target_w, _target_h) = match mode {
-                ZoomMode::Scale1x => (320.0, 240.0),
-                ZoomMode::Scale2x => (320.0 * 2.0, 240.0 * 2.0),
-                ZoomMode::Fit => {
-                    let w = (available_width - 8.0).max(320.0);
-                    let h = w * (240.0 / 320.0);
-                    (w, h)
+fn test_lcd_scaling_keeps_4_3_and_lands_on_whole_pixels_when_cheap() {
+    // The device scale comes from the available width; the LCD is always
+    // 320 × 240 times that scale, so 4:3 holds by construction.
+    for ppp in [1.0f32, 1.25, 1.5, 2.0, 3.0] {
+        for width in [120.0f32, 320.0, 400.0, 640.0, 800.0, 1024.0, 1920.0, 3840.0] {
+            let natural = width / 381.0;
+            let scale = snap_scale(natural, ppp);
+            assert!(scale > 0.0 && scale <= natural + 1e-6);
+            let (w, h) = (320.0 * scale, 240.0 * scale);
+            assert!((h / w - 0.75).abs() < 1e-6);
+            let physical = scale * ppp;
+            if is_whole(scale, ppp) {
+                // Already crisp: nearest sampling is exact.
+                assert!((physical - physical.round()).abs() < 1e-3);
+            } else {
+                // Not snapped: an integer upscale then filtering, never
+                // fractional nearest-neighbour.
+                if let Some(factor) = sharp_factor(physical, false) {
+                    assert!(factor >= 2);
                 }
-            };
-
-            let eff_w = target_w.min(available_width - 8.0);
-            let eff_h = eff_w * (240.0 / 320.0);
-
-            // Invariance 1: Aspect ratio must strictly equal 4:3 (0.75)
-            let ratio = eff_h / eff_w;
-            assert!(
-                (ratio - 0.75).abs() < 1e-6,
-                "aspect ratio must be 4:3, got {ratio} for mode {mode:?} at width {width}"
-            );
-
-            // Invariance 2: eff_w must never exceed container available width
-            assert!(
-                eff_w <= available_width,
-                "eff_w ({eff_w}) must fit in available_width ({available_width})"
-            );
-
-            // Invariance 3: scale factor matches status bar display_scale formula
-            let scale = eff_w / 320.0;
-            assert!(scale > 0.0, "scale must be positive");
-            match mode {
-                ZoomMode::Scale1x => {
-                    assert!(
-                        (scale - 1.0).abs() < 1e-3 || eff_w == available_width - 8.0,
-                        "1x mode must have scale 1.0 or clamp"
-                    );
-                }
-                ZoomMode::Scale2x => {
-                    if available_width >= 648.0 {
-                        assert!(
-                            (scale - 2.0).abs() < 1e-3,
-                            "2x mode with ample width must have scale 2.0"
-                        );
-                    }
-                }
-                ZoomMode::Fit => {
-                    // Fit mode scale grows with container
-                    if available_width >= 648.0 {
-                        assert!(scale >= 2.0, "fit mode on large display must scale >= 2.0");
-                    }
-                }
+                assert_eq!(sharp_factor(physical, true), None);
             }
         }
     }
 }
 
 #[test]
-fn test_zoom_mode_normalized_coordinate_invariance() {
+fn test_touch_projection_is_independent_of_lcd_size() {
     let mut display = CalculatorDisplay::new();
 
-    // Test across all 3 zoom modes: normalized center (u=0.5, v=0.5) must ALWAYS project to (160, 120)
-    for (mode, eff_w, eff_h) in [
-        (ZoomMode::Scale1x, 320.0, 240.0),
-        (ZoomMode::Scale2x, 640.0, 480.0),
-        (ZoomMode::Fit, 1280.0, 960.0),
+    // Normalized center (u=0.5, v=0.5) must ALWAYS project to (160, 120)
+    for (eff_w, eff_h) in [
+        (320.0, 240.0),
+        (640.0, 480.0),
+        (1280.0, 960.0),
+        (185.6, 139.2),
     ] {
-        display.zoom_mode = mode;
         display.last_display_rect.min.x = 50.0;
         display.last_display_rect.min.y = 50.0;
         display.last_display_rect.max.x = 50.0 + eff_w;
@@ -663,7 +621,7 @@ fn test_zoom_mode_normalized_coordinate_invariance() {
         assert_eq!(
             display.project_pointer_pos(pos),
             Some(Touch { x: 160, y: 120 }),
-            "center must map to (160, 120) in mode {mode:?}"
+            "center must map to (160, 120) at {eff_w}×{eff_h}"
         );
 
         // Top-left
@@ -672,7 +630,7 @@ fn test_zoom_mode_normalized_coordinate_invariance() {
         assert_eq!(
             display.project_pointer_pos(pos),
             Some(Touch { x: 0, y: 0 }),
-            "top-left must map to (0, 0) in mode {mode:?}"
+            "top-left must map to (0, 0) at {eff_w}×{eff_h}"
         );
 
         // Bottom-right inside
@@ -681,7 +639,7 @@ fn test_zoom_mode_normalized_coordinate_invariance() {
         assert_eq!(
             display.project_pointer_pos(pos),
             Some(Touch { x: 319, y: 239 }),
-            "bottom-right inside must map to (319, 239) in mode {mode:?}"
+            "bottom-right inside must map to (319, 239) at {eff_w}×{eff_h}"
         );
     }
 }

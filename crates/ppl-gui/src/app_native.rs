@@ -394,11 +394,22 @@ impl IdeDesktopApp {
         }
         let events = ctx.input(|i| i.events.clone());
         let has_text = events.iter().any(|e| matches!(e, egui::Event::Text(_)));
+        // A calculator chord (⌃ on macOS, Alt elsewhere) is never also text:
+        // drop the character the chord's own key event produced.
+        let mut chord_text = false;
         let mut consumed = Vec::new();
         let start_epoch = self.controller.shared.input_epoch.load(Ordering::Acquire);
         let start_view_epoch = self.state.native.input_epoch;
         let mut transitioned = false;
         for (index, event) in events.iter().enumerate() {
+            if let egui::Event::Key {
+                pressed: true,
+                modifiers,
+                ..
+            } = event
+            {
+                chord_text = crate::keymap::mod_held(modifiers);
+            }
             if transitioned {
                 if let egui::Event::Key {
                     key,
@@ -406,7 +417,11 @@ impl IdeDesktopApp {
                     ..
                 } = event
                 {
-                    if let Some(code) = crate::keymap::egui_key_to_hp(*key) {
+                    if let Some(code) = self
+                        .pc_keys
+                        .release(*key)
+                        .or_else(|| crate::keymap::egui_key_to_hp(*key))
+                    {
                         self.state.set_key_down(code, false);
                         self.controller.shared.set_key_down(code, false);
                     }
@@ -423,12 +438,35 @@ impl IdeDesktopApp {
                     repeat,
                     modifiers,
                     ..
-                } if !modifiers.command => {
-                    if *key == egui::Key::F5 {
+                } if !modifiers.command || crate::keymap::mod_held(modifiers) => {
+                    if *key == egui::Key::F5 && !crate::keymap::mod_held(modifiers) {
                         continue;
                     }
-                    let Some(code) = crate::keymap::egui_key_to_hp(*key) else {
-                        continue;
+                    let typed =
+                        crate::keymap::types_text(*key) && !crate::keymap::mod_held(modifiers);
+                    let press = if *pressed {
+                        crate::keymap::binding_for(*key, *modifiers).or_else(|| {
+                            crate::keymap::text_key_fallback(*key).map(|code| {
+                                crate::keymap::CalcPress {
+                                    code,
+                                    with_shift: false,
+                                }
+                            })
+                        })
+                    } else {
+                        None
+                    };
+                    let code = match press {
+                        Some(press) => press.code,
+                        None if *pressed => continue,
+                        None => match self
+                            .pc_keys
+                            .release(*key)
+                            .or_else(|| crate::keymap::egui_key_to_hp(*key))
+                        {
+                            Some(code) => code,
+                            None => continue,
+                        },
                     };
                     if owner == InputOwner::Editor {
                         continue;
@@ -441,37 +479,16 @@ impl IdeDesktopApp {
                             consumed.push(index);
                             continue;
                         }
+                        self.pc_keys.press(*key, code);
                         self.state.set_key_down(code, true);
                         if matches!(owner, InputOwner::Program | InputOwner::CalculatorModal) {
                             self.controller.shared.set_key_down(code, true);
                         }
-                        let printable = matches!(
-                            key,
-                            egui::Key::Num0
-                                | egui::Key::Num1
-                                | egui::Key::Num2
-                                | egui::Key::Num3
-                                | egui::Key::Num4
-                                | egui::Key::Num5
-                                | egui::Key::Num6
-                                | egui::Key::Num7
-                                | egui::Key::Num8
-                                | egui::Key::Num9
-                                | egui::Key::Plus
-                                | egui::Key::Minus
-                                | egui::Key::Slash
-                                | egui::Key::Period
-                                | egui::Key::Comma
-                                | egui::Key::Equals
-                                | egui::Key::Space
-                                | egui::Key::X
-                                | egui::Key::S
-                                | egui::Key::C
-                                | egui::Key::T
-                                | egui::Key::L
-                                | egui::Key::E
-                        );
-                        if !printable || !has_text {
+                        // Printable keys arrive again as text, which routes them.
+                        if !typed || !has_text {
+                            if press.is_some_and(|p| p.with_shift) {
+                                self.route_native_press(KeyPress::code(KEY_SHIFT), "keyboard", ctx);
+                            }
                             self.route_native_press(KeyPress::code(code), "keyboard", ctx);
                         }
                         if matches!(code, KEY_ESC | KEY_ENTER) {
@@ -483,6 +500,7 @@ impl IdeDesktopApp {
                     }
                     consumed.push(index);
                 }
+                egui::Event::Text(_) if std::mem::take(&mut chord_text) => consumed.push(index),
                 egui::Event::Text(text)
                     if !matches!(owner, InputOwner::Editor | InputOwner::IdeModal) =>
                 {

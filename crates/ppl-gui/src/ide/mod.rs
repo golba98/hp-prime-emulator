@@ -1,6 +1,7 @@
 //! IDE desktop architecture, shared state, and panel orchestration.
 
 pub mod automation;
+pub mod calc_window;
 pub mod calculator;
 pub mod compare;
 pub mod console;
@@ -21,6 +22,7 @@ pub mod native;
 pub mod problems;
 pub mod programs;
 pub mod send;
+pub mod skin;
 pub mod status;
 pub mod syntax;
 pub mod toolbar;
@@ -54,6 +56,10 @@ pub struct PersistentPanelState {
     pub previous_layout: layout::WorkspaceLayout,
     pub calculator_mode: layout::CalculatorMode,
     pub smooth_display: bool,
+    /// Calculator skin appearance (absent in older layout files).
+    pub skin: skin::SkinPrefs,
+    /// The calculator's own window: zoom, level, position, detached.
+    pub calc_window: calc_window::CalcWindowPrefs,
     pub firmware_backend: bool,
     pub firmware: firmware::FirmwareSettings,
     pub show_explorer: bool,
@@ -90,6 +96,8 @@ impl Default for PersistentPanelState {
             previous_layout: layout::WorkspaceLayout::Split,
             calculator_mode: layout::CalculatorMode::Full,
             smooth_display: false,
+            skin: skin::SkinPrefs::default(),
+            calc_window: calc_window::CalcWindowPrefs::default(),
             firmware_backend: false,
             firmware: firmware::FirmwareSettings::default(),
             show_explorer: true,
@@ -272,6 +280,12 @@ pub enum IdeAction {
     FormatSource,
     ToggleExplorer,
     ToggleCalculator,
+    /// Move the calculator into its own window (`true`) or back to the dock.
+    DetachCalculator(bool),
+    /// Zoom of the calculator window in percent (fitted to the monitor).
+    SetCalculatorZoom(u16),
+    /// `ppl calc`: show or hide the IDE window.
+    ToggleIdeWindow,
     ToggleBottomDock,
     ToggleStatusBar,
     ResetLayout,
@@ -343,6 +357,9 @@ pub struct IdeAppState {
     pub previous_layout: layout::WorkspaceLayout,
     pub calculator_mode: layout::CalculatorMode,
     pub smooth_display: bool,
+    pub skin: skin::SkinPrefs,
+    /// The calculator's own window (see `calc_window`).
+    pub calc_window: calc_window::CalcWindowPrefs,
     pub firmware_backend: bool,
     pub firmware: firmware::FirmwareSettings,
     pub key_transitions: Vec<(i64, bool)>,
@@ -419,6 +436,8 @@ impl Default for IdeAppState {
             previous_layout: layout::WorkspaceLayout::Split,
             calculator_mode: layout::CalculatorMode::Full,
             smooth_display: false,
+            skin: skin::SkinPrefs::default(),
+            calc_window: calc_window::CalcWindowPrefs::default(),
             firmware_backend: false,
             firmware: firmware::FirmwareSettings::default(),
             show_explorer: true,
@@ -466,6 +485,8 @@ impl IdeAppState {
             previous_layout: self.previous_layout,
             calculator_mode: self.calculator_mode,
             smooth_display: self.smooth_display,
+            skin: self.skin.clone(),
+            calc_window: self.calc_window.clone(),
             firmware_backend: self.firmware_backend,
             firmware: self.firmware.clone(),
             show_explorer: self.show_explorer,
@@ -493,6 +514,8 @@ impl IdeAppState {
         };
         self.calculator_mode = p.calculator_mode;
         self.smooth_display = p.smooth_display;
+        self.skin = p.skin.clone();
+        self.calc_window = p.calc_window.clone();
         self.firmware_backend = p.firmware_backend;
         self.firmware = p.firmware.clone();
         self.show_explorer = p.show_explorer;

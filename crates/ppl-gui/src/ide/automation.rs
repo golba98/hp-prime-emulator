@@ -95,6 +95,15 @@ pub enum AutoStep {
     WaitMs(u64),
     /// Capture the rendered window to a PNG.
     WindowScreenshot(PathBuf),
+    /// Capture the detached calculator window to a PNG.
+    CalculatorWindowScreenshot(PathBuf),
+    /// Move the calculator into its own window (`true`) or back to the dock.
+    DetachCalculator(bool),
+    /// Move the pointer (window points) and optionally click a button there.
+    Pointer {
+        pos: egui::Pos2,
+        button: Option<egui::PointerButton>,
+    },
     /// Activate the editor tab at this index.
     SelectTab(usize),
     /// Show a bottom dock tab: "output", "problems", "variables", "callstack".
@@ -163,6 +172,9 @@ pub struct Automation {
     pending_pointer_release: Option<egui::Pos2>,
     /// Window screenshot requested and not yet delivered.
     pending_screenshot: Option<PathBuf>,
+    /// When a requested capture is given up (immediate viewports cannot be
+    /// captured by eframe's glow backend).
+    screenshot_deadline: Option<std::time::Instant>,
     /// Sizes and scale observed at each window screenshot, for the dump.
     captures: Vec<serde_json::Value>,
     last_pump_frame: Option<u64>,
@@ -281,6 +293,23 @@ impl Automation {
                         s.get("index").and_then(|v| v.as_u64()).unwrap_or(0) as usize,
                     ),
                     "dock" => AutoStep::Dock(get_str("tab")),
+                    "window_screenshot" if get_str("viewport") == "calculator" => {
+                        AutoStep::CalculatorWindowScreenshot(get_path("path").unwrap_or_default())
+                    }
+                    "pointer" => AutoStep::Pointer {
+                        pos: egui::pos2(
+                            s.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32,
+                            s.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32,
+                        ),
+                        button: match get_str("button").as_str() {
+                            "primary" => Some(egui::PointerButton::Primary),
+                            "secondary" => Some(egui::PointerButton::Secondary),
+                            _ => None,
+                        },
+                    },
+                    "detach_calculator" => AutoStep::DetachCalculator(
+                        s.get("detach").and_then(|v| v.as_bool()).unwrap_or(true),
+                    ),
                     "window_screenshot" => {
                         AutoStep::WindowScreenshot(get_path("path").unwrap_or_default())
                     }
@@ -353,6 +382,7 @@ impl Automation {
             pending_events: Vec::new(),
             pending_pointer_release: None,
             pending_screenshot: None,
+            screenshot_deadline: None,
             captures: Vec::new(),
             last_pump_frame: None,
             snapshots: Vec::new(),
@@ -397,13 +427,16 @@ impl Automation {
                 return;
             }
             if let Some(path) = self.pending_screenshot.clone() {
-                // Wait for the frame capture requested by WindowScreenshot.
-                let image = ctx.input(|i| {
-                    i.events.iter().find_map(|e| match e {
-                        egui::Event::Screenshot { image, .. } => Some(image.clone()),
-                        _ => None,
+                // Wait for the frame capture requested by WindowScreenshot
+                // (or by CalculatorWindowScreenshot, collected by its window).
+                let image = ctx
+                    .input(|i| {
+                        i.events.iter().find_map(|e| match e {
+                            egui::Event::Screenshot { image, .. } => Some(image.clone()),
+                            _ => None,
+                        })
                     })
-                });
+                    .or_else(|| app.calc_window_screenshot.take());
                 match image {
                     Some(image) => {
                         if let Err(e) = save_color_image(&image, &path) {
@@ -431,6 +464,16 @@ impl Automation {
                                 [f.visible_lines.start, f.visible_lines.end]
                             }),
                         }));
+                        self.pending_screenshot = None;
+                    }
+                    None if self
+                        .screenshot_deadline
+                        .is_some_and(|d| std::time::Instant::now() >= d) =>
+                    {
+                        eprintln!(
+                            "automation: no capture arrived for {}; skipped",
+                            path.display()
+                        );
                         self.pending_screenshot = None;
                     }
                     None => {
@@ -772,8 +815,36 @@ impl Automation {
             }
             AutoStep::WaitMs(_) => unreachable!("handled in pump"),
             AutoStep::WindowScreenshot(path) => {
+                self.screenshot_deadline =
+                    Some(std::time::Instant::now() + std::time::Duration::from_secs(10));
                 self.pending_screenshot = Some(path);
                 ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(Default::default()));
+            }
+            AutoStep::CalculatorWindowScreenshot(path) => {
+                app.calc_window_screenshot = None;
+                self.screenshot_deadline =
+                    Some(std::time::Instant::now() + std::time::Duration::from_secs(3));
+                self.pending_screenshot = Some(path);
+                ctx.send_viewport_cmd_to(
+                    crate::ide::calc_window::viewport_id(),
+                    egui::ViewportCommand::Screenshot(Default::default()),
+                );
+            }
+            AutoStep::Pointer { pos, button } => {
+                self.pending_events.push(egui::Event::PointerMoved(pos));
+                if let Some(button) = button {
+                    for pressed in [true, false] {
+                        self.pending_events.push(egui::Event::PointerButton {
+                            pos,
+                            button,
+                            pressed,
+                            modifiers: egui::Modifiers::NONE,
+                        });
+                    }
+                }
+            }
+            AutoStep::DetachCalculator(detach) => {
+                app.handle_action(IdeAction::DetachCalculator(detach), ctx);
             }
             AutoStep::SelectTab(i) => {
                 if i < app.editor.tabs.len() {
@@ -973,6 +1044,12 @@ impl Automation {
                 "screen_points": [ctx.screen_rect().width(), ctx.screen_rect().height()],
                 "pixels_per_point": ctx.pixels_per_point(),
             },
+            "calc_window": {
+                "prefs": state.calc_window,
+                "windowed": app.calculator_windowed(),
+                "presentation": format!("{:?}", app.presentation),
+                "ide_window_open": app.ide_window_open,
+            },
             "tabs": tabs,
             "active_tab": app.editor.active_tab_index,
             "recent_files": state.recent_files.iter()
@@ -1117,6 +1194,7 @@ mod tests {
             pending_events: Vec::new(),
             pending_pointer_release: None,
             pending_screenshot: None,
+            screenshot_deadline: None,
             captures: Vec::new(),
             last_pump_frame: None,
             snapshots: Vec::new(),
