@@ -617,7 +617,12 @@ impl Automation {
             }
             // Consume screenshot responses even after focus loss, but never
             // advance past keyboard input that could not be delivered.
-            if !ctx.input(|i| i.focused) || !self.pending_events.is_empty() {
+            // A detached calculator window holding the keyboard is still this
+            // application in front: its scripted steps do not need the IDE
+            // window's own focus.
+            let focused = ctx.input(|i| i.focused)
+                || (app.calculator_windowed() && app.state.calc_input_focus);
+            if !focused || !self.pending_events.is_empty() {
                 ctx.request_repaint_after(Duration::from_millis(50));
                 return;
             }
@@ -1650,6 +1655,50 @@ mod tests {
             serde_json::json!([2, 2])
         );
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_focused_detached_calculator_window_keeps_the_script_running() {
+        let ctx = egui::Context::default();
+        let mut app = IdeDesktopApp::default();
+        let mut automation = Automation {
+            steps: vec![AutoStep::FontSize(17.0), AutoStep::FontSize(19.0)],
+            next: 0,
+            dump_path: std::env::temp_dir().join("ppl-detached-focus-unused.json"),
+            wait_deadline: None,
+            dumped: false,
+            pending_events: vec![],
+            pending_pointer_release: None,
+            pending_drag: Default::default(),
+            pending_screenshot: None,
+            screenshot_deadline: None,
+            captures: vec![],
+            screenshots: vec![],
+            screenshot_failure: Arc::default(),
+            last_pump_frame: None,
+            snapshots: vec![],
+            lcd_watch: None,
+            timeouts: vec![],
+            started: Instant::now(),
+        };
+        let unfocused = || egui::RawInput {
+            focused: false,
+            ..Default::default()
+        };
+        // The IDE window is in the background and no calculator window has
+        // the keyboard: the script waits.
+        let _ = ctx.run(unfocused(), |ctx| automation.pump(&mut app, ctx));
+        assert_eq!(automation.next, 0);
+        // The detached calculator window has the keyboard: the script goes on.
+        app.state.calc_window.detached = true;
+        app.state.calc_input_focus = true;
+        let _ = ctx.run(unfocused(), |ctx| automation.pump(&mut app, ctx));
+        assert_eq!(automation.next, 1);
+        assert_eq!(app.state.editor_font_size, 17.0);
+        // Calculator focus only counts while the calculator has its own window.
+        app.state.calc_window.detached = false;
+        let _ = ctx.run(unfocused(), |ctx| automation.pump(&mut app, ctx));
+        assert_eq!(automation.next, 1);
     }
 
     #[test]
