@@ -160,10 +160,14 @@ fn refused_capture_keeps_the_previous_image_and_never_writes_inside_a_drive() {
     assert_eq!(fs::read(&archive).unwrap(), before);
     fs::create_dir(original.join("C/DATA/case")).unwrap();
     #[cfg(unix)]
-    {
-        fs::create_dir(original.join("C/DATA/CASE")).unwrap();
-        assert!(StorageImage::capture(&original, &archive, ID).is_err());
-        assert_eq!(fs::read(&archive).unwrap(), before);
+    match fs::create_dir(original.join("C/DATA/CASE")) {
+        Ok(()) => {
+            assert!(StorageImage::capture(&original, &archive, ID).is_err());
+            assert_eq!(fs::read(&archive).unwrap(), before);
+        }
+        // A case-insensitive file system (default APFS) cannot hold both names.
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+        Err(error) => panic!("{error}"),
     }
 }
 #[cfg(unix)]
