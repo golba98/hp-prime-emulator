@@ -1700,6 +1700,17 @@ impl IdeDesktopApp {
                             consumed.push(index);
                             continue;
                         }
+                        // A held PC key whose binding changed (the chord
+                        // modifier went down during key repeat) first lets
+                        // go of the calculator key it had pressed.
+                        if let Some(previous) = self
+                            .pc_keys
+                            .release(*key)
+                            .filter(|previous| *previous != code)
+                        {
+                            self.state.set_key_down(previous, false);
+                            self.controller.shared.set_key_down(previous, false);
+                        }
                         self.pc_keys.press(*key, code);
                         self.state.set_key_down(code, true);
                         if matches!(owner, InputOwner::Program | InputOwner::CalculatorModal) {
@@ -1744,6 +1755,22 @@ impl IdeDesktopApp {
                             };
                             if shift_shortcut && owner == InputOwner::NativeIdle {
                                 self.state.native.shifted = true;
+                            } else if chord_press.is_some_and(|press| press.with_shift) {
+                                // A shifted chord presses the calculator's
+                                // Shift first for a dialog or a running
+                                // program too, as it does for the firmware.
+                                // A held chord repeats only its own key.
+                                match owner {
+                                    InputOwner::CalculatorModal => {
+                                        self.state.native.shifted = true;
+                                    }
+                                    InputOwner::Program if !*repeat => self.route_native_press(
+                                        KeyPress::code(KEY_SHIFT),
+                                        "keyboard",
+                                        ctx,
+                                    ),
+                                    _ => {}
+                                }
                             }
                             self.route_native_press(KeyPress::code(code), "keyboard", ctx);
                         }
@@ -2173,6 +2200,126 @@ mod remediation_tests {
             |ctx| app.route_native_keyboard(ctx),
         );
         assert_eq!(app.state.native.home_input, "");
+    }
+    /// The calculator chord modifier of this platform.
+    fn chord() -> egui::Modifiers {
+        if cfg!(target_os = "macos") {
+            egui::Modifiers::CTRL
+        } else {
+            egui::Modifiers::ALT
+        }
+    }
+    fn pc_key(
+        key: egui::Key,
+        pressed: bool,
+        repeat: bool,
+        modifiers: egui::Modifiers,
+    ) -> egui::Event {
+        egui::Event::Key {
+            key,
+            physical_key: None,
+            pressed,
+            repeat,
+            modifiers,
+        }
+    }
+    fn keyboard(app: &mut IdeDesktopApp, ctx: &egui::Context, events: Vec<egui::Event>) {
+        let _ = ctx.run(
+            egui::RawInput {
+                events,
+                ..Default::default()
+            },
+            |ctx| app.route_native_keyboard(ctx),
+        );
+    }
+    #[test]
+    fn a_held_pc_key_whose_binding_changes_lets_go_of_its_first_calculator_key() {
+        let (mut app, ctx) = home();
+        let plain = egui_key_to_hp(egui::Key::S).unwrap();
+        let chorded = binding_for(egui::Key::S, chord()).unwrap().code;
+        assert_ne!(plain, chorded);
+        keyboard(
+            &mut app,
+            &ctx,
+            vec![pc_key(egui::Key::S, true, false, egui::Modifiers::NONE)],
+        );
+        assert!(app.state.keys_down.contains(&plain));
+        // The chord modifier goes down while S is held: its repeat is now
+        // another calculator key.
+        keyboard(
+            &mut app,
+            &ctx,
+            vec![pc_key(egui::Key::S, true, true, chord())],
+        );
+        assert!(!app.state.keys_down.contains(&plain));
+        assert!(!app.controller.shared.is_key_down(plain));
+        assert!(app.state.keys_down.contains(&chorded));
+        keyboard(
+            &mut app,
+            &ctx,
+            vec![pc_key(egui::Key::S, false, false, chord())],
+        );
+        assert!(app.state.keys_down.is_empty());
+    }
+    #[test]
+    fn a_shifted_chord_presses_shift_for_a_running_program_and_a_dialog() {
+        let (mut app, ctx) = home();
+        let shifted = chord() | egui::Modifiers::SHIFT;
+        assert_eq!(
+            binding_for(egui::Key::I, shifted),
+            Some(CalcPress {
+                code: KEY_SIN,
+                with_shift: true
+            })
+        );
+        // A running program reads Shift as a key of its own, once; a held
+        // chord repeats only the key.
+        app.state.vm_state = crate::ide::VmExecutionState::Running;
+        keyboard(
+            &mut app,
+            &ctx,
+            vec![
+                pc_key(egui::Key::I, true, false, shifted),
+                pc_key(egui::Key::I, true, true, shifted),
+            ],
+        );
+        let queued: Vec<_> = app
+            .controller
+            .shared
+            .key_queue
+            .lock()
+            .unwrap()
+            .drain(..)
+            .map(|press| press.code)
+            .collect();
+        assert_eq!(queued, [Some(KEY_SHIFT), Some(KEY_SIN), Some(KEY_SIN)]);
+        keyboard(
+            &mut app,
+            &ctx,
+            vec![pc_key(egui::Key::I, false, false, shifted)],
+        );
+        // A calculator dialog gets the key's shifted function.
+        app.state.vm_state = crate::ide::VmExecutionState::Idle;
+        *app.controller.shared.active_dialog.lock().unwrap() =
+            Some(ppl_vm::host::Dialog::Message { text: "x".into() });
+        keyboard(
+            &mut app,
+            &ctx,
+            vec![pc_key(egui::Key::I, true, false, shifted)],
+        );
+        let Some(KeyAction::Template(function)) = keys::resolve_key(KEY_SIN, true) else {
+            panic!("Shift SIN is a function template");
+        };
+        assert_ne!(
+            keys::resolve_key(KEY_SIN, false),
+            keys::resolve_key(KEY_SIN, true)
+        );
+        let events = app.controller.shared.take_dialog_events();
+        assert!(
+            matches!(events.as_slice(), [crate::dialog::DialogEvent::Template(template)] if *template == function),
+            "{events:?}"
+        );
+        assert!(!app.state.native.shifted);
     }
     #[test]
     fn on_interrupts_loop_and_subsequent_run_succeeds() {

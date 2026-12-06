@@ -91,6 +91,9 @@ pub struct IdeDesktopApp {
     pub ide_window_open: bool,
     /// The calculator window's position when it (re)opened, applied once.
     calc_window_open_at: Option<egui::Pos2>,
+    /// A root calculator window's restored position has been checked against
+    /// the monitor (or was given explicitly and is left alone).
+    calc_window_position_checked: bool,
     /// Inner size and level last requested for a root calculator window.
     calc_window_size_sent: Option<egui::Vec2>,
     calc_window_on_top_sent: Option<bool>,
@@ -247,6 +250,7 @@ impl Default for IdeDesktopApp {
             presentation: Presentation::Ide,
             ide_window_open: false,
             calc_window_open_at: None,
+            calc_window_position_checked: false,
             calc_window_size_sent: None,
             calc_window_on_top_sent: None,
             calc_window_screenshot: None,
@@ -2153,6 +2157,8 @@ pub fn launch_ide_with(options: LaunchOptions) -> Result<(), Box<dyn std::error:
             app.automation = automation;
             if calculator {
                 app.presentation = Presentation::Calculator;
+                // A position given in the environment is deliberate.
+                app.calc_window_position_checked = position.is_some();
                 if let Some(percent) = zoom_percent {
                     app.state.calc_window.zoom = f32::from(percent) / 100.0;
                 }

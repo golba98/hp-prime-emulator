@@ -85,6 +85,18 @@ impl IdeDesktopApp {
             // The root window's size and level follow the preferences.
             let zoom = calc_window::fitted_zoom(self.state.calc_window.zoom, monitor);
             let size = calc_window::window_size(zoom);
+            if !self.calc_window_position_checked
+                && let (Some(m), Some(r)) = (monitor, outer.filter(|r| r.is_finite()))
+            {
+                // The saved position was applied before any monitor was
+                // known. If it is clearly off every screen (its display is
+                // gone), bring the window back; not every window manager does.
+                self.calc_window_position_checked = true;
+                if calc_window::restore_position(Some([r.min.x, r.min.y]), Some(m)).is_none() {
+                    let centred = ((m - size) / 2.0).max(Vec2::ZERO).to_pos2();
+                    ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(centred));
+                }
+            }
             if self.calc_window_size_sent != Some(size) {
                 ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(size));
                 self.calc_window_size_sent = Some(size);

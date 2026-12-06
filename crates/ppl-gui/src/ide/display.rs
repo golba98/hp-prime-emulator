@@ -22,12 +22,16 @@ pub struct CalculatorDisplay {
     source: Option<ColorImage>,
     /// Whole-factor enlargement used at fractional scales.
     sharp: Option<SharpTexture>,
+    /// Counts stored frames. A frame can be drawn again under the same
+    /// generation (after a font change), so the generation cannot tell
+    /// whether the enlarged copy is current.
+    revision: u64,
 }
 
 struct SharpTexture {
     texture: egui::TextureHandle,
     factor: usize,
-    generation: u64,
+    revision: u64,
 }
 
 /// Largest CPU enlargement factor for the sharp-bilinear path.
@@ -42,6 +46,7 @@ impl Default for CalculatorDisplay {
             last_display_rect: Rect::NOTHING,
             source: None,
             sharp: None,
+            revision: 0,
         }
     }
 }
@@ -96,6 +101,7 @@ impl CalculatorDisplay {
 
         let image = ColorImage::new([width, height], pixels);
         self.source = Some(image.clone());
+        self.revision = self.revision.wrapping_add(1);
 
         let options = self.texture_options();
         if let Some(tex) = &mut self.texture {
@@ -139,6 +145,7 @@ impl CalculatorDisplay {
                 .collect(),
         );
         self.source = Some(image.clone());
+        self.revision = self.revision.wrapping_add(1);
         let options = self.texture_options();
         if let Some(tex) = &mut self.texture {
             tex.set(image, options);
@@ -165,11 +172,7 @@ impl CalculatorDisplay {
         }
         ui.painter().rect_filled(rect, 0.0, Color32::BLACK);
         let physical = rect.width() / 320.0 * ui.ctx().pixels_per_point();
-        let texture = match sharp_factor(physical, self.smooth) {
-            Some(factor) => self.sharp_texture(ui.ctx(), factor),
-            None => self.texture.as_ref().map(|t| t.id()),
-        };
-        if let Some(texture) = texture {
+        if let Some(texture) = self.lcd_texture(ui.ctx(), physical) {
             ui.painter().image(
                 texture,
                 rect,
@@ -190,20 +193,36 @@ impl CalculatorDisplay {
         }
     }
 
+    /// The texture to draw at `physical` device pixels per LCD pixel, or
+    /// `None` while the screen is cleared.
+    fn lcd_texture(&mut self, ctx: &egui::Context, physical: f32) -> Option<egui::TextureId> {
+        // The screen is cleared by dropping `texture`: the kept frame and
+        // its enlarged copy go with it, or the old screen would stay up at
+        // fractional scales.
+        if self.texture.is_none() {
+            self.source = None;
+            self.sharp = None;
+        }
+        match sharp_factor(physical, self.smooth) {
+            Some(factor) => self.sharp_texture(ctx, factor),
+            None => self.texture.as_ref().map(|t| t.id()),
+        }
+    }
+
     /// The enlarged copy for the current frame, rebuilt when stale.
     fn sharp_texture(&mut self, ctx: &egui::Context, factor: usize) -> Option<egui::TextureId> {
         let source = self.source.as_ref()?;
         let fresh = self
             .sharp
             .as_ref()
-            .is_some_and(|s| s.factor == factor && s.generation == self.last_generation);
+            .is_some_and(|s| s.factor == factor && s.revision == self.revision);
         if !fresh {
             let image = upscale_nearest(source, factor);
             match &mut self.sharp {
                 Some(sharp) => {
                     sharp.texture.set(image, TextureOptions::LINEAR);
                     sharp.factor = factor;
-                    sharp.generation = self.last_generation;
+                    sharp.revision = self.revision;
                 }
                 None => {
                     self.sharp = Some(SharpTexture {
@@ -213,7 +232,7 @@ impl CalculatorDisplay {
                             TextureOptions::LINEAR,
                         ),
                         factor,
-                        generation: self.last_generation,
+                        revision: self.revision,
                     });
                 }
             }
@@ -355,6 +374,28 @@ mod tests {
         assert_eq!(lcd.size(), Vec2::new(320.0, 240.0));
         assert_eq!(lcd.min.x.fract(), 0.0);
         assert_eq!(lcd.min.y.fract(), 0.0);
+    }
+
+    #[test]
+    fn clearing_the_screen_also_drops_the_enlarged_copy() {
+        let ctx = egui::Context::default();
+        let mut display = CalculatorDisplay::new();
+        let grob = Grob::screen();
+        display.update_from_grob(&ctx, &grob, 5);
+        // 1.37 device pixels per LCD pixel: the enlarged copy is drawn.
+        assert!(display.lcd_texture(&ctx, 1.37).is_some());
+        let built = display.sharp.as_ref().unwrap().revision;
+        // The same generation drawn again (a font change drops the texture
+        // to force it) replaces the copy.
+        display.texture = None;
+        display.update_from_grob(&ctx, &grob, 5);
+        assert!(display.lcd_texture(&ctx, 1.37).is_some());
+        assert_ne!(display.sharp.as_ref().unwrap().revision, built);
+        // A cleared screen shows nothing at any scale.
+        display.texture = None;
+        assert!(display.lcd_texture(&ctx, 1.37).is_none());
+        assert!(display.lcd_texture(&ctx, 2.0).is_none());
+        assert!(display.source.is_none() && display.sharp.is_none());
     }
 
     #[test]

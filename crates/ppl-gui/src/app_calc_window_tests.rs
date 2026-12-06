@@ -238,3 +238,44 @@ fn window_preferences_persist_and_older_files_still_load() {
         calc_window::CalcWindowPrefs::default()
     );
 }
+
+/// A focused frame with the window's outer position and its monitor known.
+fn window_at(position: egui::Pos2, monitor: egui::Vec2) -> egui::RawInput {
+    let mut input = window_input(vec![], true);
+    let info = input.viewports.entry(egui::ViewportId::ROOT).or_default();
+    info.monitor_size = Some(monitor);
+    info.outer_rect = Some(egui::Rect::from_min_size(
+        position,
+        calc_window::window_size(1.0),
+    ));
+    input
+}
+
+#[test]
+fn a_root_window_restored_off_every_screen_is_brought_back_once() {
+    let monitor = egui::vec2(1440.0, 900.0);
+    let moved = |commands: &[egui::ViewportCommand]| {
+        commands.iter().find_map(|command| match command {
+            egui::ViewportCommand::OuterPosition(position) => Some(*position),
+            _ => None,
+        })
+    };
+    let ctx = egui::Context::default();
+    let mut app = calculator_app();
+    let lost = egui::pos2(9000.0, 50.0);
+    let position = moved(&frame(&mut app, &ctx, window_at(lost, monitor)))
+        .expect("the window stays off screen");
+    assert!((0.0..monitor.x).contains(&position.x) && (0.0..monitor.y).contains(&position.y));
+    // Checked once: where the window goes afterwards is the user's choice.
+    assert_eq!(
+        moved(&frame(&mut app, &ctx, window_at(lost, monitor))),
+        None
+    );
+    // A second display beside this one is plausible and left alone.
+    let mut app = calculator_app();
+    let beside = egui::pos2(2000.0, 50.0);
+    assert_eq!(
+        moved(&frame(&mut app, &ctx, window_at(beside, monitor))),
+        None
+    );
+}
