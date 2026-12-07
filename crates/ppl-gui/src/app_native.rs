@@ -307,6 +307,8 @@ impl IdeDesktopApp {
         {
             return;
         }
+        // The G1 leaves alpha entry, locked or not, on Esc.
+        self.state.native.alpha = keys::AlphaMode::Off;
         if self.state.native.history_viewer.take().is_some()
             || self.state.native.history_position.take().is_some()
         {
@@ -378,10 +380,11 @@ impl IdeDesktopApp {
                 }
                 let shifted = std::mem::take(&mut self.state.native.shifted);
                 if code == KEY_ALPHA {
-                    self.state
+                    self.state.native.shifted = self
+                        .state
                         .native
                         .alpha
-                        .press(shifted, self.state.native.alpha_default_lower);
+                        .press_key(shifted, self.state.native.alpha_default_lower);
                     return;
                 }
                 if let Some(lower) = self.state.native.alpha.consume(shifted) {
@@ -495,10 +498,11 @@ impl IdeDesktopApp {
         }
         let shifted = std::mem::take(&mut self.state.native.shifted);
         if code == KEY_ALPHA {
-            self.state
+            self.state.native.shifted = self
+                .state
                 .native
                 .alpha
-                .press(shifted, self.state.native.alpha_default_lower);
+                .press_key(shifted, self.state.native.alpha_default_lower);
             self.state.native.touch_view();
             ctx.request_repaint();
             return;
@@ -712,6 +716,10 @@ impl IdeDesktopApp {
             && matches!(command, EditCommand::Delete | EditCommand::Backspace)
         {
             self.state.native.delete_history_item();
+        } else if self.state.native.history_position.is_some()
+            && matches!(command, EditCommand::Left(_) | EditCommand::Right(_))
+        {
+            // The G1 keeps the selected history item; these keys do nothing.
         } else {
             let algebraic = self.state.native.presentation.entry
                 == crate::ide::native::presentation::EntryMode::Algebraic;
@@ -784,8 +792,13 @@ impl IdeDesktopApp {
                     0 => self.state.native.store_to_variable(),
                     1 if self.state.native.cas_mode => self.native_cas_simplify(ctx),
                     2 if self.state.native.cas_mode => self.state.native.edit(|e| e.insert("=")),
-                    4 => self.state.native.copy_history_to_entry(),
-                    5 => self.state.native.show_history(),
+                    // Copy and Show exist only while a history item is selected.
+                    4 if self.state.native.history_position.is_some() => {
+                        self.state.native.copy_history_to_entry()
+                    }
+                    5 if self.state.native.history_position.is_some() => {
+                        self.state.native.show_history()
+                    }
                     _ => {}
                 }
             }
@@ -811,8 +824,13 @@ impl IdeDesktopApp {
                 {
                     let same = self.state.native.history_position == Some(index)
                         && self.state.native.history_result == result;
+                    // A touch selects among the rows shown; they stay put.
+                    if self.state.native.history_position.is_none() {
+                        self.state.native.history_view_end = 0;
+                    }
                     self.state.native.history_position = Some(index);
                     self.state.native.history_result = result;
+                    self.state.native.reveal_history_selection();
                     if same || double {
                         self.state.native.copy_history_to_entry();
                     }

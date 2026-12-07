@@ -31,12 +31,22 @@ pub(in crate::ide::native) fn history_row_expression(
     grouping: Option<DigitGrouping>,
     compact_matrices: bool,
 ) -> MathLayout {
-    expression_layout(
+    // The G1 groups the digits of every number in a history expression.
+    let before = HISTORY_GROUPING.with(|slot| slot.replace(grouping));
+    let layout = expression_layout(
         source,
         px,
         matrix_px,
         SourcePresentation::History(grouping, compact_matrices),
-    )
+    );
+    HISTORY_GROUPING.with(|slot| slot.set(before));
+    layout
+}
+
+thread_local! {
+    /// The digit grouping of the history expression being laid out.
+    static HISTORY_GROUPING: std::cell::Cell<Option<DigitGrouping>> =
+        const { std::cell::Cell::new(None) };
 }
 
 pub(super) fn rational_result(source: &str, px: f32, matrix_px: f32) -> MathLayout {
@@ -373,6 +383,13 @@ fn node_with_compact_grid(
     let raw = &source[e.span.start as usize..e.span.end as usize];
     if depth >= 64 {
         return text(raw, px);
+    }
+    if matches!(e.kind, ExprKind::Number(_))
+        && let Some(grouped) = HISTORY_GROUPING
+            .with(std::cell::Cell::get)
+            .and_then(|mode| mode.grouped_decimal_literal(raw))
+    {
+        return text(&grouped, px);
     }
     if let ExprKind::Bracket(items) = &e.kind
         && !items.is_empty()
@@ -921,7 +938,7 @@ mod tests {
     }
 
     #[test]
-    fn home_history_groups_only_plain_indexed_fraction_digits_using_the_live_mode() {
+    fn home_history_groups_plain_numbers_using_the_live_mode() {
         let fields = |source, grouping| {
             history_expression(source, 14., 14., DigitGrouping::from_code(grouping))
                 .glyphs
@@ -938,7 +955,10 @@ mod tests {
             "121﹐234﹐567﹐890﹐123﹐456﹐7892"
         );
         assert_eq!(fields("NTHROOT(12,(8.192E3)/(2))", 0), "128.192E32");
-        assert_eq!(fields("8192+1", 0), "8192+1");
+        // The G1 firmware groups every plain number of a history expression.
+        assert_eq!(fields("8192+1", 0), "8﹐192+1");
+        assert_eq!(fields("1234.5*2", 0), "1﹐234.5*2");
+        assert_eq!(fields("8192+1", 3), "8192+1");
     }
 
     #[test]

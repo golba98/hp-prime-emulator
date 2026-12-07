@@ -31,10 +31,35 @@ pub struct HistoryRow {
     content_y: i64,
 }
 impl NativeUiState {
+    /// One past the entry on the bottom history row.
+    fn history_end(&self) -> usize {
+        let len = self.history.len();
+        match self.history_position {
+            Some(p) if self.history_view_end > 0 => {
+                self.history_view_end.clamp((p + 1).min(len), len)
+            }
+            _ => len,
+        }
+    }
+    /// Scrolls the history just far enough to show the selected entry.
+    pub fn reveal_history_selection(&mut self) {
+        let Some(p) = self.history_position else {
+            return;
+        };
+        let len = self.history.len();
+        let mut end = match self.history_view_end {
+            0 => len,
+            end => end.clamp((p + 1).min(len), len),
+        };
+        while end > p + 1 && !self.history_rows_until(end).iter().any(|r| r.index == p) {
+            end -= 1;
+        }
+        self.history_view_end = end;
+    }
     pub fn history_rows(&self) -> Vec<HistoryRow> {
-        let end = self
-            .history_position
-            .map_or(self.history.len(), |p| (p + 1).min(self.history.len()));
+        self.history_rows_until(self.history_end())
+    }
+    fn history_rows_until(&self, end: usize) -> Vec<HistoryRow> {
         let entry_top = self.entry_top();
         let mut bottom = entry_top - 2;
         let mut rows = Vec::new();
@@ -102,7 +127,10 @@ impl NativeUiState {
             } else {
                 expression.history_result_offset(&result)
             };
-            let height = (expression.height.max(result_y + result.height) + 8).clamp(26, 150);
+            // Measured on the G1 firmware: a one-line entry takes sixteen
+            // rows, and three more (blank, rule, blank) part it from the
+            // entry above.
+            let height = (expression.height.max(result_y + result.height) + 2).clamp(19, 150);
             if !rows.is_empty() && bottom - height < super::chrome::HEADER_BOTTOM + 2 {
                 break;
             }
@@ -190,8 +218,12 @@ impl NativeUiState {
             })
     }
     pub fn paint_history(&self, screen: &mut Grob) {
-        for row in self.history_rows() {
-            let mut area = Grob::new(320, row.height as usize, 0xffffff);
+        // Measured on the G1 firmware: the selection reaches two rows below
+        // an entry's own rows, into the blank rows that head the next entry.
+        // Painting from the bottom up lets those two rows stay.
+        const OVERHANG: i64 = 2;
+        for row in self.history_rows().iter().rev() {
+            let mut area = Grob::new(320, (row.height + OVERHANG) as usize, 0xffffff);
             let entry = &self.history[row.index];
             if self.history_position == Some(row.index) {
                 let (x, y, w, h) = if self.history_result {
@@ -209,19 +241,33 @@ impl NativeUiState {
                         row.expression.height,
                     )
                 };
-                area.fill_rect(x - 2, y, x + w + 2, y + h, 0xb7d4f6);
+                // One pixel left of the text to its right edge.
+                let end = if row.result_below_expression {
+                    y + h + 2
+                } else {
+                    row.height + OVERHANG - 1
+                };
+                area.fill_rect(x - 1, y, x + w, end, 0xadccff);
             }
-            row.expression.paint_static(&mut area, 1, row.content_y, 0);
-            row.result.paint_static(
-                &mut area,
-                row.result_x,
-                row.content_y + row.result_y,
-                if entry.error { 0xaa2222 } else { 0 },
-            );
+            // The rule between two entries.
+            if row.index > 0 {
+                area.line(0, 3, 319, 3, 0xe1e1e1);
+            }
+            if !entry.expression_deleted {
+                row.expression.paint_static(&mut area, 1, row.content_y, 0);
+            }
+            if !entry.result_deleted {
+                row.result.paint_static(
+                    &mut area,
+                    row.result_x,
+                    row.content_y + row.result_y,
+                    if entry.error { 0xaa2222 } else { 0 },
+                );
+            }
             screen.blit(
-                (0, row.top, 320, row.top + row.height),
+                (0, row.top, 320, row.top + row.height + OVERHANG),
                 &area,
-                (0, 0, 320, row.height),
+                (0, 0, 320, row.height + OVERHANG),
                 None,
                 255,
             );
@@ -266,6 +312,7 @@ impl NativeUiState {
         {
             self.history_position = Some(i);
             self.history_result = r;
+            self.reveal_history_selection();
         } else {
             self.history_position = None;
         }
@@ -295,15 +342,23 @@ impl NativeUiState {
             p + 1
         };
         let (i, r) = cells[next];
+        if self.history_position.is_none() {
+            self.history_view_end = 0;
+        }
         self.history_position = Some(i);
         self.history_result = r;
+        self.reveal_history_selection();
         self.touch_view();
     }
     pub fn history_jump(&mut self, first: bool) {
         let cells = self.history_cells();
         if let Some(&(i, r)) = if first { cells.first() } else { cells.last() } {
+            if self.history_position.is_none() {
+                self.history_view_end = 0;
+            }
             self.history_position = Some(i);
             self.history_result = r;
+            self.reveal_history_selection();
             self.touch_view();
         }
     }

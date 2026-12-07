@@ -1,0 +1,2 @@
+name = "home-history-keys"
+steps = ["1", "ENTER", "2", "ENTER", "UP", "LEFT", "RIGHT", "RIGHT", "DOWN", "DOWN", "DOWN", "UP", "UP", "ENTER", "ESC", "UP", "ESC", "UP", "DEL", "DEL"]

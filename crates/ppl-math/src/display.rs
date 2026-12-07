@@ -33,6 +33,19 @@ impl DigitGrouping {
             .then(|| self.display(digits, 'E'))
     }
 
+    /// Group a plain unsigned decimal literal (`digits` or `digits.digits`)
+    /// for painting. Anything else, and a literal the grouping leaves as it
+    /// is, gives `None`.
+    pub fn grouped_decimal_literal(self, literal: &str) -> Option<String> {
+        let (integer, fraction) = literal.split_once('.').unwrap_or((literal, ""));
+        let digits = |part: &str| part.bytes().all(|b| b.is_ascii_digit());
+        if integer.is_empty() || !digits(integer) || !digits(fraction) {
+            return None;
+        }
+        let grouped = self.display(literal, 'E');
+        (grouped != literal).then_some(grouped)
+    }
+
     pub(crate) fn display(self, raw: &str, exponent: char) -> String {
         let end = raw.find(exponent).unwrap_or(raw.len());
         let (mantissa, suffix) = raw.split_at(end);
@@ -79,5 +92,29 @@ impl ComplexFormat {
             Self::Algebraic => 0,
             Self::Pair => 1,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::DigitGrouping;
+
+    #[test]
+    fn plain_decimal_literals_are_grouped_for_painting() {
+        let comma = DigitGrouping::from_code(0).unwrap();
+        assert_eq!(
+            comma.grouped_decimal_literal("1234567").as_deref(),
+            Some("1﹐234﹐567")
+        );
+        assert_eq!(
+            comma.grouped_decimal_literal("1234.5").as_deref(),
+            Some("1﹐234.5")
+        );
+        // Nothing to group, or not a plain literal.
+        for literal in ["123", "12.3456", "1E5", "-1234", ".5", "#FFh", ""] {
+            assert_eq!(comma.grouped_decimal_literal(literal), None, "{literal}");
+        }
+        let none = DigitGrouping::from_code(3).unwrap();
+        assert_eq!(none.grouped_decimal_literal("1234567"), None);
     }
 }

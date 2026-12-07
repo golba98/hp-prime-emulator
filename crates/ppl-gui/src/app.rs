@@ -28,6 +28,8 @@ mod native_font_integration;
 mod native_integration;
 #[path = "app_tools.rs"]
 mod native_tools_integration;
+#[path = "app_parity.rs"]
+pub mod parity;
 #[path = "app_statistics.rs"]
 mod statistics_integration;
 #[path = "app_user_keys.rs"]
@@ -1867,23 +1869,7 @@ impl eframe::App for IdeDesktopApp {
     }
 
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        self.refresh_native_fonts(ctx);
-        self.native_fonts
-            .retry_after_edit(self.state.native.view_generation);
-        if let Some(fonts) = self.native_fonts.selected.clone() {
-            if let Err(error) =
-                ppl_graphics::text::with_prime_fonts(fonts, || self.update_frame(ctx))
-            {
-                self.state.native.touch_view();
-                self.native_fonts
-                    .render_failed(error.to_string(), self.state.native.view_generation);
-                self.display.texture = None;
-                ctx.request_repaint();
-            }
-        } else {
-            self.update_frame(ctx);
-        }
-        self.show_native_font_problem(ctx);
+        self.run_frame(ctx);
     }
 
     /// Transparent, so a calculator window shows only the drawn body; the
@@ -1917,6 +1903,28 @@ impl eframe::App for IdeDesktopApp {
 }
 
 impl IdeDesktopApp {
+    /// One frame of the application: what the window runs on every update,
+    /// and what the windowless parity driver runs.
+    pub(crate) fn run_frame(&mut self, ctx: &egui::Context) {
+        self.refresh_native_fonts(ctx);
+        self.native_fonts
+            .retry_after_edit(self.state.native.view_generation);
+        if let Some(fonts) = self.native_fonts.selected.clone() {
+            if let Err(error) =
+                ppl_graphics::text::with_prime_fonts(fonts, || self.update_frame(ctx))
+            {
+                self.state.native.touch_view();
+                self.native_fonts
+                    .render_failed(error.to_string(), self.state.native.view_generation);
+                self.display.texture = None;
+                ctx.request_repaint();
+            }
+        } else {
+            self.update_frame(ctx);
+        }
+        self.show_native_font_problem(ctx);
+    }
+
     fn update_frame(&mut self, ctx: &egui::Context) {
         let prev_calc_focus = self.state.calc_input_focus;
 

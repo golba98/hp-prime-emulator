@@ -499,6 +499,7 @@ impl NativeTools {
             text(&mut g, "and formatting?", 49, 129);
             chrome::softkeys(&mut g, &["Cancel", "", "", "", "", "OK"]);
         }
+        self.record_painted(g.pixels());
         if self.spreadsheet_panel.pixels != g.pixels() {
             self.spreadsheet_panel.pixels = g.pixels().to_vec();
             let image = egui::ColorImage::new(

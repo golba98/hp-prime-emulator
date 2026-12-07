@@ -927,6 +927,7 @@ impl NativeTools {
             text(&mut image, "↑", 262, 24);
             text(&mut image, "↓", 262, 195);
         }
+        self.record_painted(image.pixels());
         let changed = self.statistics_panel.pixels != image.pixels();
         if changed {
             self.statistics_panel.pixels = image.pixels().to_vec();

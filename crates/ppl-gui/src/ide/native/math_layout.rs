@@ -211,6 +211,14 @@ impl MathLayout {
         }
     }
     pub fn paint(&self, grob: &mut Grob, x: i64, y: i64, selection: Range<usize>, cursor: usize) {
+        self.paint_content(grob, x, y, selection);
+        // Measured on the G1 firmware: the caret stands in the column before
+        // the insertion point and ends one row above the box.
+        let (cx, cy, h) = self.cursor(cursor);
+        grob.line(x + cx - 1, y + cy, x + cx - 1, y + cy + h - 2, 0);
+    }
+    /// The expression and its selection, without a caret.
+    pub fn paint_content(&self, grob: &mut Grob, x: i64, y: i64, selection: Range<usize>) {
         const SELECTION_COLOR: u32 = 0xb7d4f6;
         let selected =
             |source: &Range<usize>| source.start < selection.end && source.end > selection.start;
@@ -247,8 +255,6 @@ impl MathLayout {
         for r in &self.rules {
             grob.line(x + r.x, y + r.y, x + r.x + r.width, y + r.y + r.height, 0);
         }
-        let (cx, cy, h) = self.cursor(cursor);
-        grob.line(x + cx, y + cy, x + cx, y + cy + h, 0);
     }
 }
 fn literal(text: &str, start: usize, px: f32) -> MathLayout {

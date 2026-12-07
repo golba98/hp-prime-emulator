@@ -12,6 +12,7 @@ pub mod diag_parity;
 pub mod differential;
 pub mod doctor;
 pub mod gui;
+pub mod parity;
 pub mod run;
 pub mod test;
 
