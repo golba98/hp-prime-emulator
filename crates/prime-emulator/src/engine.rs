@@ -1,10 +1,9 @@
 //! One guest CPU thread: a Unicorn ARM engine over the shared guest memory,
 //! with the SVC dispatcher and fault hooks attached.
 //!
-//! The run loop advances in bounded instruction slices (`uc_emu_start` with
-//! an instruction count), so limits, heartbeat checks and stall detection
-//! all run between slices and an unbounded `emu_start` can never wedge the
-//! process.
+//! The run loop advances in bounded instruction slices (see [`crate::slice`]),
+//! so limits, heartbeat checks and stall detection all run between slices and
+//! an unbounded `emu_start` can never wedge the process.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -14,6 +13,7 @@ use unicorn_engine::{ArmCpuModel, RegisterARM, Unicorn, uc_error};
 
 use crate::memory::GuestMemory;
 use crate::services::{self, Registry, SharedState, UnsupportedPolicy};
+use crate::slice::{self, BlockBudget, SliceAccounting};
 use crate::trace::TraceHub;
 
 /// The firmware's spin/yield idiom, treated as a no-op that sets Z and
@@ -105,6 +105,9 @@ pub struct CpuThread {
     stopped: Arc<AtomicBool>,
     /// The `--lcd-watch` framebuffer hook is installed on this engine.
     lcd_hooked: bool,
+    /// How this engine's slices are bounded, and the budget of the current one.
+    accounting: SliceAccounting,
+    budget: Arc<BlockBudget>,
     _owner: crate::safepoint::OwnerLease,
 }
 
@@ -371,6 +374,12 @@ impl CpuThread {
             )?;
         }
 
+        let accounting = SliceAccounting::selected();
+        let budget = Arc::new(BlockBudget::default());
+        if accounting == SliceAccounting::Block {
+            slice::install(&mut engine, budget.clone())?;
+        }
+
         Ok(CpuThread {
             engine,
             _mem: mem,
@@ -385,6 +394,8 @@ impl CpuThread {
             sentinel_pc: None,
             stopped: Arc::new(AtomicBool::new(false)),
             lcd_hooked: false,
+            accounting,
+            budget,
             _owner: owner,
         })
     }
@@ -516,14 +527,21 @@ impl CpuThread {
                 failure = Some(uc_error::EXCEPTION);
                 break;
             }
-            let res = self.engine.emu_start(self.resume_addr(), 0, 0, 100_000);
-            match res {
+            let begin = self.resume_addr();
+            let run = slice::run(
+                &mut self.engine,
+                self.accounting,
+                &self.budget,
+                begin,
+                100_000,
+            );
+            match run.result {
                 Ok(()) => {
                     if self.hooks.stop.lock().unwrap().is_some() {
                         failure = Some(uc_error::EXCEPTION);
                         break;
                     }
-                    self.instructions += 100_000;
+                    self.instructions += run.executed.unwrap_or(0);
                     if self.pc() == SENTINEL {
                         break;
                     }
@@ -859,18 +877,28 @@ impl CpuThread {
         if self._shared.stopping() {
             return Ok(RunSliceOutcome::Stopped(StopReason::Requested));
         }
-        let res = self.engine.emu_start(self.resume_addr(), 0, 0, slice);
+        let begin = self.resume_addr();
+        let run = slice::run(
+            &mut self.engine,
+            self.accounting,
+            &self.budget,
+            begin,
+            slice,
+        );
+        let res = run.result;
         // Exact instruction accounting: a slice that returns without a stop
-        // reason ran exactly `slice` instructions; an interrupted slice ran
-        // fewer (unknown), so we conservatively add nothing and flag it.
-        if self.hooks.stop.lock().unwrap().is_none()
-            && self.hooks.pending.lock().unwrap().is_none()
-            && res.is_ok()
-        {
-            self.instructions += slice as u64;
-            self.counted_exact = true;
-        } else {
-            self.counted_exact = false;
+        // reason ran until its budget ended it, and that count is known; an
+        // interrupted slice ran fewer (unknown), so we conservatively add
+        // nothing and flag it.
+        match run.executed {
+            Some(executed)
+                if self.hooks.stop.lock().unwrap().is_none()
+                    && self.hooks.pending.lock().unwrap().is_none() =>
+            {
+                self.instructions += executed;
+                self.counted_exact = true;
+            }
+            _ => self.counted_exact = false,
         }
         publish_thread(
             &self.engine,
