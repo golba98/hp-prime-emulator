@@ -10,9 +10,16 @@
 //! A run never touches the user's profile: it makes one scratch directory,
 //! points `HOME`, the XDG directories and both calculator profiles into it,
 //! and refuses to start if that directory lies inside a real profile.
+// Without the firmware engine (Windows) only the case format, the mask and
+// the comparison are built and tested; nothing drives them.
+#![cfg_attr(not(unix), allow(dead_code))]
+
 use super::common::exit;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
+
+/// How often a match case is driven before it counts as differing.
+pub const MATCH_ATTEMPTS: usize = 3;
 
 pub const WIDTH: usize = 320;
 pub const HEIGHT: usize = 240;
@@ -274,6 +281,9 @@ struct CaseReport {
     /// The case is as expected: a match that matches, or a gap that differs.
     as_expected: bool,
     steps: Vec<StepReport>,
+    /// How many times the case was driven; more than one only for a match
+    /// case whose earlier attempts differed.
+    attempts: usize,
     /// Why the case could not be driven to its end.
     #[serde(skip_serializing_if = "Option::is_none")]
     error: Option<String>,
@@ -421,6 +431,10 @@ fn run_case(
 ) -> Result<CaseReport, String> {
     use ppl_gui::parity::{NativeCalculator, NativeFrame};
     let dir = out.join(&case.name);
+    // A second attempt starts from nothing, like the first.
+    if dir.exists() {
+        std::fs::remove_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    }
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     // Each case starts both calculators from fresh storage.
     let native_profile = dir.join("native-profile");
@@ -516,6 +530,7 @@ fn run_case(
         matches,
         as_expected: matches == (case.expect == Expect::Match),
         steps,
+        attempts: 1,
         error: None,
     })
 }
@@ -588,10 +603,46 @@ fn run_cases(inputs: &[PathBuf], out: Option<PathBuf>) -> Result<bool, String> {
     )?;
     let mut reports = Vec::new();
     for case in &cases {
+        // The firmware's screen varies between runs of the same keys: an
+        // emptied line was seen left with a caret that did not blink, where
+        // most runs showed none. Native is deterministic, so a match case
+        // that differs is driven again, and each attempt is reported.
+        let mut attempt = 1;
+        let outcome = loop {
+            let outcome = run_case(case, &options, &out, &mask);
+            let retry = case.expect == Expect::Match
+                && attempt < MATCH_ATTEMPTS
+                && outcome.as_ref().is_ok_and(|report| !report.matches);
+            if !retry {
+                break outcome;
+            }
+            // The frames of the attempt that differed are kept beside the
+            // case, so a retried case can still be examined.
+            let kept = out.join(format!("{}.attempt-{attempt}", case.name));
+            let _ = std::fs::rename(out.join(&case.name), &kept);
+            if let Ok(report) = &outcome {
+                let steps: Vec<String> = report
+                    .steps
+                    .iter()
+                    .filter(|step| step.verdict != "exact")
+                    .map(|step| format!("{}:{}", step.index, step.key))
+                    .collect();
+                eprintln!(
+                    "retry    {:<28} attempt {attempt} differed at {} (kept in {})",
+                    case.name,
+                    steps.join(", "),
+                    kept.display()
+                );
+            }
+            attempt += 1;
+        };
         // A case that cannot be driven to its end fails by itself; the
         // others still run.
-        let report = match run_case(case, &options, &out, &mask) {
-            Ok(report) => report,
+        let report = match outcome {
+            Ok(mut report) => {
+                report.attempts = attempt;
+                report
+            }
             Err(message) => {
                 println!("{:<8} {:<28} {message}", "ERROR", case.name);
                 reports.push(CaseReport {
@@ -601,6 +652,7 @@ fn run_cases(inputs: &[PathBuf], out: Option<PathBuf>) -> Result<bool, String> {
                     matches: false,
                     as_expected: false,
                     steps: Vec::new(),
+                    attempts: attempt,
                     error: Some(message),
                 });
                 continue;
@@ -623,7 +675,9 @@ fn run_cases(inputs: &[PathBuf], out: Option<PathBuf>) -> Result<bool, String> {
                 Expect::Match => "match",
                 Expect::Gap => "gap",
             },
-            if differing.is_empty() {
+            if differing.is_empty() && report.attempts > 1 {
+                format!("every screen exact (attempt {})", report.attempts)
+            } else if differing.is_empty() {
                 "every screen exact".to_string()
             } else {
                 format!("differs at {}", differing.join(", "))

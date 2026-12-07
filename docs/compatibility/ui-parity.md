@@ -24,6 +24,15 @@ keys on each, and compares the two 320x240 screens after every step.
   Nothing else is masked. The angle sign between them is compared.
 - **Blinking cursor.** The firmware screen is captured in each blink phase.
   The Native screen must equal one of them.
+- **Attempts.** The firmware's screen is not the same on every run of the
+  same keys. In 3 of 13 runs of `esc-on-home` it differed from the other ten.
+  The one run that was examined showed, after Esc emptied the line, a caret
+  left drawn that did not blink, where the other runs showed none. All three
+  happened while the whole suite was running; the cause was not found. Native
+  never draws a caret on an empty line. So a match case that differs is run
+  again, up to three times, and passes if one run is exact. The output names
+  each attempt that differed and keeps its frames in `<case>.attempt-N`, and
+  `summary.json` records the number of attempts.
 - **Pages without pixels.** Some Native pages are drawn with desktop widgets
   and have no 320x240 buffer. A step on such a page is reported as
   `not comparable`, and counts as a difference.
