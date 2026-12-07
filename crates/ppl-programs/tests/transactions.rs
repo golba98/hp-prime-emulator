@@ -132,6 +132,43 @@ fn fixture() -> (Prime, Arc<Mutex<Memory>>, tempfile::TempDir, Store) {
         store,
     )
 }
+/// Makes this test process see no configured firmware, whatever the machine
+/// running the tests has in its environment or in `firmware.toml`.
+fn without_configured_firmware() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        let empty = std::env::temp_dir().join("ppl-programs-tests-no-firmware.toml");
+        // SAFETY: every test that plans a replacement comes through here
+        // before the configuration is read, and `Once` holds the others back
+        // until the change is complete. Nothing in these tests reads the
+        // environment from C code.
+        unsafe {
+            std::env::set_var("PPL_CONFIG", &empty);
+            for key in [
+                "PPL_FIRMWARE_RUNNER",
+                "PPL_FIRMWARE",
+                "PPL_OS_ROM",
+                "PPL_FACTORY_A",
+                "PPL_FIRMWARE_INIT_DATA",
+            ] {
+                std::env::remove_var(key);
+            }
+        }
+        assert!(!empty.exists(), "{} must not exist", empty.display());
+        assert!(ppl_engine::checking::configured_firmware().is_none());
+    });
+}
+/// Plans a replacement through the production entry point. These tests are
+/// about the device transaction, so the source check must not depend on a
+/// firmware configured on this machine (it would also boot it for each plan).
+fn prepare(
+    prime: &mut Prime,
+    image: &ProgramImage,
+    store: &Store,
+) -> ppl_programs::Result<replacement::Plan> {
+    without_configured_firmware();
+    replacement::prepare(prime, image, store)
+}
 fn image(text: &str) -> ProgramImage {
     ProgramImage::new("ZZT_TEST", Source::text(text, "ZZT_TEST").unwrap()).unwrap()
 }
@@ -178,13 +215,13 @@ fn indeterminate_upload_survives_process_restart_and_blocks_retries() {
 fn cancelled_replacement_keeps_backup_and_allows_a_fresh_plan() {
     let (mut p, m, dir, s) = fixture();
     put(&m, "ZZT_TEST", OLD);
-    let plan = replacement::prepare(&mut p, &image(NEW), &s).unwrap();
+    let plan = prepare(&mut p, &image(NEW), &s).unwrap();
     let id = plan.operation_id.clone();
     replacement::cancel_prepared(&s, &id).unwrap();
     let reopened = Store::new(dir.path());
     assert_eq!(reopened.load(&id).unwrap().state, "not_submitted");
     assert!(replacement::apply(&mut p, &reopened, &id, true).is_err());
-    let next = replacement::prepare(&mut p, &image(NEW), &reopened).unwrap();
+    let next = prepare(&mut p, &image(NEW), &reopened).unwrap();
     assert_ne!(next.operation_id, id);
     assert_eq!(
         s.backups(&s.load(&id).unwrap()).unwrap()[0].data,
@@ -209,7 +246,7 @@ fn cancellation_cannot_clear_authorization_or_uncertain_submission() {
     for mode in 0..3 {
         let (mut p, m, _dir, s) = fixture();
         put(&m, "ZZT_TEST", OLD);
-        let plan = replacement::prepare(&mut p, &image(NEW), &s).unwrap();
+        let plan = prepare(&mut p, &image(NEW), &s).unwrap();
         let mut op = s.load(&plan.operation_id).unwrap();
         match mode {
             0 => op.authorization = Some("explicit_replacement_plan".into()),
@@ -237,7 +274,7 @@ fn cancellation_cannot_clear_authorization_or_uncertain_submission() {
 fn replacement_requires_review_and_changed_destination_never_inherits_authorization() {
     let (mut p, m, _dir, s) = fixture();
     put(&m, "ZZT_TEST", OLD);
-    let plan = replacement::prepare(&mut p, &image(NEW), &s).unwrap();
+    let plan = prepare(&mut p, &image(NEW), &s).unwrap();
     assert!(
         !m.lock()
             .unwrap()
@@ -261,7 +298,7 @@ fn replacement_sends_one_delete_and_one_create_and_keeps_sentinel_and_backup() {
     let (mut p, m, _dir, s) = fixture();
     put(&m, "ZZT_TEST", OLD);
     put(&m, "SENTINEL", "keep");
-    let plan = replacement::prepare(&mut p, &image(NEW), &s).unwrap();
+    let plan = prepare(&mut p, &image(NEW), &s).unwrap();
     let result = replacement::apply(&mut p, &s, &plan.operation_id, true).unwrap();
     assert_eq!(result["phase"], "completed");
     let m = m.lock().unwrap();
@@ -289,7 +326,7 @@ fn refused_large_replacement_sends_no_requests_or_mutations() {
         .unwrap(),
     )
     .unwrap();
-    assert!(replacement::prepare(&mut p, &image, &s).is_err());
+    assert!(prepare(&mut p, &image, &s).is_err());
     assert!(m.lock().unwrap().sent.is_empty());
 }
 #[test]
@@ -297,7 +334,7 @@ fn ignored_deletion_stops_replacement_before_upload() {
     let (mut p, m, _dir, s) = fixture();
     put(&m, "ZZT_TEST", OLD);
     m.lock().unwrap().ignore_delete = true;
-    let plan = replacement::prepare(&mut p, &image(NEW), &s).unwrap();
+    let plan = prepare(&mut p, &image(NEW), &s).unwrap();
     assert!(replacement::apply(&mut p, &s, &plan.operation_id, true).is_err());
     assert!(!m.lock().unwrap().sent.iter().any(|(c, _)| *c == 0xf7));
     assert_eq!(s.load(&plan.operation_id).unwrap().state, "unresolved");

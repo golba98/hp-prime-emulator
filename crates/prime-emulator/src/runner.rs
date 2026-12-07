@@ -45,6 +45,11 @@ pub struct RunConfig {
     pub on_unsupported: UnsupportedPolicy,
     /// Minimum GetEvent-with-input returns before declaring a heartbeat.
     pub heartbeat_min_events: u32,
+    /// Main-owner instructions that must also be counted before a heartbeat
+    /// is declared (0 = none). The count holds whole uninterrupted slices
+    /// only, so how far it has got when the events arrive depends on the
+    /// host's speed; a run that needs it as evidence waits for it here.
+    pub heartbeat_min_instructions: u64,
     /// Inject one key press every N ms (None = no injection).
     pub inject_key: Option<(u16, u64)>,
     /// Virtual IRQ tick interval in ms (large = effectively disabled).
@@ -83,6 +88,7 @@ impl Default for RunConfig {
             max_seconds: 30.0,
             on_unsupported: UnsupportedPolicy::Stop,
             heartbeat_min_events: 3,
+            heartbeat_min_instructions: 0,
             inject_key: None,
             irq_tick_ms: 10,
             watches: Vec::new(),
@@ -559,7 +565,9 @@ pub fn run_with_session(
         // batch. The handler bumps the total; we require the guest to have
         // re-entered it from the same loop, which call-site counters show.
         let delivered = shared.input_delivered();
-        if delivered >= cfg.heartbeat_min_events {
+        if delivered >= cfg.heartbeat_min_events
+            && cpu.instructions >= cfg.heartbeat_min_instructions
+        {
             let sites = trace.call_sites();
             let getev = sites
                 .iter()

@@ -879,6 +879,7 @@ fn run(a: RunArgs) -> i32 {
         max_seconds: a.max_seconds,
         on_unsupported: policy,
         heartbeat_min_events: a.heartbeat_min_events,
+        heartbeat_min_instructions: 0,
         irq_tick_ms: a.irq_tick_ms,
         inject_key,
         watches: a
