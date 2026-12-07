@@ -843,8 +843,28 @@ exit 0
         assert_eq!(r.timings["capture_truncated"], true);
         assert!(d.path().join("unrelated").is_file());
     }
+    /// Scheduler state of a process: `None` once it is gone, `Some('Z')` while
+    /// it is a zombie.
+    fn process_state(pid: i32) -> Option<char> {
+        #[cfg(target_os = "linux")]
+        let state = std::fs::read_to_string(format!("/proc/{pid}/stat"))
+            .ok()?
+            .split_whitespace()
+            .nth(2)?
+            .to_owned();
+        // No /proc outside Linux: ps prints nothing for a PID that is gone.
+        #[cfg(not(target_os = "linux"))]
+        let state = String::from_utf8(
+            Command::new("ps")
+                .args(["-o", "stat=", "-p", &pid.to_string()])
+                .output()
+                .ok()?
+                .stdout,
+        )
+        .ok()?;
+        state.trim().chars().next()
+    }
     #[test]
-    #[cfg(target_os = "linux")] // Inspects descendants through /proc.
     fn cancellation_during_process_and_missing_explicit_runner() {
         let _fixture_lock = FIXTURES.lock().unwrap();
         let (dir, source, options) = fixture("hang");
@@ -859,8 +879,9 @@ exit 0
         }
         // The fixture publishes its own PID and the child it actually started.
         // Linux sandboxes can expose /proc/PID/stat without the optional
-        // /proc/PID/task/PID/children interface. Do not infer startup from that
-        // interface: retain the same real descendant-cleanup acceptance here.
+        // /proc/PID/task/PID/children interface, and macOS has no /proc. Do not
+        // infer startup from that interface: retain the same real
+        // descendant-cleanup acceptance here.
         let ready = std::fs::read_to_string(dir.path().join("ready")).unwrap();
         let pids: Vec<i32> = ready
             .split_whitespace()
@@ -870,14 +891,8 @@ exit 0
         let pid = pids[0];
         let descendant = pids[1];
         assert_ne!(pid, descendant);
-        let child_state = std::fs::read_to_string(format!("/proc/{descendant}/stat"))
-            .unwrap()
-            .split_whitespace()
-            .nth(2)
-            .unwrap()
-            .to_owned();
-        assert_ne!(
-            child_state, "Z",
+        assert!(
+            process_state(descendant).is_some_and(|state| state != 'Z'),
             "fixture child must be alive before cancel"
         );
         let stopped = Instant::now();
@@ -885,10 +900,9 @@ exit 0
         let report = worker.join().unwrap();
         assert_eq!(report.status, Status::Cancelled);
         assert!(stopped.elapsed() < Duration::from_secs(4));
-        assert!(!Path::new(&format!("/proc/{pid}")).exists());
-        let state = std::fs::read_to_string(format!("/proc/{descendant}/stat"));
+        assert_eq!(process_state(pid), None, "helper {pid} was not reaped");
         assert!(
-            state.is_err() || state.unwrap().split_whitespace().nth(2) == Some("Z"),
+            process_state(descendant).is_none_or(|state| state == 'Z'),
             "running orphan descendant {descendant}"
         );
         let (_dir, source, mut options) = fixture("valid");

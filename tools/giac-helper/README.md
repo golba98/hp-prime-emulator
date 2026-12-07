@@ -9,6 +9,12 @@ on Fedora, `libgiac-dev` on Debian), then run `bash tools/giac-helper/build.sh`.
 Set `PPL_CAS_HELPER` to the resulting absolute executable path. `CPPFLAGS`,
 `LDFLAGS`, `CXX`, and `PPL_CAS_OUTPUT` allow a user-owned installation prefix.
 
+The helper is untested on macOS. Homebrew has no Giac formula (checked
+2026-12-07), so there is no package to install. A Giac built from source would
+have to be supplied through `CPPFLAGS` and `LDFLAGS`; that has not been tried.
+Without the helper, the rest of the application works and CAS requests report
+that the helper is unavailable.
+
 Giac is GPLv3 software with commercial licensing available from its authors.
 This helper's source is GPL-3.0-or-later; its executable and dependencies must
 be distributed with their required licenses and source. It is an optional

@@ -154,6 +154,7 @@ fn run_once(cfg: &CalcVerifyConfig, label: &str, expression: &str) -> Result<Run
         max_seconds: cfg.max_seconds,
         on_unsupported: UnsupportedPolicy::Stop,
         heartbeat_min_events: 3,
+        heartbeat_min_instructions: 0,
         inject_key: None,
         irq_tick_ms: 10,
         watches: Vec::new(),

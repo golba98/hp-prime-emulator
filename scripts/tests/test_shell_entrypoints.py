@@ -10,23 +10,27 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def fake_cargo(directory):
+    """Put a cargo that reports its call first on PATH; return the environment."""
+    cargo = directory / "cargo"
+    cargo.write_text(
+        "#!/usr/bin/env python3\n"
+        "import json, os, sys\n"
+        "print(json.dumps({'args': sys.argv[1:], 'cwd': os.getcwd(), "
+        "'target': os.environ['CARGO_TARGET_DIR']}))\n"
+        "sys.exit(int(os.environ.get('FAKE_CARGO_EXIT', '0')))\n"
+    )
+    cargo.chmod(0o755)
+    environment = dict(os.environ, PATH=f"{directory}:{os.environ['PATH']}")
+    environment.pop("CARGO_TARGET_DIR", None)
+    return environment
+
+
 class ShellEntrypointTests(unittest.TestCase):
     def test_cargo_arguments_directory_target_and_exit_code(self):
         with tempfile.TemporaryDirectory(prefix="prime scripts ") as temporary:
             directory = Path(temporary)
-            cargo = directory / "cargo"
-            cargo.write_text(
-                "#!/usr/bin/env python3\n"
-                "import json, os, sys\n"
-                "print(json.dumps({'args': sys.argv[1:], 'cwd': os.getcwd(), "
-                "'target': os.environ['CARGO_TARGET_DIR']}))\n"
-                "sys.exit(int(os.environ.get('FAKE_CARGO_EXIT', '0')))\n"
-            )
-            cargo.chmod(0o755)
-            environment = dict(
-                os.environ, PATH=f"{directory}:{os.environ['PATH']}"
-            )
-            environment.pop("CARGO_TARGET_DIR", None)
+            environment = fake_cargo(directory)
             canonical_root = Path(
                 subprocess.check_output(
                     [
@@ -73,6 +77,96 @@ class ShellEntrypointTests(unittest.TestCase):
                 timeout=10,
             )
             self.assertEqual(result.returncode, 37)
+
+    def test_explicit_target_is_made_canonical_before_it_exists(self):
+        # GNU `realpath -m` is not available on macOS; the script must still
+        # accept a target that does not exist yet, absolute or relative.
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary).resolve()
+            self.assertNotIn(" ", str(directory))
+            environment = fake_cargo(directory)
+            for name, spelling in (
+                ("absolute", str(directory / "missing" / ".." / "absolute")),
+                ("relative", os.path.relpath(directory / "relative", ROOT)),
+            ):
+                expected = directory / name
+                self.assertFalse(expected.exists())
+                result = subprocess.run(
+                    [str(ROOT / "scripts/emulator/run.sh"), "check"],
+                    cwd=directory,
+                    env=dict(environment, CARGO_TARGET_DIR=spelling),
+                    capture_output=True,
+                    text=True,
+                    timeout=10,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(
+                    json.loads(result.stdout)["target"], str(expected)
+                )
+                self.assertTrue(expected.is_dir())
+            self.assertFalse((directory / "missing").exists())
+
+    def test_target_with_a_space_is_refused_and_not_created(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary).resolve()
+            environment = fake_cargo(directory)
+            target = directory / "has space" / "target"
+            result = subprocess.run(
+                [str(ROOT / "scripts/emulator/run.sh"), "check"],
+                env=dict(environment, CARGO_TARGET_DIR=str(target)),
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("space-free CARGO_TARGET_DIR", result.stderr)
+            self.assertEqual(result.stdout, "")
+            self.assertFalse(target.parent.exists())
+
+    def test_giac_helper_build_runs_beside_its_source_through_a_symlink(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary).resolve()
+            compiler = directory / "c++"
+            compiler.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, os, sys\n"
+                "print(json.dumps({'args': sys.argv[1:], "
+                "'cwd': os.getcwd()}))\n"
+            )
+            compiler.chmod(0o755)
+            link = directory / "build-giac-helper"
+            link.symlink_to(ROOT / "tools/giac-helper/build.sh")
+            output = directory / "helper"
+            environment = dict(
+                os.environ,
+                PATH=f"{directory}:{os.environ['PATH']}",
+                PPL_CAS_OUTPUT=str(output),
+            )
+            for name in ("CXX", "CPPFLAGS", "LDFLAGS"):
+                environment.pop(name, None)
+            result = subprocess.run(
+                ["bash", str(link)],
+                cwd=directory,
+                env=environment,
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            value = json.loads(result.stdout)
+            self.assertEqual(Path(value["cwd"]), ROOT / "tools/giac-helper")
+            self.assertEqual(
+                value["args"],
+                [
+                    "-std=c++17",
+                    "-O2",
+                    "-DHAVE_CONFIG_H",
+                    "main.cc",
+                    "-lgiac",
+                    "-o",
+                    str(output),
+                ],
+            )
 
     def test_factory_extraction_offset_spaces_and_non_overwrite_flag(self):
         with tempfile.TemporaryDirectory(prefix="prime factory ") as temporary:

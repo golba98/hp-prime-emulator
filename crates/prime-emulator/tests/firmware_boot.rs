@@ -18,6 +18,10 @@ fn firmware_path() -> Option<std::path::PathBuf> {
     }
 }
 
+/// Instructions the main owner must have counted for the run to be evidence
+/// of real execution.
+const MIN_INSTRUCTIONS: u64 = 5_000_000;
+
 #[test]
 fn real_firmware_executes_and_reports_progress() {
     let Some(firmware) = firmware_path() else {
@@ -43,6 +47,11 @@ fn real_firmware_executes_and_reports_progress() {
         max_seconds: 240.0,
         on_unsupported: UnsupportedPolicy::ZeroReturn,
         heartbeat_min_events: 3,
+        // The three keys arrive on wall-clock time, and how many instructions
+        // the main owner has counted by then depends on the host's speed. The
+        // run goes on until this many are counted, so the gate below tests
+        // what was executed and not how fast.
+        heartbeat_min_instructions: MIN_INSTRUCTIONS,
         // M3: headless input source — one ON-key press every 250 ms with
         // the verified device keycode semantics (0x83 down+up pair).
         inject_key: Some((0x83, 250)),
@@ -68,7 +77,7 @@ fn real_firmware_executes_and_reports_progress() {
     assert_eq!(r.segments.len(), 1, "single PT_LOAD expected");
     assert_eq!(r.segments[0].vaddr, 0x3060_0000);
     assert!(
-        r.instructions >= 5_000_000,
+        r.instructions >= MIN_INSTRUCTIONS,
         "firmware must execute millions of instructions, got {}",
         r.instructions
     );

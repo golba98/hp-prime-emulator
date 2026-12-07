@@ -261,5 +261,6 @@ as its fallback.
 - Firmware-backend Run of a valid program can still end with "Firmware
   runtime: Unsupported" while the calculator screen shows the right value
   (runtime-evidence capture, outside diagnostics).
-- Verified on Linux (the managed runner); it builds on macOS but is not yet
-  validated there.
+- Verified on Linux (the managed runner). On macOS (Apple Silicon,
+  2026-12-07) `ppl diag-parity capture` with `--engine session` and
+  `--engine direct` gave the stored local-firmware result for all 75 cases.

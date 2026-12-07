@@ -995,6 +995,8 @@ mod tests {
         assert!(validate_result(&hardware_report("timer_irq"), &build, "unknown").is_err());
     }
     #[test]
+    // FullSystem launches QEMU in a Linux container; elsewhere `execute` only
+    // returns the unsupported-platform error.
     #[cfg(target_os = "linux")]
     fn invalid_and_cancelled_launches_leave_no_output() {
         let root = tempfile::tempdir().unwrap();
