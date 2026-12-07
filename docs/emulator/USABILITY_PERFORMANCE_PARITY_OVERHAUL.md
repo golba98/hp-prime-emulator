@@ -442,8 +442,9 @@ Validation (final production code, local firmware 15751 where applicable):
    observer only with version-matched evidence; never bypass its guard.
 6. **Setup/platforms:** resource pickers, validation, saved configuration and
    actionable unavailable/helper-version errors are implemented. Firmware mode
-   remains Linux-only and requires user-supplied resources. Automatic packaging,
-   OS dependency installation and other-platform firmware ports are not claimed.
+   requires user-supplied resources. It was verified on Linux only when this
+   was written; since 2026-12-07 it is also verified on macOS (Apple Silicon).
+   Automatic packaging and OS dependency installation are not claimed.
    Build/install matching `ppl` and `prime-emulator` binaries: desktop Text uses
    session protocol **4**, and older helpers are rejected with an explanation.
 

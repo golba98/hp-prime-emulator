@@ -5,13 +5,16 @@
 
 Write, check, debug, and run HP Prime PPL programs on your desktop. The project includes a graphical editor, a native Rust execution engine, and a CLI for working with programs and a connected calculator.
 
-The native engine runs without a calculator or firmware files. An optional backend runs separately supplied HP Prime G1 firmware; it is verified on Linux, and it builds on macOS, where running it is still being validated. This is an independent project and is not affiliated with HP.
+The native engine runs without a calculator or firmware files. An optional backend runs separately supplied HP Prime G1 firmware; it is verified on Linux and on macOS (Apple Silicon). This is an independent project and is not affiliated with HP.
 
 ![PPL editor and calculator display](assets/ide-display-output.png)
 
 ## Build and open the GUI
 
-Install stable Rust with Cargo, your platform's C/C++ build tools, and HID development dependencies. Linux builds need `pkg-config` and `libudev` development files. The GUI needs a graphical desktop session.
+Install stable Rust with Cargo, your platform's C/C++ build tools, and HID development dependencies. The GUI needs a graphical desktop session.
+
+- **Linux:** `pkg-config` and `libudev` development files.
+- **macOS:** the Xcode Command Line Tools (`xcode-select --install`) and CMake (for example `brew install cmake`), which builds the bundled Unicorn used by the firmware backend. The USB code builds without extra packages (it uses IOKit).
 
 From the repository directory:
 
@@ -27,6 +30,14 @@ cargo run --release --bin ppl -- gui examples/FIREWORKS.hpprgm
 ```
 
 The IDE uses the native engine. It is separate from the viewer for a physical calculator.
+
+The optional firmware engine runs in a helper program, `prime-emulator`, which must sit beside `ppl`. Build both together:
+
+```bash
+cargo build --release --bin ppl --bin prime-emulator
+```
+
+`ppl doctor --engine firmware` then reports which of your own firmware files are still missing; see [Compatibility](#compatibility) for the setup guide.
 
 **Full Calculator** keeps the housing, LCD and keypad together as the panel shrinks; **Expand** makes the keys larger, and **Screen Only** remains an explicit display mode. The Native calculator provides Home expression evaluation, typed Ans, separate Home/CAS histories, a program catalog populated from the current editor tabs, and local calculator app workflows. Settings, variables and calculator drafts are saved in its Native profile. App and navigation coverage remains incomplete; Native does not run the G1 firmware.
 

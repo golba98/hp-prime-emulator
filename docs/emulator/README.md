@@ -5,8 +5,8 @@ exposes genuine firmware compilation and execution alongside the independent
 native Rust engine. Firmware assets are supplied locally and are not distributed.
 
 Start with the [unified CLI report](M8_UNIFIED_CLI_REPORT.md). Firmware execution
-is verified on Linux. It also builds on macOS (Apple Silicon), where running it
-is still being validated. The desktop IDE offers both engines: Native PPL, and
+is verified on Linux and on macOS (Apple Silicon; see
+[macOS](#macos-apple-silicon)). The desktop IDE offers both engines: Native PPL, and
 G1 Firmware, a live original-firmware calculator ([M12](M12_FULL_CALCULATOR_REPORT.md)).
 
 ## Native calculator fonts
@@ -149,3 +149,71 @@ calculator, install dependencies or change resources. Helper protocol and
 firmware observation capabilities are explicitly **not checked** by preflight;
 the actual session negotiates those at startup. A valid ELF header is only a
 header check, not a verified firmware execution result.
+
+### macOS (Apple Silicon)
+
+Build the CLI and the helper together; the helper must sit beside `ppl`:
+
+```bash
+cargo build --release --bin ppl --bin prime-emulator
+```
+
+This needs the Xcode Command Line Tools and CMake (Unicorn is built from its
+bundled source). `scripts/emulator/prepare_factory_a.sh` also needs mtools
+(`brew install mtools`). Settings are read from
+`~/.config/hp-prime-emulator/firmware.toml`, as on Linux.
+
+**Slice accounting.** The emulator runs the guest in bounded slices. Unicorn's
+own bound (`uc_emu_start` with an instruction count) calls a hook on every
+instruction, and on Apple Silicon Unicorn 2.1.5 wraps each hook call in the
+thread's JIT write-protection switch. Measured on an M1 Pro, that left about
+18 million guest instructions per second and 95% of CPU time in the hook
+path. The firmware's animated first-run screen then never goes idle, and a
+boot from factory resources fails with:
+
+```text
+boot event loop was not ready within 60s (display located, pump idle true,
+main waits 0, pump entries 236, timer deliveries 235)
+```
+
+On Apple Silicon the emulator therefore bounds a slice with one hook per
+translated block (`crates/prime-emulator/src/slice.rs`). A slice ends at the
+first block boundary at or after its budget, and its instruction count stays
+exact: the per-block counts were checked against Unicorn's own per-instruction
+count over 25 million blocks of a real firmware boot. Slices shorter than
+1,024 instructions (single steps) still use Unicorn's count and end on the
+exact instruction. Other platforms keep Unicorn's count throughout.
+`PRIME_EMULATOR_SLICE_ACCOUNTING=block` or `=instruction` selects either on
+any platform; with real firmware, block accounting has only been run on
+macOS.
+
+A longer slice can therefore run up to one block (at most 512 instructions) past its
+budget: the run loop's slices of 10,000 to 200,000 instructions, including
+those of owners restored from a live image. The extra instructions are
+counted, and the slice still ends between two instructions, where an
+execution image can be taken. `crates/prime-emulator/tests/slice_restore.rs`
+checks under both accountings, on every platform, that an image saved after
+such a slice continues in a fresh owner exactly as single-stepping does. The
+synthetic snapshot engines do not use block accounting; they keep Unicorn's
+exact count.
+
+A busy PPL loop ran at about 30 million guest instructions per second with
+block accounting and about 7 million with Unicorn's count (M1 Pro).
+
+**Verified on 2026-12-07** (macOS 27.2, M1 Pro, firmware 2.4.2 of 2026-09-09,
+bundled Unicorn 2.1.5):
+
+- `ppl doctor --engine firmware` passes; `ppl run` gives the same printed
+  output as the native engine for `examples/HELLO.ppl`, and 49 for
+  `examples/SQUARE.ppl --entry SQUARE --args '[7]'` on both engines.
+- `ppl diag-parity capture` with `--engine session` and `--engine direct`
+  gives the stored Linux result for all 75 corpus cases.
+- A timeout (`--max-time 0.25`, exit 4) and Ctrl-C (exit 130) each leave no
+  `prime-emulator` process; the helper runs in its own process group.
+- The G1 Firmware engine in `ppl calc` boots to Home, takes keys, and leaves
+  no helper when the window closes.
+- With the `PRIME_TEST_*` variables set, the `prime-emulator` test suite
+  (`--release`, `--test-threads=1`) gives 480 passed and 3 ignored, and the
+  `ppl-cli` suites `firmware_direct_check` and `firmware_engines` give 6
+  passed. The ignored tests are one timing measurement and the two
+  file-compatibility tests that need `PRIME_FILE_COMPAT_OUT`.

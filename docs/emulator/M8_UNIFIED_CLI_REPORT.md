@@ -271,7 +271,10 @@ is absent. Measured Ctrl-C-to-exit latency was **90.5 ms**.
 Source/stdin loading and native compilation are synchronous. Native cancellation
 is observed at compiler/VM checkpoints, not by forcibly terminating Rust threads.
 The process supervisor and verified platform are Fedora/Linux; other platforms
-have not been validated by M8.
+have not been validated by M8. Later status (2026-12-07): the same supervisor
+runs on macOS (Apple Silicon). Its process-group cancellation tests pass there
+with a stand-in helper and with original firmware; see
+[macOS](README.md#macos-apple-silicon).
 
 ## 11. Exit mapping
 
@@ -407,7 +410,7 @@ export PRIME_TEST_FIRMWARE="$FW/fat/armfir.elf"
 export PRIME_TEST_OS_ROM="$FW/PRIME_OS.ROM"
 export PRIME_TEST_FACTORY_A="$PWD/scratch/research/m7-private/factory/A"
 export PRIME_TEST_INIT_DATA="$PWD/scratch/research/m7-private/initial-ready/data"
-export PRIME_TEST_RUNNER="$PWD/../.cache/prime-emulator-target/release/prime-emulator"
+export PRIME_TEST_RUNNER="$PWD/../.cache/prime-emulator-target-compact/release/prime-emulator"
 export PRIME_TEST_UNIFIED_OUT="$PWD/scratch/research/m8-private/reproduction"
 
 scripts/emulator/run.sh build --release --bin ppl --bin prime-emulator
@@ -468,5 +471,7 @@ existing Markdown ignore pattern is unchanged. Earlier warnings about ignored
 reports describe their pre-publication state. Proprietary firmware, raw guest
 drives remain uncommitted. A subsequent user-requested save tracks the existing
 hashed-device ownership receipts and transfer ledger without altering their data.
-The firmware process backend is Linux-only. Other platforms retain the native
-engine and receive an explicit unsupported-platform result for firmware requests.
+The firmware process backend is verified on Linux and, since 2026-12-07, on
+macOS (Apple Silicon). Windows
+retains the native engine and receives an explicit unsupported-platform result
+for firmware requests.
