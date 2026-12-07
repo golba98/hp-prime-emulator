@@ -1,0 +1,4 @@
+name = "gap-function-symbolic"
+expect = "gap"
+reason = "Function Symbolic View: titles, fields and menu match, but the selected row and the scroll bar are shaded differently."
+steps = ["SYMB"]

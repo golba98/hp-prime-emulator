@@ -188,3 +188,64 @@ fn the_clock_uses_the_calculator_digits_and_the_battery_stands_beside_it() {
     assert_eq!(titled.get(304, 11), Some(0x00ff00));
     chrome::set_status("", ppl_vm::AngleMode::Radians);
 }
+
+#[test]
+fn a_home_error_is_a_message_box_over_home_with_ok_as_the_only_key() {
+    assert_eq!(
+        chrome::home_error_text("Error: Invalid input (expected an expression, found `;`)"),
+        "Error: Syntax Error"
+    );
+    assert_eq!(
+        chrome::home_error_text("Error: Bad argument type\nat line 1"),
+        "Error: Bad argument type"
+    );
+    assert_eq!(
+        chrome::home_error_text("Division by zero"),
+        "Error: Division by zero"
+    );
+
+    let mut state = with_history(1);
+    state.edit(|e| e.type_text("2+"));
+    let plain = state.screen().unwrap();
+    state.message_box = Some("Error: Syntax Error".into());
+    let boxed = state.screen().unwrap();
+    // A black frame on the firmware's rows, with its shadow below.
+    let frame = (0..320)
+        .filter(|&x| boxed.get(x, 95) == Some(0))
+        .collect::<Vec<_>>();
+    assert!(frame.len() > 100, "{}", frame.len());
+    let (left, right) = (frame[0], *frame.last().unwrap());
+    assert_eq!(boxed.get(left, 141), Some(0));
+    assert_eq!(boxed.get(left + 1, 142), Some(0x898989));
+    assert_eq!(boxed.get(right + 2, 143), Some(0xe1e1e1));
+    assert_eq!(boxed.get(left + 3, 98), Some(0xe8f1f6));
+    // The history, the title bar and the typed line stay as they were.
+    for (x, y) in [(5, 10), (160, 30), (3, 190)] {
+        assert_eq!(boxed.get(x, y), plain.get(x, y), "({x}, {y})");
+    }
+    // The menu is OK alone: the Sto key has lost its label.
+    assert_ne!(
+        (0..53).map(|x| boxed.get(x, 230)).collect::<Vec<_>>(),
+        (0..53).map(|x| plain.get(x, 230)).collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn cas_home_keeps_the_application_title_and_adds_the_cas_mark() {
+    let mut state = with_history(0);
+    state.app_title = "Function".into();
+    let plain = state.screen().unwrap();
+    state.cas_mode = true;
+    let cas = state.screen().unwrap();
+    let white = |screen: &Grob| {
+        (15..32)
+            .flat_map(|x| (10..17).map(move |y| (x, y)))
+            .filter(|&(x, y)| screen.get(x, y) == Some(0xffffff))
+            .count()
+    };
+    assert_eq!((white(&plain), white(&cas)), (0, 46));
+    // The title itself is unchanged.
+    for x in 120..200 {
+        assert_eq!(cas.get(x, 8), plain.get(x, 8), "{x}");
+    }
+}

@@ -365,6 +365,15 @@ impl IdeDesktopApp {
             }
             return;
         }
+        // The Home error box takes the keys: OK (Enter), Esc or ON closes it.
+        if self.state.native.message_box.is_some() && self.native_tools.page.is_none() {
+            if matches!(press.code, Some(KEY_ESC | KEY_ENTER | KEY_ON)) {
+                self.state.native.message_box = None;
+                self.state.native.touch_view();
+                ctx.request_repaint();
+            }
+            return;
+        }
         if press.code == Some(KEY_ON)
             && matches!(owner, InputOwner::CalculatorModal | InputOwner::Program)
         {
@@ -784,6 +793,16 @@ impl IdeDesktopApp {
                     if double {
                         self.run_native_selected(ctx);
                     }
+                }
+            }
+            NativeView::Home if self.state.native.message_box.is_some() => {
+                // Only OK, the last menu key, answers the error box.
+                if pressed
+                    && touch.y >= 220
+                    && crate::ide::native::chrome::softkey_index(touch.x) == 5
+                {
+                    self.state.native.message_box = None;
+                    self.state.native.touch_view();
                 }
             }
             NativeView::Home if touch.y >= 220 && pressed => {
@@ -1857,6 +1876,8 @@ impl IdeDesktopApp {
         if self.finish_math_entry(true, ctx) {
             return;
         }
+        // A new evaluation never starts under an earlier error box.
+        self.state.native.message_box = None;
         let expression = match self
             .state
             .native
@@ -1870,7 +1891,10 @@ impl IdeDesktopApp {
                     serde_json::json!({"status":"error","error":error,"result":null,"typed_result":null}),
                 );
                 self.state.native.caller = NativeCaller::Home;
-                self.state.native.set_view(NativeView::Error);
+                // The G1 reports a Home error in a message box over Home.
+                self.state.native.message_box =
+                    Some(crate::ide::native::chrome::home_error_text(&error));
+                self.state.native.touch_view();
                 self.state.status_message = error;
                 ctx.request_repaint();
                 return;
@@ -1942,7 +1966,19 @@ impl IdeDesktopApp {
         };
         self.state.native.outcome_handled = true;
         self.state.native.error = error.clone();
-        if let Some(expression) = home_expression {
+        if let Some(expression) = home_expression.clone()
+            && home_evaluation
+            && let Some(error) = &error
+        {
+            // The G1 reports a Home error in a message box over Home: no
+            // history entry, and the entry line keeps what was typed.
+            self.state.native.caller = NativeCaller::Home;
+            self.state.native.edit(|e| e.set_text(&expression));
+            self.state.native.message_box =
+                Some(crate::ide::native::chrome::home_error_text(error));
+            self.state.native.set_view(NativeView::Home);
+            self.state.vm_state = crate::ide::VmExecutionState::Idle;
+        } else if let Some(expression) = home_expression {
             self.state.native.add_history(
                 expression.clone(),
                 error.clone().or(value.clone()).unwrap_or_default(),

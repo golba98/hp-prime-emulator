@@ -1,0 +1,4 @@
+name = "gap-error-box-sign"
+expect = "gap"
+reason = "A Home error: the message box, its text, the OK key and the keys that close it follow the G1; the round error sign is HP's artwork, so Native PPL draws its own and those pixels differ."
+steps = ["2", "+", "ENTER", "ESC", "ENTER", "ENTER", "1", "F6", "ESC"]

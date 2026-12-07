@@ -10,6 +10,7 @@
     "docs/compatibility/hpprgm-file-compat.md",
     "docs/compatibility/matrix.md",
     "docs/compatibility/native-location-parity.md",
+    "docs/compatibility/ui-parity.md",
     "docs/development/SCRIPTS.md",
     "docs/development/native-catalog-routing.md",
     "docs/development/native-graphics-data.md",

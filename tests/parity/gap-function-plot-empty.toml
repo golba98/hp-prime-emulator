@@ -1,0 +1,4 @@
+name = "gap-function-plot-empty"
+expect = "gap"
+reason = "Plot with no function checked: the G1 shows the message No functions checked and then an empty plot; Native PPL draws its plot with desktop widgets and shows no message."
+steps = ["PLOT"]

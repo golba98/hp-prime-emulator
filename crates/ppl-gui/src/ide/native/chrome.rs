@@ -120,6 +120,22 @@ pub fn softkeys_with_menus(screen: &mut Grob, labels: &[&str; 6], menus: &[usize
         let text = arrow.unwrap_or(if calculator_font { &with_glyph } else { label });
         let text_width = measure(text, 14.);
         let width = text_width + if arrow.is_some() { 8 } else { 0 };
+        if calculator_font && width > end - start - 1 {
+            // Measured on the G1 firmware: a label wider than its key starts
+            // four pixels inside it and its ink is cut at the key's edge,
+            // through a glyph if need be.
+            let (inner_left, inner_right) = (start + 1, end - 1);
+            let mut area = screen.sub(inner_left, 221, inner_right + 1, 239);
+            draw_text(&mut area, text, 4, 1, 14., 0xefefef, None, None);
+            for y in 0..18 {
+                for x in 0..=(inner_right - inner_left) {
+                    if let Some(color) = area.get(x, y) {
+                        screen.set(inner_left + x, 221 + y, color);
+                    }
+                }
+            }
+            continue;
+        }
         let x = start + ((end - start + 1 - width) / 2).max(2);
         draw_text(
             screen,
@@ -153,6 +169,64 @@ fn stamp(screen: &mut Grob, x: i64, y: i64, color: u32, rows: &[&str]) {
             }
         }
     }
+}
+
+/// The message a G1 shows for a Home error: unparsable input is a syntax
+/// error; anything else keeps its own first line.
+pub fn home_error_text(error: &str) -> String {
+    let line = error.lines().next().unwrap_or_default().trim();
+    if line.contains("Invalid input (expected") || line.contains("Syntax Error") {
+        return "Error: Syntax Error".into();
+    }
+    if line.starts_with("Error:") {
+        line.to_owned()
+    } else {
+        format!("Error: {line}")
+    }
+}
+
+/// The G1's error message box, centred over the screen, with OK as the only
+/// menu key. Frame, shadow, colours and text position were measured on the
+/// firmware. The round error sign is drawn here and is not HP's artwork, so
+/// its pixels differ from the calculator's.
+pub fn message_box(screen: &mut Grob, text: &str) {
+    const SIGN: i64 = 34;
+    let text_width = measure(text, 14.).min(250);
+    let width = 1 + 6 + SIGN + 5 + text_width + 7 + 1;
+    // Centred with its two-pixel shadow.
+    let (left, top) = ((320 - width - 2) / 2, 95);
+    let (right, bottom) = (left + width - 1, top + 46);
+    screen.fill_rect(left, top, right, bottom, 0);
+    screen.fill_rect(left + 1, top + 1, right - 1, bottom - 1, 0xe8f1f6);
+    // The shadow at the right and below.
+    screen.line(right + 1, top + 1, right + 1, bottom + 1, 0x898989);
+    screen.line(left + 1, bottom + 1, right + 1, bottom + 1, 0x898989);
+    screen.line(right + 2, top + 2, right + 2, bottom + 2, 0xe1e1e1);
+    screen.line(left + 2, bottom + 2, right + 2, bottom + 2, 0xe1e1e1);
+    // A dark red disc with a white cross.
+    let (cx, cy, radius) = (left + 7 + SIGN / 2, top + 7 + SIGN / 2, SIGN / 2);
+    for y in -radius..radius {
+        for x in -radius..radius {
+            let distance = (2 * x + 1) * (2 * x + 1) + (2 * y + 1) * (2 * y + 1);
+            if distance <= 4 * radius * radius {
+                let cross = (x - y).abs() <= 2 || (x + y + 1).abs() <= 2;
+                let arm = x.abs().max(y.abs()) <= 9;
+                let color = if cross && arm { 0xffffff } else { 0x9c0000 };
+                screen.set(cx + x, cy + y, color);
+            }
+        }
+    }
+    draw_text(
+        screen,
+        text,
+        left + 7 + SIGN + 5,
+        top + 16,
+        14.,
+        0,
+        Some(text_width),
+        None,
+    );
+    softkeys(screen, &["", "", "", "", "", "OK"]);
 }
 
 /// The header clock (`HH:MM`) in the G1 firmware's own 5x7 digits, and the
@@ -222,6 +296,21 @@ pub fn clock_and_battery(screen: &mut Grob, clock: &str) {
             screen.set(312 + column as i64, 1 + row as i64, color);
         }
     }
+}
+
+/// The small `CAS` mark the G1 shows at the left of the title bar while
+/// Home is in CAS mode; the title stays the application's name.
+pub fn cas_mark(screen: &mut Grob) {
+    const CAS: [&str; 7] = [
+        ".###...###...###.",
+        "#...#.#...#.#...#",
+        "#.....#...#.#....",
+        "#.....#####..###.",
+        "#.....#...#.....#",
+        "#...#.#...#.#...#",
+        ".###..#...#..###.",
+    ];
+    stamp(screen, 15, 10, 0xffffff, &CAS);
 }
 
 /// The Shift and Alpha annunciators at the left of the header, pixel for

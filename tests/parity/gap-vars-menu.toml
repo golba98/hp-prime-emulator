@@ -1,0 +1,4 @@
+name = "gap-vars-menu"
+expect = "gap"
+reason = "The Vars key opens the G1's Home Vars pop-up with the Home, App, Catalog and OK keys. Native PPL draws its Variables page with desktop widgets."
+steps = ["VARS"]

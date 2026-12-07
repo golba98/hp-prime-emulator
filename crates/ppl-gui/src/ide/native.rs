@@ -311,6 +311,9 @@ pub struct NativeUiState {
     pub alpha_default_lower: bool,
     pub pending_tool: Option<Tool>,
     pub sleeping: bool,
+    /// The error message box over Home, as the G1 shows a Home error. OK,
+    /// Enter or Esc closes it; the entry line keeps what was typed.
+    pub message_box: Option<String>,
     pub history_position: Option<usize>,
     /// While a history item is selected: one past the entry on the bottom
     /// row. Zero means the newest entry is there. The G1 keeps its history
@@ -355,6 +358,7 @@ impl Default for NativeUiState {
             alpha_default_lower: false,
             pending_tool: None,
             sleeping: false,
+            message_box: None,
             history_position: None,
             history_view_end: 0,
             history_result: true,
@@ -584,17 +588,16 @@ impl NativeUiState {
         }
         let mut screen = Grob::screen();
         let title = match self.view {
-            NativeView::Home => self.edit_title.as_deref().unwrap_or(if self.cas_mode {
-                "CAS"
-            } else {
-                &self.app_title
-            }),
+            NativeView::Home => self.edit_title.as_deref().unwrap_or(&self.app_title),
             NativeView::Catalog => "Programs · open in IDE",
             NativeView::Error => "Error",
             NativeView::ProgramOutput => unreachable!(),
         };
         chrome::set_status(&self.status_clock, self.angle);
         chrome::header(&mut screen, title);
+        if self.view == NativeView::Home && self.cas_mode && self.edit_title.is_none() {
+            chrome::cas_mark(&mut screen);
+        }
         match self.view {
             NativeView::Home => {
                 if let Some(viewer) = &self.history_viewer {
@@ -611,8 +614,13 @@ impl NativeUiState {
                 let top = (height - layout.height).max(0) / 2 - (cy + h - height).max(0);
                 let mut entry = Grob::new(320, height as usize, 0xffffff);
                 // The G1 shows no caret on an empty entry line.
-                if editor.text().is_empty() {
-                    layout.paint_content(&mut entry, 1, top, editor.selection());
+                if editor.text().is_empty() || self.message_box.is_some() {
+                    layout.paint_content(
+                        &mut entry,
+                        1 - self.editor_scroll_x(),
+                        top,
+                        editor.selection(),
+                    );
                 } else {
                     layout.paint(
                         &mut entry,
@@ -630,6 +638,9 @@ impl NativeUiState {
                     255,
                 );
                 history::paint_softkeys(&mut screen, &self.home_softkeys());
+                if let Some(message) = &self.message_box {
+                    chrome::message_box(&mut screen, message);
+                }
                 chrome::annunciators(&mut screen, self.shifted, self.alpha);
                 // User-keys mode has no captured G1 annunciator yet.
                 let indicator = self.user_keys.mode.indicator();

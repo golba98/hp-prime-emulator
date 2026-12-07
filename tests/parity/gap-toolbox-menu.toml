@@ -1,0 +1,4 @@
+name = "gap-toolbox-menu"
+expect = "gap"
+reason = "The Toolbox key opens the G1's Math menu as a numbered pop-up with the Math, CAS, App, Catlg and OK keys. Native PPL draws its Toolbox with desktop widgets."
+steps = ["TOOLBOX"]

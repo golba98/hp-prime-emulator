@@ -187,6 +187,8 @@ attempt retains its output and guest artifacts, including failures.
 
 The native engine implements PPL in Rust; compatibility with the calculator is still under development. Check [built-in support](docs/compatibility/diagnostics.md) and test important programs against the behavior you need.
 
+The Native calculator's screens are compared with the G1 firmware key by key: `ppl parity run` presses the same keys on both and compares the 320x240 screens exactly. [UI parity](docs/compatibility/ui-parity.md) lists the sequences that are equal and the known gaps.
+
 The optional original-firmware backend uses HP's compiler and runtime under ARM emulation. It currently runs through the headless CLI, requires separately supplied firmware and factory resources, and supports a documented G1 firmware version. See the [firmware setup and CLI guide](docs/emulator/M8_UNIFIED_CLI_REPORT.md) for dependencies, configuration, and supported values.
 
 ## Documentation and development
