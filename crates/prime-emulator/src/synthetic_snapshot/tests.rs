@@ -116,7 +116,8 @@ fn fresh_process_child() {
         SyntheticSnapshot::load(Path::new(&path), &p).unwrap()
     };
     if role == "descriptors" {
-        let count = || fs::read_dir("/proc/self/fd").unwrap().count();
+        // /dev/fd lists this process's descriptors on Linux and macOS alike.
+        let count = || fs::read_dir("/dev/fd").unwrap().count();
         let before = count();
         for _ in 0..32 {
             let mut g = snap.restore(&p).unwrap();
@@ -312,7 +313,7 @@ fn limits_and_host_register_admission_are_explicit() {
     assert!(g.capture(&p).is_err());
     assert!(g.run_slice(1).is_err());
 }
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 #[test]
 fn repeated_restore_does_not_leak_descriptors() {
     let dir = tempfile::tempdir().unwrap();

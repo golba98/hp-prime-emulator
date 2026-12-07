@@ -296,21 +296,17 @@ fn a_failed_write_leaves_no_partial_program() {
     let p = write(src.path(), "HELLO.ppl", HELLO.as_bytes());
     let r = import::import(&req(p, d.path()));
     std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
-    if nix_is_root() {
+    if owned_by_root(&dir) {
         return; // root ignores the read-only mode
     }
     assert!(matches!(r, Err(ImportError::Io(_))), "{r:?}");
     assert!(programs(d.path()).is_empty(), "no program, no temp file");
 }
 
+/// Whether the tests run as root: a directory this process created belongs to
+/// its effective user. (No /proc/self/status outside Linux.)
 #[cfg(unix)]
-fn nix_is_root() -> bool {
-    std::fs::read_to_string("/proc/self/status")
-        .ok()
-        .and_then(|s| {
-            s.lines()
-                .find(|l| l.starts_with("Uid:"))
-                .map(|l| l.split_whitespace().nth(1) == Some("0"))
-        })
-        .unwrap_or(false)
+fn owned_by_root(created_here: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    std::fs::metadata(created_here).unwrap().uid() == 0
 }

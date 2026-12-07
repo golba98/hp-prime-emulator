@@ -210,8 +210,37 @@ fn m8_unicode_container_and_fresh_boot() {
     assert_eq!(std::fs::read(input).unwrap(), container);
     assert_eq!(r["output"][0]["text"], "Hello from HP Prime!");
 }
+/// Direct children of a process.
+fn children_of(pid: u32) -> Vec<String> {
+    #[cfg(target_os = "linux")]
+    let listed = std::fs::read_to_string(format!("/proc/{pid}/task/{pid}/children")).unwrap();
+    // No /proc outside Linux: pgrep lists the children, one PID a line.
+    #[cfg(not(target_os = "linux"))]
+    let listed = String::from_utf8(
+        Command::new("pgrep")
+            .args(["-P", &pid.to_string()])
+            .output()
+            .unwrap()
+            .stdout,
+    )
+    .unwrap();
+    listed.split_whitespace().map(str::to_owned).collect()
+}
+/// Whether a process still exists, running or not yet reaped.
+fn process_exists(pid: &str) -> bool {
+    #[cfg(target_os = "linux")]
+    return Path::new(&format!("/proc/{pid}")).exists();
+    // ps prints nothing for a PID that is gone.
+    #[cfg(not(target_os = "linux"))]
+    return !Command::new("ps")
+        .args(["-o", "pid=", "-p", pid])
+        .output()
+        .unwrap()
+        .stdout
+        .iter()
+        .all(u8::is_ascii_whitespace);
+}
 #[test]
-#[cfg(target_os = "linux")] // Inspects descendants through /proc.
 fn m8_timeouts_cancellation_and_no_orphans() {
     use std::{
         process::Stdio,
@@ -248,9 +277,8 @@ fn m8_timeouts_cancellation_and_no_orphans() {
         assert!(child.try_wait().unwrap().is_none());
         std::thread::sleep(Duration::from_millis(20));
     }
-    let children =
-        std::fs::read_to_string(format!("/proc/{}/task/{}/children", child.id(), child.id()))
-            .unwrap();
+    let children = children_of(child.id());
+    assert!(!children.is_empty(), "the helper must be running");
     let cancel = Instant::now();
     nix::sys::signal::kill(
         nix::unistd::Pid::from_raw(child.id() as i32),
@@ -265,11 +293,8 @@ fn m8_timeouts_cancellation_and_no_orphans() {
         assert!(cancel.elapsed() < Duration::from_secs(4));
         std::thread::sleep(Duration::from_millis(10));
     }
-    for pid in children.split_whitespace() {
-        assert!(
-            !Path::new(&format!("/proc/{pid}")).exists(),
-            "orphan helper {pid}"
-        );
+    for pid in &children {
+        assert!(!process_exists(pid), "orphan helper {pid}");
     }
     let r: Value =
         serde_json::from_slice(&std::fs::read(dir.join("stdout.json")).unwrap()).unwrap();
@@ -277,7 +302,6 @@ fn m8_timeouts_cancellation_and_no_orphans() {
     std::fs::write(dir.join("timings.json"),serde_json::to_vec_pretty(&serde_json::json!({"total_s":started.elapsed().as_secs_f64(),"cancellation_s":cancel.elapsed().as_secs_f64()})).unwrap()).unwrap();
     println!("M8 cancellation artifacts {}", dir.display());
 }
-#[cfg(target_os = "linux")]
 fn checkpoint(p: &Path) -> bool {
     let Ok(entries) = std::fs::read_dir(p) else {
         return false;

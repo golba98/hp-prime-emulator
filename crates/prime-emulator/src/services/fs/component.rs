@@ -431,8 +431,9 @@ mod tests {
         };
         let root = PathBuf::from(root);
         let component = ReadOnlyVfsComponent::load(&root.join("vfs.json"), ID).unwrap();
-        #[cfg(target_os = "linux")]
-        let descriptors = std::fs::read_dir("/proc/self/fd").unwrap().count();
+        // /dev/fd lists this process's descriptors on Linux and macOS alike.
+        #[cfg(unix)]
+        let descriptors = std::fs::read_dir("/dev/fd").unwrap().count();
         for _ in 0..32 {
             let mut vfs = Vfs::new(root.clone());
             component.restore(&mut vfs, ID).unwrap();
@@ -442,9 +443,9 @@ mod tests {
             assert_eq!(vfs.open("A:\\alpha.bin", "rb"), Some(FIRST_HANDLE + 1));
             assert_eq!(vfs.current_path(), "A:");
         }
-        #[cfg(target_os = "linux")]
+        #[cfg(unix)]
         assert_eq!(
-            std::fs::read_dir("/proc/self/fd").unwrap().count(),
+            std::fs::read_dir("/dev/fd").unwrap().count(),
             descriptors,
             "component restore leaked file descriptors"
         );
@@ -530,7 +531,7 @@ mod tests {
         assert!(ReadOnlyVfsComponent::capture(&mut vfs, ID).is_err());
         assert_eq!(vfs.tell(handle), Some(3));
     }
-    #[cfg(target_os = "linux")]
+    #[cfg(unix)]
     #[test]
     fn fifo_replacements_are_rejected_before_opening_for_capture_or_restore() {
         let dir = tempfile::tempdir().unwrap();
