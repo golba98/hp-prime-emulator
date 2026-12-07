@@ -20,7 +20,10 @@ COMMON_DIR="$(git -C "$REPO_ROOT" rev-parse --path-format=absolute --git-common-
 CANONICAL_ROOT="$(dirname "$COMMON_DIR")"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-${CANONICAL_ROOT}/../.cache/prime-emulator-target-compact}"
 case "$CARGO_TARGET_DIR" in /*) ;; *) CARGO_TARGET_DIR="$REPO_ROOT/$CARGO_TARGET_DIR";; esac
-export CARGO_TARGET_DIR="$(realpath -m "$CARGO_TARGET_DIR")"
+# Canonical path of a directory that may not exist yet. GNU `realpath -m` does
+# this, but the realpath shipped with macOS has no -m; python3 is on both.
+CARGO_TARGET_DIR="$(python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$CARGO_TARGET_DIR")"
+export CARGO_TARGET_DIR
 case "$CARGO_TARGET_DIR" in *" "*) echo "Unicorn requires a space-free CARGO_TARGET_DIR" >&2; exit 2;; esac
 mkdir -p "$CARGO_TARGET_DIR"
 
