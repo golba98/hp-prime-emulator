@@ -81,6 +81,19 @@ appearance, engine, Home/Programs and **Open IDE**. ⌘+ and ⌘− (Ctrl on Lin
 and Windows) step through the zoom presets, ⌘0 returns to 100% and ⌘W quits.
 A zoom larger than the display is reduced to fit.
 
+**Engine.** The calculator starts on the G1 Firmware engine when the firmware
+is configured and its files pass the preflight, and on Native PPL otherwise.
+The **Engine** menu offers *Automatic* (that rule, the default), *G1 Firmware*
+and *Native PPL*; a pick is remembered. `--engine auto|native|firmware` chooses
+for one launch of `ppl calc` or `ppl gui` without changing the saved choice. If
+the firmware cannot be used (a missing file, a session that fails or is not
+ready within 30 seconds), the calculator shows Native PPL and says why: in the
+IDE's status bar and calculator panel, or on the housing above the screen in
+`ppl calc`. Nothing of this is drawn on the calculator's screen. In the IDE,
+Run, Check and Debug use Native PPL whichever engine the calculator shows
+(**Run → Run, Check and Debug on** switches them to the firmware); a Native run
+started from the editor borrows the screen and **Back to calculator** returns it.
+
 In the IDE, **Detach** in the calculator panel moves the calculator into the
 same kind of window; closing that window returns it to the panel. The PC
 keyboard works the same in both; see

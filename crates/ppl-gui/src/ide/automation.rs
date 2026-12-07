@@ -1187,6 +1187,9 @@ impl Automation {
                 ctx,
             ),
             AutoStep::Backend(firmware) => {
+                // Scripts select one engine for everything, as before the
+                // run target was separate; nothing of it is saved.
+                app.run_target_override = Some(firmware);
                 app.handle_action(IdeAction::SelectBackend(firmware), ctx)
             }
             AutoStep::StateSnapshot(label) => {

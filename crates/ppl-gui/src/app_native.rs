@@ -322,8 +322,16 @@ impl IdeDesktopApp {
                 NativeView::Home
             }
         };
+        let leaving_run = matches!(
+            self.state.native.view,
+            NativeView::ProgramOutput | NativeView::Error
+        );
         self.state.native.outcome_handled = true;
         self.set_native_view(target, ctx);
+        // The run was started from the IDE over the firmware calculator.
+        if leaving_run {
+            self.return_to_firmware(ctx);
+        }
     }
 
     pub(crate) fn route_native_press(

@@ -65,6 +65,11 @@ pub struct GuiOpts {
     #[arg(long, value_name = "SCRIPT", allow_hyphen_values = true)]
     pub keys: Option<String>,
 
+    /// Calculator engine for this launch of the IDE (not saved): `auto`
+    /// uses the G1 firmware when it is configured and passes the preflight.
+    #[arg(long, value_enum, value_name = "ENGINE")]
+    pub engine: Option<EngineArg>,
+
     /// Close the window as soon as the program finishes.
     #[arg(long)]
     pub exit_on_finish: bool,
@@ -129,12 +134,37 @@ pub fn show(o: ShowOpts) -> u8 {
     exit::OK
 }
 
+/// The calculator engine to start on, for one launch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
+pub enum EngineArg {
+    /// The G1 firmware when it is configured and passes the preflight,
+    /// otherwise Native PPL.
+    Auto,
+    Native,
+    Firmware,
+}
+
+impl From<EngineArg> for ppl_gui::ide::EngineChoice {
+    fn from(engine: EngineArg) -> Self {
+        match engine {
+            EngineArg::Auto => Self::Automatic,
+            EngineArg::Native => Self::Native,
+            EngineArg::Firmware => Self::Firmware,
+        }
+    }
+}
+
 #[derive(Debug, clap::Args)]
 pub struct CalcOpts {
     /// `.hpprgm` or PPL source to open in the (hidden) IDE.
     pub file: Option<PathBuf>,
-    /// Start the G1 Firmware calculator instead of Native PPL.
-    #[arg(long)]
+    /// Calculator engine for this launch (not saved): `auto` uses the G1
+    /// firmware when it is configured and passes the preflight. Without
+    /// this flag the saved choice applies.
+    #[arg(long, value_enum, value_name = "ENGINE")]
+    pub engine: Option<EngineArg>,
+    /// The same as `--engine firmware`.
+    #[arg(long, conflicts_with = "engine")]
     pub firmware: bool,
     /// Zoom in percent (100 = 381 × 797 pt); fitted to the display.
     #[arg(long, value_name = "PERCENT", value_parser = clap::value_parser!(u16).range(35..=300))]
@@ -154,7 +184,11 @@ pub fn calc(o: CalcOpts) -> u8 {
     }
     if let Err(e) = ppl_gui::launch_ide_with(ppl_gui::LaunchOptions {
         file: o.file,
-        firmware: o.firmware,
+        engine: if o.firmware {
+            Some(EngineArg::Firmware.into())
+        } else {
+            o.engine.map(Into::into)
+        },
         calculator: true,
         zoom_percent: o.zoom,
         on_top: o.on_top,
@@ -175,7 +209,11 @@ pub fn run(o: GuiOpts) -> u8 {
         && o.args.is_none()
         && o.entry.is_none()
     {
-        if let Err(e) = ppl_gui::launch_ide(o.file) {
+        if let Err(e) = ppl_gui::launch_ide_with(ppl_gui::LaunchOptions {
+            file: o.file,
+            engine: o.engine.map(Into::into),
+            ..Default::default()
+        }) {
             eprintln!("GUI error: {e}");
             return exit::IO;
         }

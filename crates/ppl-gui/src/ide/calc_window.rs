@@ -152,6 +152,9 @@ pub fn is_housing(pos: Pos2, f: skin::Frame) -> bool {
 
 /// The window controls shown while the pointer is over the window: menu and
 /// close, in the top bezel left of the HP badge (reference coordinates).
+/// Where the host's notice sits on the housing: above the glass, left of
+/// the window buttons, outside the LCD (device units: left, top, right, bottom).
+pub const NOTICE: [f32; 4] = [22.0, 8.0, 280.0, 40.0];
 pub const MENU_BUTTON: Pos2 = Pos2::new(292.0, 27.0);
 pub const CLOSE_BUTTON: Pos2 = Pos2::new(314.0, 27.0);
 pub const BUTTON_RADIUS: f32 = 7.5;

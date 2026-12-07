@@ -70,6 +70,28 @@ pub fn session_color(session: &FirmwareSession) -> Color32 {
         FirmwareSession::Failed(_) | FirmwareSession::Unavailable(_) => ACCENT_RED,
     }
 }
+/// What the host has to say about the calculator, shown outside the LCD:
+/// why the engine that was asked for is not the one showing, or what the
+/// firmware session is doing while its screen is dark. The flag says whether
+/// the user can dismiss it.
+pub fn session_notice(state: &IdeAppState) -> Option<(String, Color32, bool)> {
+    use FirmwareSession as S;
+    if let Some(notice) = &state.engine_notice {
+        return Some((notice.clone(), crate::theme::ACCENT_AMBER, true));
+    }
+    if !state.firmware_backend {
+        return None;
+    }
+    let text = match &state.firmware_session {
+        S::Ready | S::Running | S::Stopping => return None,
+        S::Sleeping => "Off — press ON to wake".to_string(),
+        S::Booting => "Booting the G1 firmware…".to_string(),
+        S::Off => "Calculator off — Start to switch on".to_string(),
+        S::Failed(m) => format!("Firmware session failed: {m}"),
+        S::Unavailable(m) => format!("G1 firmware unavailable: {m}"),
+    };
+    Some((text, session_color(&state.firmware_session), false))
+}
 /// State chip, session controls and the unsupported-service count.
 fn session_bar(ui: &mut egui::Ui, state: &mut IdeAppState) {
     ui.horizontal_wrapped(|ui| {
@@ -129,7 +151,7 @@ fn session_bar(ui: &mut egui::Ui, state: &mut IdeAppState) {
         if matches!(session, FirmwareSession::Unavailable(_))
             && ui.small_button("Use Native PPL").clicked()
         {
-            state.queue_action(IdeAction::SelectBackend(false));
+            state.queue_action(IdeAction::ChooseEngine(super::EngineChoice::Native));
         }
         if let Some(reason) = &state.firmware_managed_reason { ui.label(reason); }
         let unsupported = state.firmware_unsupported.len();
@@ -258,6 +280,23 @@ pub fn show(
     });
     ui.add_space(12.0);
     if !state.firmware_backend {
+        if state.native_run_over_firmware {
+            ui.horizontal_wrapped(|ui| {
+                ui.label(
+                    egui::RichText::new("Native run from the IDE")
+                        .size(11.0)
+                        .color(crate::theme::TEXT_MUTED),
+                );
+                if ui
+                    .button("Back to calculator")
+                    .on_hover_text("Show the G1 Firmware calculator again")
+                    .clicked()
+                {
+                    state.queue_action(IdeAction::ReturnToFirmware);
+                    ui.ctx().request_repaint();
+                }
+            });
+        }
         ui.horizontal_wrapped(|ui| {
             let idle = !matches!(
                 state.vm_state,

@@ -356,13 +356,19 @@ impl IdePanel for MenuBar {
                 }
                 ui.separator();
                 ui.label(egui::RichText::new("Engine").small());
-                for (firmware, title) in [(false, "Native PPL"), (true, "G1 Firmware")] {
+                for choice in super::EngineChoice::ALL {
                     if ui
-                        .radio(state.firmware_backend == firmware, title)
+                        .radio(state.engine_choice == choice, choice.label())
                         .clicked()
-                        && state.firmware_backend != firmware
                     {
-                        state.queue_action(IdeAction::SelectBackend(firmware));
+                        state.queue_action(IdeAction::ChooseEngine(choice));
+                        ui.close();
+                    }
+                }
+                ui.label(egui::RichText::new("Run, Check and Debug on").small());
+                for (firmware, title) in [(false, "Native PPL"), (true, "G1 Firmware")] {
+                    if ui.radio(state.run_on_firmware == firmware, title).clicked() {
+                        state.queue_action(IdeAction::SetRunTarget(firmware));
                         ui.close();
                     }
                 }
