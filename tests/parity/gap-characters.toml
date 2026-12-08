@@ -1,0 +1,4 @@
+name = "gap-characters"
+expect = "gap"
+reason = "Shift Vars opens the G1's Characters table with Echo, More, Page and OK. Native PPL draws its Characters page with desktop widgets."
+steps = ["SHIFT", "VARS"]

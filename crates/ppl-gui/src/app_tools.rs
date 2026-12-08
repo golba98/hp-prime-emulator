@@ -825,6 +825,10 @@ impl IdeDesktopApp {
             }
         }
         self.state.native.history_format_stamp = stamp;
+        if self.state.native.angle != settings.angle {
+            self.state.native.angle = settings.angle;
+            repainted = true;
+        }
         if self.state.native.history_digit_grouping != settings.digit_grouping {
             self.state.native.history_digit_grouping = settings.digit_grouping;
             repainted = true;
@@ -849,6 +853,11 @@ impl IdeDesktopApp {
             .as_secs();
         let clock = format!("{:02}:{:02}", (seconds / 3600) % 24, (seconds / 60) % 60);
         self.state.native.set_status_clock(clock);
+        // Tool pages paint their title bars from the same status.
+        crate::ide::native::chrome::set_status(
+            &self.state.native.status_clock,
+            self.state.native.angle,
+        );
         if self.state.native.app_title != self.native_tools.memory.selected_app {
             self.state.native.app_title = self.native_tools.memory.selected_app.clone();
             self.state.native.touch_view();

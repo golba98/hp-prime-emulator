@@ -239,6 +239,45 @@ impl IdeDesktopApp {
         }
         egui::Popup::menu(&menu).show(|ui| self.calculator_window_menu(ui, monitor));
 
+        // What the host has to say goes on the housing above the glass,
+        // never on the LCD. A click dismisses a fall-back notice.
+        let mut notice_rect = None;
+        if let Some((text, color, dismissible)) = calculator::session_notice(&self.state) {
+            let rect = f.rect(
+                calc_window::NOTICE[0],
+                calc_window::NOTICE[1],
+                calc_window::NOTICE[2],
+                calc_window::NOTICE[3],
+            );
+            notice_rect = Some(rect);
+            painter.rect_filled(rect, 4.0 * f.scale, egui::Color32::from_black_alpha(215));
+            let font = egui::FontId::proportional((9.5 * f.scale).clamp(8.0, 16.0));
+            let galley = painter.layout(text.clone(), font, color, rect.width() - 8.0 * f.scale);
+            let clipped = painter.with_clip_rect(rect);
+            clipped.galley(
+                Pos2::new(
+                    rect.left() + 4.0 * f.scale,
+                    rect.center().y - galley.size().y.min(rect.height()) / 2.0,
+                ),
+                galley,
+                color,
+            );
+            let response = ui
+                .interact(
+                    rect,
+                    ui.id().with("calc-window-notice"),
+                    egui::Sense::click(),
+                )
+                .on_hover_text(if dismissible {
+                    format!("{text}\n\nClick to dismiss.")
+                } else {
+                    text
+                });
+            if dismissible && response.clicked() {
+                self.state.queue_action(IdeAction::DismissEngineNotice);
+            }
+        }
+
         // Dragging bare housing moves the window.
         let pressed_at = ctx.input(|i| {
             i.pointer
@@ -249,6 +288,7 @@ impl IdeDesktopApp {
         if let Some(pos) = pressed_at
             && calc_window::is_housing(pos, f)
             && !controls.iter().any(|r| r.contains(pos))
+            && !notice_rect.is_some_and(|r| r.contains(pos))
         {
             ctx.send_viewport_cmd(egui::ViewportCommand::StartDrag);
         }
@@ -290,12 +330,12 @@ impl IdeDesktopApp {
         });
         ui.separator();
         ui.menu_button("Engine", |ui| {
-            for (firmware, label) in [(false, "Native PPL"), (true, "G1 Firmware")] {
+            for choice in crate::ide::EngineChoice::ALL {
                 if ui
-                    .radio(self.state.firmware_backend == firmware, label)
+                    .radio(self.state.engine_choice == choice, choice.label())
                     .clicked()
                 {
-                    self.state.queue_action(IdeAction::SelectBackend(firmware));
+                    self.state.queue_action(IdeAction::ChooseEngine(choice));
                     ui.close();
                 }
             }

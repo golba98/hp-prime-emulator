@@ -1,0 +1,2 @@
+name = "home-history"
+steps = ["1", "ENTER", "2", "*", "3", "ENTER", "9", "ENTER", "UP", "UP", "UP", "DOWN", "ENTER", "ENTER"]

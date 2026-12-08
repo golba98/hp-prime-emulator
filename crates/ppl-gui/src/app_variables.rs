@@ -777,9 +777,9 @@ mod tests {
         let count = app.state.native.history.len();
         start(&mut app, &ctx, "F1(3)");
         wait(&mut app, &ctx, |a| {
-            a.state.native.history.len() > count && !a.controller.worker_alive()
+            a.state.native.message_box.is_some() && !a.controller.worker_alive()
         });
-        assert!(app.state.native.history.back().unwrap().error);
+        assert_eq!(app.state.native.history.len(), count);
         assert_eq!(
             app.native_tools.memory.graphs["Function"].curves[1].expression,
             "X+2"
@@ -991,16 +991,15 @@ mod tests {
         let count = app.state.native.history.len();
         start(&mut app, &ctx, "F1(2)");
         wait(&mut app, &ctx, |a| {
-            a.state.native.history.len() > count && !a.controller.worker_alive()
+            a.state.native.message_box.is_some() && !a.controller.worker_alive()
         });
-        assert!(app.state.native.history.back().unwrap().error);
+        assert_eq!(app.state.native.history.len(), count);
         assert!(
             app.state
                 .native
-                .history
-                .back()
+                .error
+                .as_deref()
                 .unwrap()
-                .result
                 .contains("cannot change calculator memory")
         );
         assert_eq!(
@@ -1069,9 +1068,9 @@ mod tests {
         wait(&mut app, &ctx, |a| {
             !a.controller.worker_alive()
                 && a.app_variable_task.is_none()
-                && !a.state.native.history.is_empty()
+                && a.state.native.message_box.is_some()
         });
-        assert!(app.state.native.history.back().unwrap().error);
+        assert!(app.state.native.message_box.is_some());
         assert_eq!(
             home(&mut app, &ctx, "F1(2)").display(&Settings::default()),
             "22"
@@ -1086,16 +1085,15 @@ mod tests {
         let count = app.state.native.history.len();
         start(&mut app, &ctx, "F1(2)");
         wait(&mut app, &ctx, |a| {
-            a.state.native.history.len() > count && !a.controller.worker_alive()
+            a.state.native.message_box.is_some() && !a.controller.worker_alive()
         });
-        assert!(app.state.native.history.back().unwrap().error);
+        assert_eq!(app.state.native.history.len(), count);
         assert!(
             app.state
                 .native
-                .history
-                .back()
+                .error
+                .as_deref()
                 .unwrap()
-                .result
                 .contains("Circular Function")
         );
     }
@@ -1290,14 +1288,14 @@ mod tests {
         wait(&mut app, &ctx, |a| {
             !a.controller.worker_alive()
                 && a.app_variable_task.is_none()
-                && !a.state.native.history.is_empty()
+                && a.state.native.message_box.is_some()
         });
         assert_eq!(
             app.native_tools.memory.models.spreadsheet.cells["A1"],
             "=2+3"
         );
         assert_eq!(app.native_tools.memory.models.spreadsheet.cells["B2"], "7");
-        assert!(app.state.native.history.back().unwrap().error);
+        assert!(app.state.native.message_box.is_some());
     }
     #[test]
     fn qualified_cells_use_worksheet_angle_override_after_leaving_the_app() {
@@ -1538,14 +1536,9 @@ mod tests {
         home(&mut app, &ctx, "SetFreq(H1,-1)");
         start(&mut app, &ctx, "Do1VStats(H1)");
         wait(&mut app, &ctx, |a| {
-            !a.controller.worker_alive()
-                && a.state
-                    .native
-                    .history
-                    .back()
-                    .is_some_and(|h| h.expression == "Do1VStats(H1)")
+            !a.controller.worker_alive() && a.state.native.message_box.is_some()
         });
-        assert!(app.state.native.history.back().unwrap().error);
+        assert!(app.state.native.message_box.is_some());
         assert_eq!(
             app.native_tools
                 .memory
@@ -1758,21 +1751,13 @@ mod tests {
         home(&mut app, &ctx, "SetSample(H1,Geometry.DelInstruction())");
         start(&mut app, &ctx, "Do1VStats(H1)");
         wait(&mut app, &ctx, |a| {
-            !a.controller.worker_alive()
-                && a.state
-                    .native
-                    .history
-                    .back()
-                    .is_some_and(|h| h.expression == "Do1VStats(H1)")
+            !a.controller.worker_alive() && a.state.native.message_box.is_some()
         });
-        let result = app.state.native.history.back().unwrap();
+        let result = app.state.native.error.as_deref().unwrap();
         assert!(
-            result.error
-                && result
-                    .result
-                    .contains("Read-only expressions cannot change Geometry"),
-            "{}",
-            result.result
+            app.state.native.message_box.is_some()
+                && result.contains("Read-only expressions cannot change Geometry"),
+            "{result}"
         );
         assert_eq!(
             app.native_tools

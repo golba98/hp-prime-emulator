@@ -1,0 +1,4 @@
+name = "gap-home-save-work"
+expect = "gap"
+reason = "The Home menu's Save key opens the G1's Save Work form; Native PPL has no such form, so the key does nothing."
+steps = ["F3"]

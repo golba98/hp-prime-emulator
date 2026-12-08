@@ -1,0 +1,4 @@
+name = "gap-program-catalog"
+expect = "gap"
+reason = "Shift 1 opens the G1's Program Catalog (Edit, New, More, Debug, Run). Native PPL shows its own Programs page drawn with desktop widgets, which has no calculator screen to compare."
+steps = ["SHIFT", "1"]

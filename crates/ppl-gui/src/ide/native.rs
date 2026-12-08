@@ -251,6 +251,8 @@ impl HomeEntry {
 }
 
 #[cfg(test)]
+mod g1_parity_tests;
+#[cfg(test)]
 mod presentation_tests {
     use super::*;
     #[test]
@@ -297,6 +299,8 @@ pub struct NativeUiState {
     pub cas_mode: bool,
     pub app_title: String,
     pub status_clock: String,
+    /// The Home angle measure, shown as the header's angle annunciator.
+    pub angle: ppl_vm::AngleMode,
     pub edit_title: Option<String>,
     pub view: NativeView,
     pub caller: NativeCaller,
@@ -307,7 +311,14 @@ pub struct NativeUiState {
     pub alpha_default_lower: bool,
     pub pending_tool: Option<Tool>,
     pub sleeping: bool,
+    /// The error message box over Home, as the G1 shows a Home error. OK,
+    /// Enter or Esc closes it; the entry line keeps what was typed.
+    pub message_box: Option<String>,
     pub history_position: Option<usize>,
+    /// While a history item is selected: one past the entry on the bottom
+    /// row. Zero means the newest entry is there. The G1 keeps its history
+    /// where it is while the selection moves and scrolls only to reveal it.
+    pub history_view_end: usize,
     pub history_result: bool,
     pub history_viewer: Option<history::HistoryViewer>,
     pub history: VecDeque<HomeEntry>,
@@ -336,6 +347,7 @@ impl Default for NativeUiState {
             cas_mode: false,
             app_title: "Function".into(),
             status_clock: String::new(),
+            angle: ppl_vm::AngleMode::Radians,
             edit_title: None,
             view: NativeView::Catalog,
             caller: NativeCaller::Catalog,
@@ -346,7 +358,9 @@ impl Default for NativeUiState {
             alpha_default_lower: false,
             pending_tool: None,
             sleeping: false,
+            message_box: None,
             history_position: None,
+            history_view_end: 0,
             history_result: true,
             history_viewer: None,
             history: VecDeque::new(),
@@ -516,7 +530,9 @@ impl NativeUiState {
     pub fn editor_scroll_x(&self) -> i64 {
         let editor = self.displayed_editor();
         let layout = self.entry_layout(&editor);
-        (layout.cursor(editor.cursor()).0 - 294).max(0)
+        // Measured on the G1 firmware: the line scrolls only once the caret
+        // would pass the last column.
+        (layout.cursor(editor.cursor()).0 - 319).max(0)
     }
     pub fn editor_byte_at_x(&self, x: i64) -> usize {
         self.editor_byte_at_position(x, 200)
@@ -542,6 +558,25 @@ impl NativeUiState {
         let layout = self.entry_layout(&self.displayed_editor());
         chrome::SOFTKEY_TOP - (layout.height + if layout.height > 17 { 2 } else { 1 }).clamp(18, 76)
     }
+    /// The Home menu as the G1 shows it: Copy and Show belong to a selected
+    /// history item, Save to the entry line.
+    pub fn home_softkeys(&self) -> [&'static str; 6] {
+        let selected = self.history_position.is_some();
+        [
+            "Sto ▸",
+            if self.cas_mode { "Simplify" } else { "" },
+            if self.cas_mode {
+                "="
+            } else if selected {
+                ""
+            } else {
+                "Save"
+            },
+            "",
+            if selected { "Copy" } else { "" },
+            if selected { "Show" } else { "" },
+        ]
+    }
     pub fn screen(&self) -> Option<Grob> {
         if self.sleeping {
             let mut screen = Grob::screen();
@@ -553,27 +588,15 @@ impl NativeUiState {
         }
         let mut screen = Grob::screen();
         let title = match self.view {
-            NativeView::Home => self.edit_title.as_deref().unwrap_or(if self.cas_mode {
-                "CAS"
-            } else {
-                &self.app_title
-            }),
+            NativeView::Home => self.edit_title.as_deref().unwrap_or(&self.app_title),
             NativeView::Catalog => "Programs · open in IDE",
             NativeView::Error => "Error",
             NativeView::ProgramOutput => unreachable!(),
         };
+        chrome::set_status(&self.status_clock, self.angle);
         chrome::header(&mut screen, title);
-        if self.view == NativeView::Home && self.edit_title.is_none() {
-            draw_text(
-                &mut screen,
-                &self.status_clock,
-                280,
-                0,
-                8.,
-                0xffffff,
-                Some(30),
-                None,
-            );
+        if self.view == NativeView::Home && self.cas_mode && self.edit_title.is_none() {
+            chrome::cas_mark(&mut screen);
         }
         match self.view {
             NativeView::Home => {
@@ -590,13 +613,23 @@ impl NativeUiState {
                 let (_, cy, h) = layout.cursor(editor.cursor());
                 let top = (height - layout.height).max(0) / 2 - (cy + h - height).max(0);
                 let mut entry = Grob::new(320, height as usize, 0xffffff);
-                layout.paint(
-                    &mut entry,
-                    1 - self.editor_scroll_x(),
-                    top,
-                    editor.selection(),
-                    editor.cursor(),
-                );
+                // The G1 shows no caret on an empty entry line.
+                if editor.text().is_empty() || self.message_box.is_some() {
+                    layout.paint_content(
+                        &mut entry,
+                        1 - self.editor_scroll_x(),
+                        top,
+                        editor.selection(),
+                    );
+                } else {
+                    layout.paint(
+                        &mut entry,
+                        1 - self.editor_scroll_x(),
+                        top,
+                        editor.selection(),
+                        editor.cursor(),
+                    );
+                }
                 screen.blit(
                     (0, entry_top + 1, 320, chrome::SOFTKEY_TOP),
                     &entry,
@@ -604,26 +637,16 @@ impl NativeUiState {
                     None,
                     255,
                 );
-                history::paint_softkeys(
-                    &mut screen,
-                    &[
-                        "Sto ▸",
-                        if self.cas_mode { "Simplify" } else { "" },
-                        if self.cas_mode { "=" } else { "" },
-                        "",
-                        if self.history.is_empty() { "" } else { "Copy" },
-                        if self.history.is_empty() { "" } else { "Show" },
-                    ],
-                );
-                let indicator = format!(
-                    "{}{} {}",
-                    if self.shifted { "⇧ " } else { "" },
-                    self.alpha.indicator(),
-                    self.user_keys.mode.indicator()
-                );
+                history::paint_softkeys(&mut screen, &self.home_softkeys());
+                if let Some(message) = &self.message_box {
+                    chrome::message_box(&mut screen, message);
+                }
+                chrome::annunciators(&mut screen, self.shifted, self.alpha);
+                // User-keys mode has no captured G1 annunciator yet.
+                let indicator = self.user_keys.mode.indicator();
                 draw_text(
                     &mut screen,
-                    &indicator,
+                    indicator,
                     274,
                     9,
                     8.0,

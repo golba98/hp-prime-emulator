@@ -1,0 +1,2 @@
+name = "shift-alpha"
+steps = ["SHIFT", "SHIFT", "ALPHA", "ALPHA", "ALPHA", "ESC", "SHIFT", "ALPHA", "ALPHA", "ESC", "ALPHA", "XTN", "SHIFT", "ALPHA", "XTN", "XTN", "ESC", "ESC"]

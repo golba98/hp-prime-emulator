@@ -777,6 +777,7 @@ impl NativeTools {
             );
             chrome::softkeys(&mut g, &["", "", "", "", "Cancel", "OK"]);
         }
+        self.record_painted(g.pixels());
         if self.numeric_panel.pixels != g.pixels() || self.numeric_panel.texture.is_none() {
             self.numeric_panel.pixels = g.pixels().to_vec();
             let image = egui::ColorImage::new(

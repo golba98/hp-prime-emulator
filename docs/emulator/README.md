@@ -102,7 +102,11 @@ distribution channel). Proprietary HP content — kept out of git
 
 ### Desktop setup and recovery
 
-Choose **G1 Firmware**, then **Configure firmware…** in the calculator controls.
+The calculator starts on **G1 Firmware** when it is configured and passes the
+preflight (Engine: *Automatic*, the default), and falls back to Native PPL with a
+notice outside the calculator's screen otherwise. To configure it, choose
+**G1 Firmware** in the Engine menu, then **Configure firmware…** in the
+calculator controls.
 Settings can browse to the user-supplied ARM ELF, factory A directory, optional
 OS ROM and initialized A/C storage, helper executable and calculator profile.
 **Validate firmware resources** checks file presence and the ARM ELF header;

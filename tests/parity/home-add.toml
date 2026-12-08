@@ -1,0 +1,2 @@
+name = "home-add"
+steps = ["2", "+", "3", "ENTER"]

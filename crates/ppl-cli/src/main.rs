@@ -46,6 +46,8 @@ enum Command {
     Test(cmd::test::TestOpts),
     /// Compare editor diagnostics with authentic HP Prime Check results.
     DiagParity(cmd::diag_parity::DiagParityOpts),
+    /// Press the same keys on Native PPL and the G1 firmware and compare the screens exactly
+    Parity(cmd::parity::ParityOpts),
 }
 
 const SUBCOMMANDS: &[&str] = &[
@@ -64,6 +66,7 @@ const SUBCOMMANDS: &[&str] = &[
     "capture",
     "test",
     "diag-parity",
+    "parity",
     "help",
     "-h",
     "--help",
@@ -182,6 +185,7 @@ fn main() -> ExitCode {
         Command::Show(o) => cmd::gui::show(o),
         Command::Test(o) => cmd::test::run(o),
         Command::DiagParity(o) => cmd::diag_parity::run(o),
+        Command::Parity(o) => cmd::parity::run(o),
     };
     ExitCode::from(code)
 }

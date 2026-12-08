@@ -37,6 +37,14 @@ impl IdeDesktopApp {
         } else {
             "Native Home and PPL share a session. CAS and built-in calculator apps are unavailable."
         });
+        if let Some((notice, color, dismissible)) = calculator::session_notice(&self.state) {
+            ui.horizontal_wrapped(|ui| {
+                ui.label(egui::RichText::new(notice).size(11.0).color(color));
+                if dismissible && ui.small_button("Dismiss").clicked() {
+                    self.state.queue_action(IdeAction::DismissEngineNotice);
+                }
+            });
+        }
         calculator::show(ui, &mut self.state, &mut self.display, &mut self.keypad);
     }
     /// The expanded calculator layout while the calculator is in a window.

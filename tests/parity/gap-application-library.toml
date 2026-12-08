@@ -1,0 +1,4 @@
+name = "gap-application-library"
+expect = "gap"
+reason = "The Application Library: the G1 lists Graph 3D, Statistics 1Var and 2Var, Data Streamer and Explorer in its own order with Save, Reset, Sort and Start; Native PPL shows a different set and order with Sort and Start."
+steps = ["APPS"]

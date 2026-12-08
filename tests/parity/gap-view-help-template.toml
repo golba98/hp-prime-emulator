@@ -1,0 +1,4 @@
+name = "gap-view-help-template"
+expect = "gap"
+reason = "The View, Help and Template keys open G1 pop-ups and pages that Native PPL draws with desktop widgets."
+steps = ["VIEW", "ESC", "HELP", "ESC", "TEMPLATE"]

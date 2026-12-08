@@ -14,6 +14,8 @@ mod catalog_integration;
 mod checking_integration;
 #[path = "app_device.rs"]
 mod device_integration;
+#[path = "app_engine.rs"]
+mod engine_integration;
 #[path = "app_firmware.rs"]
 mod firmware_integration;
 #[path = "app_lcd_capture.rs"]
@@ -26,6 +28,8 @@ mod native_font_integration;
 mod native_integration;
 #[path = "app_tools.rs"]
 mod native_tools_integration;
+#[path = "app_parity.rs"]
+pub mod parity;
 #[path = "app_statistics.rs"]
 mod statistics_integration;
 #[path = "app_user_keys.rs"]
@@ -107,6 +111,12 @@ pub struct IdeDesktopApp {
     display_session: u64,
     /// The current session's last error, reported if it then closes.
     firmware_error: Option<String>,
+    /// When an automatically started firmware began booting; cleared once it
+    /// is ready or Native has taken over (see `app_engine.rs`).
+    engine_boot_started: Option<std::time::Instant>,
+    /// Where Run, Check and Debug go for this launch only, when the command
+    /// line or an automation script says so; otherwise the saved preference.
+    pub(crate) run_target_override: Option<bool>,
     /// Import requests awaiting their result.
     firmware_imports: std::collections::BTreeSet<u64>,
     /// A memory reset in progress (it waits for the helper to save and exit).
@@ -258,6 +268,8 @@ impl Default for IdeDesktopApp {
             firmware_retired: None,
             display_session: 0,
             firmware_error: None,
+            engine_boot_started: None,
+            run_target_override: None,
             firmware_imports: Default::default(),
             firmware_reset: None,
             firmware_stop_requested: false,
@@ -1439,7 +1451,8 @@ impl IdeDesktopApp {
                     self.editor.close_tab(self.editor.active_tab_index);
                 }
             }
-            IdeAction::RunProgram if self.state.firmware_backend => {
+            IdeAction::RunProgram if self.runs_on_firmware() => {
+                self.show_firmware_for_run(_ctx);
                 self.request_firmware(true, _ctx)
             }
             IdeAction::ManagePrograms => {
@@ -1451,7 +1464,7 @@ impl IdeDesktopApp {
             | IdeAction::OpenFromCalculator(_)
             | IdeAction::CompareScreens
             | IdeAction::OpenFolder => self.handle_device_action(action, _ctx),
-            IdeAction::CheckSyntax if self.state.firmware_backend => {
+            IdeAction::CheckSyntax if self.runs_on_firmware() => {
                 // A fresh checker, not the live session: the session must
                 // first load the source through its loader program, which
                 // measured slower (about 10 s against 7 s); boot is only
@@ -1466,24 +1479,26 @@ impl IdeDesktopApp {
             | IdeAction::StepOver
             | IdeAction::StepOut
             | IdeAction::ContinueExecution
-                if self.state.firmware_backend =>
+                if self.runs_on_firmware() =>
             {
                 self.state.status_message =
-                    "Firmware stepping is not supported; select Native PPL to debug".into();
+                    "Firmware stepping is not supported; run on Native PPL to debug".into();
             }
-            IdeAction::StopProgram if self.state.firmware_backend => {
+            IdeAction::StopProgram if self.stops_firmware_program() => {
                 if let Some(f) = &self.firmware {
                     self.firmware_stop_requested = !self.firmware_runs.is_empty();
                     f.send(ppl_engine::session::Command::Stop);
                 }
             }
-            IdeAction::RestartProgram if self.state.firmware_backend => {
+            IdeAction::RestartProgram if self.runs_on_firmware() => {
+                self.show_firmware_for_run(_ctx);
                 self.request_firmware(true, _ctx)
             }
             IdeAction::RunProgram if self.cas_task.is_some() || self.model_task.is_some() => {
                 self.state.status_message = "Calculator is busy".into();
             }
             IdeAction::RunProgram => {
+                self.borrow_screen_for_native_run(_ctx);
                 if self.state.vm_state == crate::ide::VmExecutionState::Paused {
                     self.handle_action(IdeAction::ContinueExecution, _ctx);
                 } else {
@@ -1554,6 +1569,7 @@ impl IdeDesktopApp {
                 self.state.status_message = "Calculator is busy".into();
             }
             IdeAction::RestartProgram => {
+                self.borrow_screen_for_native_run(_ctx);
                 self.cancel_native_compile();
                 self.native_restart = Some(_ctx.clone());
                 self.native_stopping = true;
@@ -1564,6 +1580,7 @@ impl IdeDesktopApp {
                 self.state.status_message = "Restarting…".into();
             }
             IdeAction::StartDebugging => {
+                self.borrow_screen_for_native_run(_ctx);
                 self.run_source(true, true, _ctx);
             }
             IdeAction::ContinueExecution => {
@@ -1705,6 +1722,19 @@ impl IdeDesktopApp {
                 }
                 self.display.last_generation = u64::MAX;
             }
+            IdeAction::ChooseEngine(choice) => {
+                if self.cas_task.is_some() || self.model_task.is_some() {
+                    self.state.status_message =
+                        "Stop the current calculation before changing the engine".into();
+                } else {
+                    self.state.engine_choice = choice;
+                    let preflight = self.engine_preflight();
+                    self.start_engine(choice, preflight, _ctx);
+                }
+            }
+            IdeAction::DismissEngineNotice => self.state.engine_notice = None,
+            IdeAction::SetRunTarget(firmware) => self.state.run_on_firmware = firmware,
+            IdeAction::ReturnToFirmware => self.return_to_firmware(_ctx),
             IdeAction::FirmwareStart => self.power_on_firmware(_ctx),
             IdeAction::FirmwarePowerOff => self.sleep_firmware(),
             IdeAction::FirmwareShutDown => self.shut_down_firmware(),
@@ -1839,23 +1869,7 @@ impl eframe::App for IdeDesktopApp {
     }
 
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        self.refresh_native_fonts(ctx);
-        self.native_fonts
-            .retry_after_edit(self.state.native.view_generation);
-        if let Some(fonts) = self.native_fonts.selected.clone() {
-            if let Err(error) =
-                ppl_graphics::text::with_prime_fonts(fonts, || self.update_frame(ctx))
-            {
-                self.state.native.touch_view();
-                self.native_fonts
-                    .render_failed(error.to_string(), self.state.native.view_generation);
-                self.display.texture = None;
-                ctx.request_repaint();
-            }
-        } else {
-            self.update_frame(ctx);
-        }
-        self.show_native_font_problem(ctx);
+        self.run_frame(ctx);
     }
 
     /// Transparent, so a calculator window shows only the drawn body; the
@@ -1889,6 +1903,28 @@ impl eframe::App for IdeDesktopApp {
 }
 
 impl IdeDesktopApp {
+    /// One frame of the application: what the window runs on every update,
+    /// and what the windowless parity driver runs.
+    pub(crate) fn run_frame(&mut self, ctx: &egui::Context) {
+        self.refresh_native_fonts(ctx);
+        self.native_fonts
+            .retry_after_edit(self.state.native.view_generation);
+        if let Some(fonts) = self.native_fonts.selected.clone() {
+            if let Err(error) =
+                ppl_graphics::text::with_prime_fonts(fonts, || self.update_frame(ctx))
+            {
+                self.state.native.touch_view();
+                self.native_fonts
+                    .render_failed(error.to_string(), self.state.native.view_generation);
+                self.display.texture = None;
+                ctx.request_repaint();
+            }
+        } else {
+            self.update_frame(ctx);
+        }
+        self.show_native_font_problem(ctx);
+    }
+
     fn update_frame(&mut self, ctx: &egui::Context) {
         let prev_calc_focus = self.state.calc_input_focus;
 
@@ -1905,6 +1941,7 @@ impl IdeDesktopApp {
             self.state.vm_state = selected_firmware_state;
         }
         self.poll_firmware();
+        self.watch_engine_boot(ctx);
         self.refresh_native_catalog();
         self.state.input_owner = self.native_input_owner();
         // A calculator in its own window reads that window's keyboard.
@@ -2000,6 +2037,7 @@ impl IdeDesktopApp {
             self.state.vm_state = selected_firmware_state;
         }
         self.poll_firmware();
+        self.watch_engine_boot(ctx);
         self.poll_checked_source();
         self.poll_device(ctx);
 
@@ -2077,8 +2115,11 @@ fn dock_tab_button(ui: &mut egui::Ui, title: &str, active: bool) -> bool {
 #[derive(Debug, Clone, Default)]
 pub struct LaunchOptions {
     pub file: Option<PathBuf>,
-    /// Start on the authentic-firmware calculator instead of native.
+    /// Start on the authentic-firmware calculator instead of native, and
+    /// send Run and Check there too (`ppl show`, `--firmware`).
     pub firmware: bool,
+    /// The engine for this launch only; the saved choice is not changed.
+    pub engine: Option<crate::ide::EngineChoice>,
     /// Check the opened file once at start (firmware Check when `firmware`).
     pub check: bool,
     /// `ppl calc`: the calculator alone, in its own borderless window.
@@ -2100,6 +2141,7 @@ pub fn launch_ide_with(options: LaunchOptions) -> Result<(), Box<dyn std::error:
     let LaunchOptions {
         file,
         firmware,
+        engine,
         check,
         calculator,
         zoom_percent,
@@ -2167,11 +2209,16 @@ pub fn launch_ide_with(options: LaunchOptions) -> Result<(), Box<dyn std::error:
             if let Some(f) = file {
                 app.open_file(f);
             }
-            if firmware {
-                app.state.queue_action(IdeAction::SelectBackend(true));
-            } else if calculator {
-                app.state.queue_action(IdeAction::NativeHome);
-            }
+            // The engine: the command line for this launch, else the saved
+            // choice. Decided here, so building the app starts nothing.
+            let choice = if firmware {
+                app.run_target_override = Some(true);
+                crate::ide::EngineChoice::Firmware
+            } else {
+                engine.unwrap_or(app.state.engine_choice)
+            };
+            let preflight = app.engine_preflight();
+            app.start_engine(choice, preflight, &cc.egui_ctx);
             if check {
                 app.state.queue_action(IdeAction::CheckSyntax);
             }

@@ -1,0 +1,4 @@
+name = "gap-home-settings"
+expect = "gap"
+reason = "Shift Home opens the G1's Home Settings form (Angle Measure, Number Format, Digit Grouping, Entry, Integers, Complex, Language; Choose and Page keys). Native PPL draws its settings with desktop widgets."
+steps = ["SHIFT", "HOME"]

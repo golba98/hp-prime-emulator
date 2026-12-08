@@ -72,6 +72,45 @@ pub enum DockTab {
     CallStack,
 }
 
+/// Which engine the calculator starts on. An explicit pick is kept;
+/// `Automatic` uses the G1 firmware when it is configured and passes the
+/// preflight, and Native PPL otherwise.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EngineChoice {
+    #[default]
+    Automatic,
+    Firmware,
+    Native,
+}
+
+impl EngineChoice {
+    pub const ALL: [EngineChoice; 3] = [
+        EngineChoice::Automatic,
+        EngineChoice::Firmware,
+        EngineChoice::Native,
+    ];
+
+    /// The label in the Engine menus.
+    pub fn label(self) -> &'static str {
+        match self {
+            EngineChoice::Automatic => "Automatic (G1 Firmware when available)",
+            EngineChoice::Firmware => "G1 Firmware",
+            EngineChoice::Native => "Native PPL",
+        }
+    }
+
+    /// The choice a file from before the three-way preference stands for.
+    /// `false` was the default there, so it cannot be told from a choice.
+    pub fn from_legacy(firmware_backend: bool) -> Self {
+        if firmware_backend {
+            EngineChoice::Firmware
+        } else {
+            EngineChoice::Automatic
+        }
+    }
+}
+
 /// Serializable subset of IDE state persisted across application runs.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -85,7 +124,13 @@ pub struct PersistentPanelState {
     pub skin: skin::SkinPrefs,
     /// The calculator's own window: zoom, level, position, detached.
     pub calc_window: calc_window::CalcWindowPrefs,
+    /// Before `engine` existed this was the saved engine. It is still
+    /// written (true for an explicit G1 Firmware choice) for older builds.
     pub firmware_backend: bool,
+    /// The saved engine choice; absent in files from before it existed.
+    pub engine: Option<EngineChoice>,
+    /// Run, Check and Debug use the firmware instead of Native PPL.
+    pub run_on_firmware: bool,
     pub firmware: firmware::FirmwareSettings,
     pub full_system_build_root: String,
     pub show_explorer: bool,
@@ -125,6 +170,8 @@ impl Default for PersistentPanelState {
             skin: skin::SkinPrefs::default(),
             calc_window: calc_window::CalcWindowPrefs::default(),
             firmware_backend: false,
+            engine: None,
+            run_on_firmware: false,
             firmware: firmware::FirmwareSettings::default(),
             full_system_build_root: String::new(),
             show_explorer: true,
@@ -319,7 +366,15 @@ pub enum IdeAction {
     ResetLayout,
     SetLayout(layout::WorkspaceLayout),
     SetCalculatorMode(layout::CalculatorMode),
+    /// Show this engine now, without changing the saved choice.
     SelectBackend(bool),
+    /// The user's pick in an Engine menu: saved, then applied.
+    ChooseEngine(EngineChoice),
+    DismissEngineNotice,
+    /// Run, Check and Debug on the firmware (true) or on Native PPL.
+    SetRunTarget(bool),
+    /// Give the screen back to the firmware calculator after a Native run.
+    ReturnToFirmware,
     /// Switch on the G1 Firmware calculator (start its session).
     FirmwareStart,
     /// The firmware's own OFF (Shift+ON): it saves and sleeps; ON wakes it.
@@ -394,7 +449,18 @@ pub struct IdeAppState {
     pub skin: skin::SkinPrefs,
     /// The calculator's own window (see `calc_window`).
     pub calc_window: calc_window::CalcWindowPrefs,
+    /// The engine the calculator is showing now.
     pub firmware_backend: bool,
+    /// The saved engine choice (see [`EngineChoice`]).
+    pub engine_choice: EngineChoice,
+    /// Why the calculator is not on the engine that was asked for. Shown
+    /// outside the LCD until dismissed.
+    pub engine_notice: Option<String>,
+    /// Run, Check and Debug use the firmware instead of Native PPL.
+    pub run_on_firmware: bool,
+    /// A Native run borrowed the screen from the firmware calculator, which
+    /// comes back when the run is dismissed.
+    pub native_run_over_firmware: bool,
     pub firmware: firmware::FirmwareSettings,
     pub full_system_build_root: String,
     pub key_transitions: Vec<(i64, bool)>,
@@ -480,6 +546,10 @@ impl Default for IdeAppState {
             skin: skin::SkinPrefs::default(),
             calc_window: calc_window::CalcWindowPrefs::default(),
             firmware_backend: false,
+            engine_choice: EngineChoice::default(),
+            engine_notice: None,
+            run_on_firmware: false,
+            native_run_over_firmware: false,
             firmware: firmware::FirmwareSettings::default(),
             full_system_build_root: String::new(),
             show_explorer: true,
@@ -534,7 +604,9 @@ impl IdeAppState {
             smooth_display: self.smooth_display,
             skin: self.skin.clone(),
             calc_window: self.calc_window.clone(),
-            firmware_backend: self.firmware_backend,
+            firmware_backend: self.engine_choice == EngineChoice::Firmware,
+            engine: Some(self.engine_choice),
+            run_on_firmware: self.run_on_firmware,
             firmware: self.firmware.clone(),
             full_system_build_root: self.full_system_build_root.clone(),
             show_explorer: self.show_explorer,
@@ -564,7 +636,13 @@ impl IdeAppState {
         self.smooth_display = p.smooth_display;
         self.skin = p.skin.clone();
         self.calc_window = p.calc_window.clone();
-        self.firmware_backend = p.firmware_backend;
+        self.engine_choice = p
+            .engine
+            .unwrap_or_else(|| EngineChoice::from_legacy(p.firmware_backend));
+        // An explicit firmware choice shows the firmware calculator at once;
+        // `Automatic` is decided at launch, after the preflight.
+        self.firmware_backend = self.engine_choice == EngineChoice::Firmware;
+        self.run_on_firmware = p.run_on_firmware;
         self.firmware = p.firmware.clone();
         self.full_system_build_root = p.full_system_build_root.clone();
         self.show_explorer = p.show_explorer;

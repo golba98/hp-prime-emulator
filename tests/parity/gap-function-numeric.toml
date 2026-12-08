@@ -1,0 +1,4 @@
+name = "gap-function-numeric"
+expect = "gap"
+reason = "Function Numeric View: the G1 fills the X column and shades the empty table; Native PPL lays the table out differently."
+steps = ["NUM"]

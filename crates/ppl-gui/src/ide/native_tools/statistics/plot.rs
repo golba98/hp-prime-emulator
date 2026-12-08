@@ -591,6 +591,7 @@ impl NativeTools {
         false
     }
     pub(super) fn update_statistics_texture(&mut self, ctx: &egui::Context, image: &Grob) {
+        self.record_painted(image.pixels());
         if self.statistics_panel.pixels != image.pixels() {
             self.statistics_panel.pixels = image.pixels().to_vec();
             let pixels = image

@@ -347,6 +347,7 @@ impl NativeTools {
                 g.line(x + width - 2, y, x + width - 2, y + thumb, 0x888888);
             }
         }
+        self.record_painted(g.pixels());
         if self.function_panel.pixels != g.pixels() || self.function_panel.texture.is_none() {
             self.function_panel.pixels = g.pixels().to_vec();
             let image = egui::ColorImage::new(

@@ -1,0 +1,4 @@
+name = "gap-menu-key"
+expect = "gap"
+reason = "The Menu key at Home opens the G1's pop-up with Get from Home, Get from CAS and Messages. Native PPL opens its Toolbox instead."
+steps = ["MENU"]

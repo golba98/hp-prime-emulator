@@ -411,6 +411,9 @@ pub enum Request {
 }
 #[derive(Default)]
 pub struct NativeTools {
+    /// The 320x240 buffer the current page painted this frame, if it
+    /// paints one (pages drawn with widgets do not). Read by `ppl parity`.
+    painted: Option<Vec<u32>>,
     function_panel: function_views::Panel,
     numeric_panel: function_numeric::Panel,
     graph_symbolic_panel: graph_symbolic::Panel,
@@ -1364,12 +1367,22 @@ impl NativeTools {
         }
         self.error = self.calculation_errors.values().next().cloned();
     }
+    /// The pixels the current page painted in its last frame.
+    pub fn painted_frame(&self) -> Option<&[u32]> {
+        self.painted.as_deref()
+    }
+    /// Records the 320x240 buffer a page shows as its whole screen.
+    pub(crate) fn record_painted(&mut self, pixels: &[u32]) {
+        self.painted = Some(pixels.iter().map(|p| p & 0x00ff_ffff).collect());
+    }
     pub fn show(
         &mut self,
         ctx: &egui::Context,
         lcd: Rect,
         snapshot: &SessionSnapshot,
     ) -> Vec<Request> {
+        // A page that paints its own 320x240 buffer records it again below.
+        self.painted = None;
         let Some(page) = self.page else {
             return Vec::new();
         };

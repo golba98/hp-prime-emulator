@@ -89,6 +89,19 @@ impl AlphaMode {
             },
         };
     }
+    /// The Alpha key as the G1 takes it, returning whether Shift stays
+    /// pending. Shift then Alpha starts one character of the opposite case
+    /// and leaves Shift lit until that character or a second Alpha.
+    pub fn press_key(&mut self, shift: bool, default_lower: bool) -> bool {
+        if shift && *self == Self::Off {
+            *self = Self::Once {
+                lower: default_lower,
+            };
+            return true;
+        }
+        self.press(shift, default_lower);
+        false
+    }
     pub fn toggle(&mut self, lower: bool) {
         self.press(false, lower);
     }

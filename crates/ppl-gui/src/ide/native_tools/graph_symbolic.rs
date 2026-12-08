@@ -549,6 +549,7 @@ impl NativeTools {
                 }
             }
         }
+        self.record_painted(g.pixels());
         if self.graph_symbolic_panel.pixels != g.pixels()
             || self.graph_symbolic_panel.texture.is_none()
         {

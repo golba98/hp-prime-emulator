@@ -24,6 +24,7 @@ ppl-gui.workspace = true
 serde_json.workspace = true
 
 serde.workspace = true
+toml.workspace = true
 
 ppl-engine = { path = "../ppl-engine" }
 ctrlc = "3"

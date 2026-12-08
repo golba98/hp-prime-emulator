@@ -366,6 +366,7 @@ impl NativeTools {
             g.fill_rect(0, 201, 313, 219, 0xffffff);
             draw_text(&mut g, error, 2, 202, 12., 0xc00000, Some(310), None);
         }
+        self.record_painted(g.pixels());
         if self.gallery_panel.pixels != g.pixels() || self.gallery_panel.texture.is_none() {
             self.gallery_panel.pixels = g.pixels().to_vec();
             let image = egui::ColorImage::new(

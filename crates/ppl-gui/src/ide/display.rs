@@ -241,35 +241,19 @@ impl CalculatorDisplay {
     }
 }
 impl CalculatorDisplay {
-    /// The session's state over the LCD when the firmware is not showing
-    /// its own screen. Only host text: never an imitation firmware screen.
+    /// The LCD while the firmware is not showing its own screen: dark, as
+    /// the panel of a G1 that is off. The session's state is told outside
+    /// the LCD (`calculator::session_notice`): the screen shows only what
+    /// the calculator draws.
     fn paint_session_state(&self, ui: &egui::Ui, state: &IdeAppState, rect: Rect) {
         use super::FirmwareSession as S;
-        let text = match &state.firmware_session {
-            S::Ready | S::Running | S::Stopping => return,
-            // The LCD panel is off while the G1 sleeps.
-            S::Sleeping => {
+        match &state.firmware_session {
+            S::Ready | S::Running | S::Stopping => {}
+            S::Booting if self.texture.is_some() => {}
+            S::Booting | S::Sleeping | S::Off | S::Failed(_) | S::Unavailable(_) => {
                 ui.painter().rect_filled(rect, 0.0, Color32::BLACK);
-                "Off — press ON to wake".to_string()
             }
-            S::Booting if self.texture.is_some() => return,
-            S::Booting => "Booting the G1 firmware…".to_string(),
-            S::Off => "Calculator off — Start to switch on".to_string(),
-            S::Failed(m) => format!("Firmware session failed\n{m}"),
-            S::Unavailable(m) => format!("G1 firmware unavailable\n{m}"),
-        };
-        let painter = ui.painter();
-        if self.texture.is_some() && state.firmware_session != S::Sleeping {
-            painter.rect_filled(rect, 0.0, Color32::from_black_alpha(170));
         }
-        let font = egui::FontId::proportional((12.0 * rect.width() / 320.0).clamp(9.0, 20.0));
-        let galley = painter.layout(
-            text,
-            font,
-            super::calculator::session_color(&state.firmware_session),
-            rect.width() * 0.9,
-        );
-        painter.galley(rect.center() - galley.size() / 2.0, galley, Color32::WHITE);
     }
 }
 /// The CPU enlargement for drawing at `physical` device pixels per LCD

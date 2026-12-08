@@ -1,0 +1,4 @@
+name = "gap-home-fraction-entry"
+expect = "gap"
+reason = "On the G1 the divide key builds a stacked fraction in the entry line and the history row puts the result on its bottom line; Native PPL keeps 1/3 on one line while typing and places the result at the top of the row."
+steps = ["1", "/", "3", "ENTER"]

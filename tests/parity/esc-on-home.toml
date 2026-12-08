@@ -1,0 +1,2 @@
+name = "esc-on-home"
+steps = ["1", "2", "ESC", "ESC", "ON", "1", "ON", "ON", "SHIFT", "ESC", "HOME", "1", "HOME", "ESC"]
