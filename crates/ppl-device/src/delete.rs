@@ -22,7 +22,8 @@ pub fn direct_delete_supported(
     build: Option<u32>,
     boot_version: Option<&str>,
 ) -> bool {
-    product_id == 0x1541 && build == Some(15157) && boot_version == Some("V0.050.640")
+    (product_id == 0x1541 && build == Some(15157) && boot_version == Some("V0.050.640"))
+        || (product_id == 0x2441 && build == Some(14538) && boot_version == Some("V2.060.650"))
 }
 
 /// Identity captured before a deletion; every later `FA` must match it.

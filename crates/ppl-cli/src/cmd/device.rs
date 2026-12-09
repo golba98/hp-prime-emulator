@@ -1010,7 +1010,7 @@ fn send_program(p: &mut Prime, s: &SendPlan) -> Result<u8, DeviceError> {
         );
         if let Some(control) = &s.control {
             let identity = ppl_programs::DeviceIdentity::read(p)?;
-            identity.require_reference()?;
+            identity.require_create_supported()?;
             if control.ty == FileType::Program && control.name == s.name {
                 return Err(DeviceError::Refused(
                     "control object cannot be the upload target".into(),
@@ -1057,7 +1057,7 @@ fn send_program(p: &mut Prime, s: &SendPlan) -> Result<u8, DeviceError> {
         return Ok(exit::OK);
     }
     let identity = ppl_programs::DeviceIdentity::read(p)?;
-    identity.require_reference()?;
+    identity.require_create_supported()?;
     let report = {
         if let Some(ctrl) = &s.control {
             println!(

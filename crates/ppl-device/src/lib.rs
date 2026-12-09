@@ -284,6 +284,17 @@ impl Prime {
         });
     }
 
+    /// Returns whether a HID write result count indicates full delivery.
+    ///
+    /// On Linux/macOS `hidapi` returns `report.len()`. On Windows, the HID
+    /// driver requires fixed-size output reports of `OutputReportByteLength`
+    /// (`report_size + 1`, including the leading report ID byte), so `hidapi`
+    /// zero-pads short reports and returns `report_size + 1`.
+    pub(crate) fn write_complete(written: usize, report_len: usize, report_size: usize) -> bool {
+        let full_report = report_size + 1;
+        written == report_len || (report_len < full_report && written == full_report)
+    }
+
     fn write_report(&mut self, report: &[u8]) -> Result<()> {
         let t0 = Instant::now();
         self.log.push(Exchange {
@@ -295,7 +306,7 @@ impl Prime {
         let res = self.dev.write(report);
         let elapsed = t0.elapsed();
         match &res {
-            Ok(n) if *n == report.len() => {
+            Ok(n) if Prime::write_complete(*n, report.len(), self.report_size) => {
                 // Only the first report of a message starts with the command
                 // byte (`[00][seq=0][cmd..]`); the rest is payload.
                 let cmd_id = (report.len() > 2 && report[1] == 0).then(|| report[2]);
@@ -314,18 +325,23 @@ impl Prime {
                 );
             }
             Ok(n) => {
+                let (status, detail) = if *n < report.len() {
+                    ("short", "short write")
+                } else {
+                    ("unexpected_len", "unexpected write length")
+                };
                 self.record_trace(
                     "write",
                     "HID OUT",
                     report.len(),
                     *n,
-                    "short",
+                    status,
                     None,
                     None,
                     None,
                     None,
                     elapsed,
-                    "short write",
+                    detail,
                 );
             }
             Err(e) => {
@@ -353,11 +369,19 @@ impl Prime {
                 return Err(error);
             }
         };
-        if n != report.len() {
-            let error = DeviceError::Hid(format!(
-                "short HID write: {n}/{} bytes; not retried",
-                report.len()
-            ));
+        if !Prime::write_complete(n, report.len(), self.report_size) {
+            let error = if n < report.len() {
+                DeviceError::Hid(format!(
+                    "short HID write: {n}/{} bytes; not retried",
+                    report.len()
+                ))
+            } else {
+                DeviceError::Hid(format!(
+                    "unexpected HID write length: {n}/{} bytes (report size {}); not retried",
+                    report.len(),
+                    self.report_size
+                ))
+            };
             self.retired = Some(error.to_string());
             return Err(error);
         }

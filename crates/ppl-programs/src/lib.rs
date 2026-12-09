@@ -101,6 +101,34 @@ impl DeviceIdentity {
         }
         Ok(())
     }
+    /// Deletion (`EB`) and replacement are allowed only on hardware-verified
+    /// profiles (`ppl_device::delete::direct_delete_supported`).
+    pub fn require_delete_supported(&self) -> Result<()> {
+        if ppl_device::delete::direct_delete_supported(
+            self.usb_pid,
+            self.firmware_build,
+            self.boot_version.as_deref(),
+        ) {
+            return Ok(());
+        }
+        Err(refused(
+            "program deletion/replacement requires a hardware-verified USB delete profile",
+        ))
+    }
+    /// Create-only program upload (`F7` for a proven-absent name + `F8` readback)
+    /// is allowed on the evidenced G1 build 15157 profile and on HP Prime G2
+    /// (`0x2441`, which uses the same `F7`/`F8` framing over 1024-byte reports).
+    /// Deletion (`EB`) and replacement require [`Self::require_delete_supported`].
+    pub fn require_create_supported(&self) -> Result<()> {
+        if self.require_reference().is_ok()
+            || (self.usb_pid == 0x2441 && self.firmware_build.is_some())
+        {
+            return Ok(());
+        }
+        Err(refused(
+            "program upload requires the evidenced G1 build 15157 profile or an HP Prime G2",
+        ))
+    }
     pub fn verify(&self, prime: &mut Prime) -> Result<()> {
         if *self != Self::read(prime)? {
             return Err(refused("device identity changed"));
@@ -211,7 +239,7 @@ pub fn upload_new(
     image: &ProgramImage,
 ) -> Result<UploadResult> {
     image.require_supported()?;
-    device.require_reference()?;
+    device.require_create_supported()?;
     device.verify(prime)?;
     let control =
         ppl_device::ControlObject::parse(ppl_device::DEFAULT_SETTINGS_ANCHOR).map_err(refused)?;
@@ -288,7 +316,7 @@ pub fn create_new(
     image.require_supported()?;
     let _lock = store.lock()?;
     let device = DeviceIdentity::read(prime)?;
-    device.require_reference()?;
+    device.require_create_supported()?;
     store.reject_pending(
         &device.serial_id,
         &[ppl_device::DeleteTarget::program(&image.name)],
@@ -441,6 +469,48 @@ mod tests {
         assert!(Source::decode(vec![0xff, 0xfe, 0], None, "odd".into()).is_err());
         assert!(Source::decode(vec![0xff, 0xfe, 0, 0xd8], None, "surrogate".into()).is_err());
         assert!(Source::decode(vec![0xff], None, "utf8".into()).is_err());
+    }
+    #[test]
+    fn g2_allows_create_only_but_not_reference_mutations() {
+        let g2_verified = DeviceIdentity {
+            serial_id: "g2-test".into(),
+            usb_pid: 0x2441,
+            firmware_build: Some(14538),
+            boot_version: Some("V2.060.650".into()),
+        };
+        assert!(g2_verified.require_create_supported().is_ok());
+        assert!(g2_verified.require_delete_supported().is_ok());
+        assert!(g2_verified.require_reference().is_err());
+
+        let g2_other = DeviceIdentity {
+            serial_id: "g2-other".into(),
+            usb_pid: 0x2441,
+            firmware_build: Some(15515),
+            boot_version: Some("V2.060.650".into()),
+        };
+        assert!(g2_other.require_create_supported().is_ok());
+        assert!(g2_other.require_delete_supported().is_err());
+        assert!(g2_other.require_reference().is_err());
+
+        let g1_ref = DeviceIdentity {
+            serial_id: "g1-test".into(),
+            usb_pid: 0x1541,
+            firmware_build: Some(15157),
+            boot_version: Some("V0.050.640".into()),
+        };
+        assert!(g1_ref.require_create_supported().is_ok());
+        assert!(g1_ref.require_delete_supported().is_ok());
+        assert!(g1_ref.require_reference().is_ok());
+
+        let unknown = DeviceIdentity {
+            serial_id: "unknown".into(),
+            usb_pid: 0x0441,
+            firmware_build: Some(8000),
+            boot_version: None,
+        };
+        assert!(unknown.require_create_supported().is_err());
+        assert!(unknown.require_delete_supported().is_err());
+        assert!(unknown.require_reference().is_err());
     }
     #[test]
     fn readback_never_hides_whitespace_changes_or_invalid_encoding() {

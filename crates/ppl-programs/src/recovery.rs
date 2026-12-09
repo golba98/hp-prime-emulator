@@ -18,7 +18,7 @@ pub fn upload(prime: &mut Prime, store: &Store, id: &str) -> Result<serde_json::
         return Err(refused("invalid upload recovery record"));
     }
     let device: DeviceIdentity = serde_json::from_value(record["device"].clone()).map_err(disk)?;
-    device.require_reference()?;
+    device.require_create_supported()?;
     device.verify(prime)?;
     let name = record["name"]
         .as_str()

@@ -14,7 +14,7 @@ pub fn prepare(prime: &mut Prime, name: &str, store: &Store) -> Result<Operation
     ppl_device::validate_program_name(name)?;
     let _lock = store.lock()?;
     let device = DeviceIdentity::read(prime)?;
-    device.require_reference()?;
+    device.require_delete_supported()?;
     store.reject_pending(&device.serial_id, &[DeleteTarget::program(name)])?;
     let control = ControlObject::parse(ppl_device::DEFAULT_SETTINGS_ANCHOR).map_err(refused)?;
     let baseline = Baseline::from_info(&prime.info()?)?;
@@ -94,7 +94,7 @@ pub fn apply(prime: &mut Prime, store: &Store, id: &str, old_sha256: &str) -> Re
         firmware_build: op.firmware_build,
         boot_version: op.boot_version.clone(),
     };
-    device.require_reference()?;
+    device.require_delete_supported()?;
     device.verify(prime)?;
     let backups = store.backups(&op)?;
     let base = Baseline::from_info(&prime.info()?)?;

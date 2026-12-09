@@ -1329,6 +1329,67 @@ fn partial_hid_writes_are_never_accepted_or_retried() {
 }
 
 #[test]
+fn windows_padded_hid_writes_are_accepted_for_g1_and_g2() {
+    struct Padded {
+        report_size: usize,
+        written: bool,
+        replied: bool,
+    }
+    impl Transport for Padded {
+        fn write(&mut self, r: &[u8]) -> Result<usize> {
+            assert!(r.len() <= self.report_size + 1);
+            self.written = true;
+            // Windows hidapi pads every short output report to OutputReportByteLength
+            // (`report_size + 1`) and returns that padded byte count.
+            Ok(self.report_size + 1)
+        }
+        fn read_timeout(&mut self, buf: &mut [u8], _: i32) -> Result<usize> {
+            if !self.written || self.replied {
+                return Ok(0);
+            }
+            self.replied = true;
+            buf.fill(0);
+            buf[0] = 0x00;
+            buf[1] = READY_REPLY;
+            Ok(self.report_size)
+        }
+    }
+    for (pid, report_size) in [(0x1541, 64), (0x2441, 1024)] {
+        let mut d = detected("windows-padded");
+        d.product_id = pid;
+        let mut prime = Prime::with_transport(
+            d,
+            Box::new(Padded {
+                report_size,
+                written: false,
+                replied: false,
+            }),
+        );
+        let reply = prime.check_ready().unwrap();
+        assert_eq!(reply, vec![READY_REPLY]);
+        assert!(prime.require_healthy().is_ok());
+    }
+}
+
+#[test]
+fn unexpected_oversized_hid_write_retires_connection() {
+    struct BadLen;
+    impl Transport for BadLen {
+        fn write(&mut self, _: &[u8]) -> Result<usize> {
+            Ok(66)
+        }
+        fn read_timeout(&mut self, _: &mut [u8], _: i32) -> Result<usize> {
+            Ok(0)
+        }
+    }
+    let mut prime = Prime::with_transport(detected("bad-len"), Box::new(BadLen));
+    let err = prime.check_ready().unwrap_err();
+    assert!(matches!(err, DeviceError::Hid(_)));
+    assert!(err.to_string().contains("unexpected HID write length"));
+    assert!(prime.require_healthy().is_err());
+}
+
+#[test]
 fn mailbox_corrupt_crc_is_not_completion_evidence() {
     let request = remote::Request::new("ABC123", "2+2", false).unwrap();
     let text = format!(
