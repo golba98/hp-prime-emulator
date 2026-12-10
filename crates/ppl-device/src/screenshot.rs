@@ -180,10 +180,11 @@ impl ScreenshotSession {
             self.requests_sent += 1;
         }
         let written = self.prime.dev.write(&request)?;
-        if written != request.len() {
-            return Err(DeviceError::Hid(
-                "short screenshot-session write; not retried".into(),
-            ));
+        if !Prime::write_complete(written, request.len(), self.prime.report_size) {
+            return Err(DeviceError::Hid(format!(
+                "short screenshot-session write: {written}/{} bytes; not retried",
+                request.len()
+            )));
         }
         timings.write = write.elapsed();
         let sent = Instant::now();

@@ -9,6 +9,11 @@ superseded by that report.
 `15157`, boot `V0.050.640`. Programs and notes can be deleted directly over
 USB, without opening the Program Catalog or pressing Run.
 
+**G2 profile (contributor-reported, 2026-12-09):** G2 `03f0:2441`, firmware
+build `14538`, boot `V2.060.650`. A contributor created and deleted a
+disposable `ZZT_*` program on Windows with backup, a single `EB` and
+independent absence verification (PR #43). Other G2 firmware is refused.
+
 ```sh
 ppl device send ZZT_TEST ./test.hpprgm
 ppl device delete program ZZT_TEST --json
@@ -191,8 +196,8 @@ evidenced on hardware. No arbitrary-path or firmware/system deletion exists.
 separate, explicit authorization from the owner. Until then the ordinary path
 is verified only against the in-memory mock transport, plus the read-only
 anchor probe above; the first physical check should use a throw-away program
-(`send` one, then `delete ... --yes`). Only build 15157 / `V0.050.640` is
-supported; other firmware and the G2 are refused.
+(`send` one, then `delete ... --yes`). Only G1 build 15157 / `V0.050.640` and
+G2 build 14538 / `V2.060.650` are supported; other firmware is refused.
 
 ## Test-object (`ZZT_*`) deletion
 
@@ -355,7 +360,8 @@ existing salted SHA-256 fingerprint.
 | Manual original helper | Previously physically verified; preserved explicitly |
 | New correlated helper markers and interruption handling | Implemented and offline tested; new helper execution not hardware verified |
 | `EC` with tested GETKEY-style Home encoding on build 15157 | No visible effect; not an execution backend |
-| Other G1 firmware / G2 direct deletion | Unsupported by the default profile gate |
+| G2 build 14538 / `V2.060.650` direct deletion | Contributor-reported on Windows (`ZZT_*` only); not checked on the maintainer's hardware |
+| Other G1 firmware / other G2 firmware direct deletion | Unsupported by the default profile gate |
 | Arbitrary remote execution / listener experiments | Experimental and unverified; capability gates remain closed |
 
 The exact default demonstration is preserved in

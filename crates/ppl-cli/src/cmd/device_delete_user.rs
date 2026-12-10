@@ -269,7 +269,8 @@ pub(super) fn perform_user(
     }
     let target = &targets[0];
     progress.line(&format!(
-        "HP Prime G1\nFirmware: build {}\n\nTarget: {} {}\n",
+        "{}\nFirmware: build {}\n\nTarget: {} {}\n",
+        p.detected.model,
         info.build.map_or("unknown".into(), |b| b.to_string()),
         target.ty.label(),
         target.name

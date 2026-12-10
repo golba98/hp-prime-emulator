@@ -38,7 +38,7 @@ pub fn prepare(prime: &mut Prime, image: &ProgramImage, store: &Store) -> Result
     }
     let _lock = store.lock()?;
     let device = DeviceIdentity::read(prime)?;
-    device.require_reference()?;
+    device.require_delete_supported()?;
     let targets = [DeleteTarget::program(&image.name)];
     store.reject_pending(&device.serial_id, &targets)?;
     let info = prime.info()?;
@@ -204,7 +204,7 @@ pub fn apply(
             "replacement source was not accepted by the configured checks",
         ));
     }
-    plan.device.require_reference()?;
+    plan.device.require_delete_supported()?;
     plan.device.verify(prime)?;
     let backups = store.backups(&op)?;
     let baseline = Baseline::from_info(&prime.info()?)?;
