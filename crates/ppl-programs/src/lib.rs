@@ -116,17 +116,19 @@ impl DeviceIdentity {
         ))
     }
     /// Create-only program upload (`F7` for a proven-absent name + `F8` readback)
-    /// is allowed on the evidenced G1 build 15157 profile and on HP Prime G2
-    /// (`0x2441`, which uses the same `F7`/`F8` framing over 1024-byte reports).
-    /// Deletion (`EB`) and replacement require [`Self::require_delete_supported`].
+    /// is allowed only on the same hardware-verified profiles as deletion: the
+    /// G1 build 15157 reference and the G2 build 14538 profile. Other firmware,
+    /// including other G2 builds, is refused until it has its own evidence.
     pub fn require_create_supported(&self) -> Result<()> {
-        if self.require_reference().is_ok()
-            || (self.usb_pid == 0x2441 && self.firmware_build.is_some())
-        {
+        if ppl_device::delete::direct_delete_supported(
+            self.usb_pid,
+            self.firmware_build,
+            self.boot_version.as_deref(),
+        ) {
             return Ok(());
         }
         Err(refused(
-            "program upload requires the evidenced G1 build 15157 profile or an HP Prime G2",
+            "program upload requires a hardware-verified USB profile (G1 build 15157 or G2 build 14538)",
         ))
     }
     pub fn verify(&self, prime: &mut Prime) -> Result<()> {
@@ -471,7 +473,7 @@ mod tests {
         assert!(Source::decode(vec![0xff], None, "utf8".into()).is_err());
     }
     #[test]
-    fn g2_allows_create_only_but_not_reference_mutations() {
+    fn g2_verified_profile_only_and_never_the_g1_reference() {
         let g2_verified = DeviceIdentity {
             serial_id: "g2-test".into(),
             usb_pid: 0x2441,
@@ -488,7 +490,7 @@ mod tests {
             firmware_build: Some(15515),
             boot_version: Some("V2.060.650".into()),
         };
-        assert!(g2_other.require_create_supported().is_ok());
+        assert!(g2_other.require_create_supported().is_err());
         assert!(g2_other.require_delete_supported().is_err());
         assert!(g2_other.require_reference().is_err());
 

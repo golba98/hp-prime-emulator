@@ -2,8 +2,11 @@
 
 ## Established facts and unresolved limits
 
-The supported mutation profile is G1 `03f0:1541`, firmware build 15157,
-boot `V0.050.640`. Physical Check and Run remain unsupported.
+The reference mutation profile is G1 `03f0:1541`, firmware build 15157,
+boot `V0.050.640`. G2 `03f0:2441`, build 14538, boot `V2.060.650` is also
+accepted on contributor-reported evidence (create, read-back and delete of
+`ZZT_*` programs, PR #43). Other firmware is refused. Physical Check and Run
+remain unsupported.
 
 `MAX_PROGRAM_PAYLOAD = 15_928` is a **conservative Rust legacy-transfer policy**,
 not a demonstrated firmware maximum. It originated in commit `54b3b68` and the
@@ -20,7 +23,9 @@ production protocols. The constant is unchanged.
 The receiver's 16 MiB defensive allocation bound, IPC limits, name-length limits,
 64-byte G1 reports, and the source upload policy are independent quantities.
 Rust already fragments messages; fragmentation alone proves no firmware capacity.
-Do not generalize this G1 evidence to other firmware or G2 devices.
+Do not generalize this G1 evidence to other firmware or G2 devices. The same
+payload limit is applied to the G2 profile as a policy; it was not re-measured
+there.
 
 ## Exact FIREWORKS representation
 
