@@ -96,7 +96,7 @@ fn removal_of_invalid_blits_keeps_the_animation_and_the_original_is_rejected() {
     // The pre-repair calls no longer compile natively, agreeing with the
     // original firmware (tests/diagnostics case e06_blit_zero_args). The
     // frame-by-frame equivalence with the old native no-op was measured
-    // before that rule changed (docs/device/PROGRAM_CHECK_AND_DIAGNOSTICS.md).
+    // before that rule changed (docs/development/program-check.md).
     let original = corrected.replace(marker, "BLIT_P();");
     let file = ppl_syntax::SourceFile::new("FIREWORKS", original.as_str());
     let (program, diagnostics) = ppl_compiler::compile_source(&file, &Default::default());

@@ -3,7 +3,7 @@
 # Each case is a small UTF-8, LF source. `intent` describes what the case
 # probes; it is a proposal, not an expected result. Expected results come
 # only from reference files under reference/, captured from authoritative
-# backends (see docs/compatibility/diagnostic-parity.md).
+# backends (see docs/development/diagnostic-parity.md).
 #
 # Changing a source invalidates its reference (the hash no longer matches):
 # re-capture before relying on it.

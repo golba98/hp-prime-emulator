@@ -1,9 +1,10 @@
-# Deleting programs and notes on HP Prime G1
+# Delete programs
 
-Current shared-manager behavior and evidence boundaries are documented in
-[DELETE_TRANSACTION_RECOVERY.md](DELETE_TRANSACTION_RECOVERY.md). The historical measurements below are retained;
-claims about an exact firmware size limit or legacy pending-state handling are
-superseded by that report.
+Delete one program or note from a connected calculator over USB, with a backup
+first and an independent check afterwards. Disposable `ZZT_*` test objects can
+be removed without a prompt; an ordinary program is deleted only when you name
+it explicitly. If a deletion is interrupted, see
+[Deletion recovery](deletion-recovery.md) for how the journal is resolved.
 
 **Physically verified on 2026-10-23:** G1 `03f0:1541`, firmware build
 `15157`, boot `V0.050.640`. Programs and notes can be deleted directly over
@@ -210,7 +211,7 @@ unchanged by ordinary-object deletion.
 The preferred operation is Connectivity Kit's native `EB` named-object
 management message, **not PPL execution or UI automation**. Its serializer
 was traced in Connectivity Kit 2.4.2 r15751 and then tested on the physical G1.
-See [protocol evidence](../reverse-engineering/usb-protocol.md#5-native-usb-object-deletion-eb--verified-2026-10-23).
+See [protocol evidence](../reference/usb-protocol.md#5-native-usb-object-deletion-eb--verified-2026-10-23).
 The earlier conclusion that there was no USB delete command was based on
 incomplete public command tables and is superseded by this evidence.
 

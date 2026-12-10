@@ -61,7 +61,7 @@ The firmware scenarios need the original firmware and must never use the
 user's calculator profile. Run them with an isolated `HOME`,
 `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `PPL_FIRMWARE_PROFILE` (a copy of the
 initialized data directory; factory A alone stops at first-run setup), the
-`PPL_FIRMWARE*` variables from `docs/compatibility/diagnostic-parity.md`, and
+`PPL_FIRMWARE*` variables from `docs/development/diagnostic-parity.md`, and
 optionally sample the IDE's runner children to pass as the process log:
 
 ```bash

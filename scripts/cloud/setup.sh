@@ -2,7 +2,7 @@
 # Install public build and headless GUI dependencies in a Debian/Ubuntu environment.
 set -euo pipefail
 if ! command -v apt-get >/dev/null; then
-  echo "Install the dependencies listed in docs/development/SCRIPTS.md for this distribution." >&2
+  echo "Install the dependencies listed in docs/development/scripts.md for this distribution." >&2
   exit 2
 fi
 if [ "$(id -u)" -eq 0 ]; then

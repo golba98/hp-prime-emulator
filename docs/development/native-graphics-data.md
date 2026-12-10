@@ -1,4 +1,4 @@
-# Native graphics transforms and packed data
+# Native graphics data
 
 Native and Firmware remain separate backends. Native renders calculator-owned
 GROBs on its VM worker; it does not execute firmware drawing routines.

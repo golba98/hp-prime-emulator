@@ -53,7 +53,7 @@ pub fn list(o: CommandsOpts) -> u8 {
         .filter(|s| s.status == Status::Unsupported)
         .count();
     eprintln!(
-        "{shown} shown; {} commands known, {unsupported} unsupported. No command is hardware-verified yet; see docs/compatibility/matrix.md.",
+        "{shown} shown; {} commands known, {unsupported} unsupported. No command is hardware-verified yet; see docs/reference/commands.md.",
         BUILTINS.len()
     );
     if shown == 0 { exit::USAGE } else { exit::OK }

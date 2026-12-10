@@ -2,7 +2,7 @@
 // references the 16-byte atomic helpers (`__atomic_*_16`) from its bundled
 // QEMU TCG code. On Fedora's toolchain (GCC 16 + rust-lld) these are provided
 // by libatomic, which is not pulled in automatically. Verified during Phase 1
-// (see docs/emulator/FEDORA_COMPATIBILITY.md, finding F-2).
+// (see docs/history/FEDORA_COMPATIBILITY.md, finding F-2).
 //
 // macOS has no separate libatomic: clang's compiler-rt provides the helpers.
 fn main() {
