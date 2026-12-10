@@ -1,5 +1,8 @@
 # M10 — G1 runtime parity, milestone 1
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 Date: 2026-10-27. Branch `feat/g1-runtime-parity` (worktree
 `../hp-prime-runtime-parity`), from `integrate/diagnostic-and-location-parity`
 06d4531 (M3 direct compiler 851642b + location parity de4015a/9c560e3). No

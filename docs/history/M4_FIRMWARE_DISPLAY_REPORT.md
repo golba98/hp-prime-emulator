@@ -1,5 +1,8 @@
 # M4 Firmware Display Report
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 **Milestone:** M4 — firmware LCD output, keyboard→screen interaction, first calculation
 **Date:** 2026-10-24 · **Status:** `M4 COMPLETE — FIRMWARE DISPLAY AND CALCULATOR VERIFIED`
 **Firmware:** HP Prime G1 2.4.2 (20260909), `armfir.elf`

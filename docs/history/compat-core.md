@@ -1,3 +1,6 @@
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 > Historical engineering record. Counts, commands and status below describe
 > the recorded session, not a current guarantee. See the root README and latest
 > milestone reports for supported interfaces and validation.

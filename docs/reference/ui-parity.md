@@ -1,4 +1,4 @@
-# UI parity: the Native calculator against the G1 firmware
+# Screen parity
 
 The Native PPL calculator is a reimplementation. The G1 Firmware engine runs
 HP's own firmware. This page describes how the two are compared screen by

@@ -1,5 +1,8 @@
 # M17 Native linkage increment
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 Implemented an independently compiled bytecode linker, not source concatenation
 or nested VM instances. Exported calls resolve by their genuine bare function
 names. Calculator globals/settings alias one live slot; file variables remain

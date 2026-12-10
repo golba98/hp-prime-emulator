@@ -1,5 +1,8 @@
 # M2 Validation Report
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 ## Test commands and results (all actually executed)
 
 | # | Command | Result |

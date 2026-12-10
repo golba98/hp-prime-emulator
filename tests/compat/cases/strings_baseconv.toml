@@ -2,7 +2,7 @@
 # (tests/fixtures/baseconv): string edge cases, MOD/IP on the values the
 # converter produces, and 12-digit rounding of large integers.
 # No INPUT here: typed-field behaviour needs a person at the keypad and
-# stays UNVERIFIED (see docs/compatibility/baseconv.md).
+# stays UNVERIFIED (see tests/fixtures/baseconv/README.md).
 # Empty-string results are wrapped in "|…|" so they are visible on screen.
 
 suite = "strings_baseconv"

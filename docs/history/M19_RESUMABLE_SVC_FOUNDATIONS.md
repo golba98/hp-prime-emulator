@@ -1,5 +1,8 @@
 # M19 reconstructable synthetic SVC operations
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 M19 extends the M18 fresh-process experiment with real executed Unicorn SVC
 traps and explicit portable wait/receive state. This is a prerequisite proof
 for future firmware reconstruction. It does not restore a running calculator,

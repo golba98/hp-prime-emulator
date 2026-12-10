@@ -1,5 +1,8 @@
 # M2 SVC Implementation Ledger
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 97 of 742 SDKLIB services have handlers (up from PrimU2's 85/742
 reference coverage; 48+ of ours were *exercised by the real firmware* in
 the final run). Status evidence: **ref** = PrimU2 commit 461d999,

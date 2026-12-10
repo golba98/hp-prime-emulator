@@ -1,5 +1,8 @@
 # HP Prime Emulator: Python-to-Rust Feature Parity & Migration Specification
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 **Document Version:** 1.0.0
 **Date:** 2026-10-22
 **Branch:** `rust-rewrite`

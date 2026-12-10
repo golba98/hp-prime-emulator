@@ -1,4 +1,7 @@
-# Official HP versus Rust screen comparison
+# HP versus Rust screen comparison
+
+How the official software's screen images compare with this project's, and why they differed.
+
 
 ## Findings and difference matrix
 

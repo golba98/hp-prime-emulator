@@ -1,5 +1,8 @@
 # Phase 1 Research Report
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 **Period:** 2026-10-23 · **Repository state:** branch `rust-rewrite`, clean
 tree at start, no project code modified · **Deliverables:** this
 `docs/emulator/` set · **Research material:** isolated, gitignored, under

@@ -1,4 +1,4 @@
-# Native application Symbolic Setup
+# Native app settings
 
 The calculator's active app owns independent `AppSettings`, persisted alongside
 other versioned Native calculator memory. `SessionContext` and `SessionSnapshot`

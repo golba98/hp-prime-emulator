@@ -1,5 +1,8 @@
 # Live inspection and safe-point prerequisites
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 Session protocol7 adds request-correlated `inspect` / `inspection` packets.
 The engine client exposes `LiveSession::inspect`; using the ordinary Result
 waiter for this command is rejected immediately. The reply binds version1,

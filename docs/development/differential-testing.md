@@ -1,6 +1,12 @@
-# Unified PPL differential testing
+# Differential testing
 
-Implemented schema 1 and stateful schema 2. This extends `ppl-compat`; existing `ppl compare`
+`ppl differential` runs the same scenario on several backends (Native, the
+firmware engine, recorded physical captures) and compares the results
+strictly. This page covers running scenarios, the fixture format, the
+comparison rules and replaying physical evidence; later sections record what
+each milestone added.
+
+Implemented: schema 1 and stateful schema 2. This extends `ppl-compat`; existing `ppl compare`
 suites, hardware evidence, interpretation history and the 77 physical references
 are unchanged. Live HLE execution uses isolated profiles; physical evidence collection remains separately guarded. FullSystem PPL scenarios remain unavailable; isolated synthetic ARM machine tests are separate.
 

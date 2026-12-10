@@ -1,5 +1,8 @@
 # M6 — Authentic G1 firmware PPL compiler and diagnostics
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 Date: 2026-10-24. Status: **M6 COMPLETE — GENUINE FIRMWARE PPL COMPILER VERIFIED**.
 
 ## Baseline, assets and safety

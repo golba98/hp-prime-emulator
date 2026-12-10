@@ -1,4 +1,8 @@
-# Physical scenario capture (M16)
+# Scenario capture
+
+Prepare, seal, validate and compare evidence of a stateful scenario recorded on
+a physical calculator, with `ppl capture`. All of it runs offline.
+
 
 The `ppl-compat::capture` module and `ppl capture` CLI prepare, retain and
 compare stateful scenario evidence offline. They do not open USB, upload a

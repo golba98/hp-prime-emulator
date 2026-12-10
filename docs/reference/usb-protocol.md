@@ -1,6 +1,17 @@
-# HP Prime USB HID Protocol Reference
+# USB protocol
 
-## Packed screenshot correction — 2026-10-25
+How the HP Prime talks over USB in its normal HID mode: the transport, the `hplp`
+framing, the command set this project uses, and what was learned about remote
+execution and deletion. It is reverse-engineered, not an HP specification.
+
+> [!IMPORTANT]
+> **Privacy Rule:** Device serial numbers must never be logged or committed in raw format. Use a cryptographic fingerprint (hash) such as `serial_id` for provenance tracking.
+
+## Corrections to earlier notes
+
+Two findings from 2026-10-25 correct parts of the sections below.
+
+### Packed screenshots are RGB555 (2026-10-25)
 
 FC04/FC08/FC0A grayscale16 screenshot PNGs carry **little-endian RGB555 bytes**,
 as established by both official screen constructors and native-word compositing.
@@ -11,7 +22,7 @@ The corrected decoder removes the colored glyph artifacts in preserved physical
 images; it does not establish new physical update performance or FC04 acceptance.
 
 
-## Evidence clarification — 2026-10-25
+### HID report sizes and incremental capture (2026-10-25)
 
 The [PE32 HID call trace](../research/connectivity-kit-hid-calls.md) distinguishes
 Windows report-ID buffers from protocol reports: a historical 64-byte G1
@@ -30,13 +41,6 @@ or earlier tests, not verified firmware-15157 remote input. The recovered EC
 consumer belongs to the embedded host calculator and multiplexes local input
 and reserved commands. Physical key acceptance remains unverified. No new
 USB commands were sent for this clarification.
-
-This document summarizes the reverse-engineered USB communication protocol used by the HP Prime graphing calculator in normal Human Interface Device (HID) mode.
-
-> [!IMPORTANT]
-> **Privacy Rule:** Device serial numbers must never be logged or committed in raw format. Use a cryptographic fingerprint (hash) such as `serial_id` for provenance tracking.
-
----
 
 ## 1. Physical & Transport Layer
 

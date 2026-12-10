@@ -1,5 +1,8 @@
 # M2 Execution Trace & Evidence
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 All runs used the official G1 firmware 2.4.2 (20260909):
 `armfir.elf` sha256 `ad9779ff72db39fe4e9977ce7c4324f39aad1bb00c849c0aab067dc5bfc2fb39`,
 `PRIME_OS.ROM` mapped inert. Working command (from the repository root):

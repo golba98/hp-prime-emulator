@@ -1,4 +1,7 @@
-# PrimU2 Source Audit
+# PrimU2 source audit
+
+A file-by-file audit of PrimU2, the upstream HP Prime emulator this project studied.
+
 
 Upstream: https://github.com/telecomadm1145/PrimeU2 — commit `461d994`
 (2026-06-19, "Updated QuickTransfer. MCP"), GPL-2.0. Isolated checkout at
@@ -270,7 +273,7 @@ svc #0x10000+N ; stmdb sp!, {r0} ; stmdb sp!, {lr}
 | SVC call log | `RollingLogBuffer<SVCCallRecord> g_svcCallLog(1024)` + ImGui window (`svclogwin.h`) |
 | GDB remote stub | `GdbStub.cpp`, port 2345, all-stop, per-thread breakpoints, `WaitForDebugger` on thread 0; enabled by default |
 | Fault reporting | `FaultHandler.cpp`: register dump + Capstone disassembly + FP-chain stack trace (max 64 frames) on `UC_HOOK_MEM_INVALID` |
-| TCP command server | `CommandServer.cpp` port 4321: `key <code> <down|up|press>`, `touch <x> <y> <down|move|up>`, `screenshot` (BMP32: 4-byte BE size prefix, headers, raw ARGB), `state` |
+| TCP command server | `CommandServer.cpp` port 4321: `key <code> <down\|up\|press>`, `touch <x> <y> <down\|move\|up>`, `screenshot` (BMP32: 4-byte BE size prefix, headers, raw ARGB), `state` |
 | Guest printf | `dbgMsg`/`WriteComDebugMsg` SVC + `ee_vsprintf` custom vsprintf over guest memory (`vprintf.cpp`) |
 | Memory editor | `imgui_memory_editor.h` windows in the SDL2 UI |
 | MCP integration | `mcp_server.py` |

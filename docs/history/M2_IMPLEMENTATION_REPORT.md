@@ -1,5 +1,8 @@
 # M2 Implementation Report
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 **Milestone:** Phase 2 / M2 — Firmware Execution & Headless Boot
 **Date:** 2026-10-23 · **Status:** `M2 PARTIAL — FIRMWARE EXECUTION VERIFIED`
 **Crate:** `crates/prime-emulator` (new; no existing code touched)

@@ -1,5 +1,8 @@
 # M9 — Direct original-firmware compiler Check
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 Date: 2026-10-27. Firmware: G1 2.4.2 `armfir.elf`, SHA-256
 `ad9779ff…fb39`. Local emulation only; no physical calculator was used.
 

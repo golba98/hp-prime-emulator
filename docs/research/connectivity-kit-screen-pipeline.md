@@ -1,4 +1,7 @@
-# Connectivity Kit physical-screen pipeline
+# Connectivity Kit screen pipeline
+
+How Connectivity Kit turns USB screenshot data into pixels. This is the authority for the RGB555 screenshot format.
+
 
 This supplements the preserved [HID trace](connectivity-kit-hid-calls.md)
 and [Project trace](connectivity-kit-project-trace.md). **Their RGB565 color

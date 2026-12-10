@@ -1,5 +1,8 @@
 # Remote-input investigation: G1 build 15157
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 ## 2026-10-25 continuation
 
 The [updated investigation](../research/connectivity-kit-remote-control.md) traces

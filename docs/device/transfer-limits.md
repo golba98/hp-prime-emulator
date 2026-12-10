@@ -1,4 +1,10 @@
-# Program transfer, replacement, and size evidence
+# Transfer limits and replacement
+
+The rules behind sending programs: which calculators and firmware are accepted,
+how large a program may be, how a create-only upload is verified, and how an
+existing program can be replaced explicitly. The measurements and validation
+records that justify each rule follow. For everyday use, start with
+[Send programs](send-programs.md).
 
 ## Established facts and unresolved limits
 

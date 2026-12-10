@@ -1,5 +1,8 @@
 # M19 — NAND, boot hardware and storage
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 M19 is integrated and regression/performance verification is complete. Starting checkpoint is `e0d1e6e`, the M18 reporting successor to `11356a1`, on `feat/g1-usability-overhaul`.
 
 **Actual HP Prime kernel boot: not attempted — missing matching authorized artifacts.** The executed boot chain is self-authored. Production Rust HLE remains the calculator/PPL backend; FullSystem diagnostics remain separate.

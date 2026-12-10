@@ -1,5 +1,8 @@
 # M2 Known Blockers & Next Step
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 > **M3 addendum (2026-10-23):** Every suspect below was investigated and
 > **disproven** in M3. The "stall" was in fact the firmware's designed
 > two-thread runtime: thread 1 is the UI event pump (`0x3060708C`), parked

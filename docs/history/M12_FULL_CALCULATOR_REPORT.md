@@ -1,5 +1,8 @@
 # M12 — Genuine HP Prime G1 Full Calculator Mode
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 Date: 2026-10-29. Branch `feat/m12-full-calculator` (canonical checkout, from
 `main` 8029e30; claim `agent-claims/m12`). No commit, push or merge was made.
 No physical calculator was contacted: no USB command, key event, file

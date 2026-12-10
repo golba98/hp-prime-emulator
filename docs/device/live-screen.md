@@ -1,19 +1,7 @@
-# HP Prime G1 live screen mirror
+# Live screen
 
+Watch a connected calculator's screen on your desktop, or save a screenshot.
 `ppl device mirror` captures the physical calculator over read-only USB HID and displays its actual screenshot pixels in a native winit/softbuffer window. Full quality remains 320×240 RGB555. No keys, programs, settings, firmware writes, or machine-learning upscaling are involved.
-
-## Experimental incremental backend
-
-`--capture full` preserves the default full/fast polling implementation.
-`--capture incremental` provides low-latency rectangular patch capture.
-The first physical `FC04` probe against G1 build 15157 returned a valid
-1×1 response in **16.33 ms** (vs 990 ms for full FC08).
-Actual visual correctness under physical screen changes is verified using
-`ppl device verify-incremental`. Normal incremental streaming remains disabled even with the legacy acknowledgement
-flag. A separately approved bounded `verify-incremental-stream` diagnostic is available;
-it requires reviewed changed-screen evidence and cannot grant production permission.
-See [FC04 Visual Verification](../history/FC04_PHYSICAL_VISUAL_VERIFICATION.md) and
-[incremental mirroring](../history/INCREMENTAL_SCREEN_MIRROR.md) for details.
 
 ## Usage
 
@@ -68,6 +56,19 @@ Pacing waits only for the remaining time before the next eligible capture. A slo
 On the tested static dialog, full capture measured about **0.94–0.95 FPS**, with a roughly **1.01 s wait before the first response** and **43 ms transfer**. Fast capture measured **2.58 FPS** at 160×120. The connected G1 enumerated at **480 Mb/s**, with 64-byte interrupt reports and a 125 µs descriptor interval. Connector type or theoretical link bandwidth does not explain its one-second pre-response wait. Firmware scheduling and screenshot generation cannot be separated from each other using host-side timing alone.
 
 These are measured results for one screen/build, not guaranteed rates. See [live viewer quality and performance](../history/LIVE_VIEWER_QUALITY_AND_PERFORMANCE.md) for the measurements, limitations, and remaining manual tests.
+
+## Experimental incremental backend
+
+`--capture full` preserves the default full/fast polling implementation.
+`--capture incremental` provides low-latency rectangular patch capture.
+The first physical `FC04` probe against G1 build 15157 returned a valid
+1×1 response in **16.33 ms** (vs 990 ms for full FC08).
+Actual visual correctness under physical screen changes is verified using
+`ppl device verify-incremental`. Normal incremental streaming remains disabled even with the legacy acknowledgement
+flag. A separately approved bounded `verify-incremental-stream` diagnostic is available;
+it requires reviewed changed-screen evidence and cannot grant production permission.
+See [FC04 Visual Verification](../history/FC04_PHYSICAL_VISUAL_VERIFICATION.md) and
+[incremental mirroring](../history/INCREMENTAL_SCREEN_MIRROR.md) for details.
 
 ## Diagnostics and reproduction
 

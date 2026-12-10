@@ -1,5 +1,8 @@
 # Emulation Architecture Comparison and Rust Proposal
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 ## 1. Candidate architectures
 
 **A — Rust HLE (Unicorn + host services).** Rust host boots `armfir.elf` on

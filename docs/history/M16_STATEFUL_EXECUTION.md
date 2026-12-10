@@ -1,5 +1,8 @@
 # M16 stateful execution implementation
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 Implemented on the existing Rust HLE, preserving the IDE's optimized ZZT_IDE path.
 
 Schema 1 fixtures remain supported. Schema 2 adds named source programs and
@@ -13,7 +16,7 @@ Each initial source and each edited revision has an exact normalized UTF-8
 SHA-256. LoadedScenario::source_manifest() exposes the sorted name-to-hash map.
 Schema 2's source_sha256 is the SHA-256 of the JSON-serialized BTreeMap manifest,
 rather than the hash of one source file. Initial default source uses key
-"default"; edited sources use "<program>@<step-id>". Provenance includes the map
+"default"; edited sources use `<program>@<step-id>`. Provenance includes the map
 and comparison verifies it. Schema 1 keeps its existing single-source hash.
 
 The engine's headless LiveSession supervises a version-6 framed helper process,

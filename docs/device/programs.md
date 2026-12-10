@@ -1,6 +1,9 @@
-# Physical program inventory and source export
+# Browse and export programs
 
-## Implemented behavior
+List the programs on a connected calculator, read one exactly, or export its
+source to a file. All of this is read-only: nothing on the calculator changes.
+
+## Commands
 
 ```sh
 ppl device programs list

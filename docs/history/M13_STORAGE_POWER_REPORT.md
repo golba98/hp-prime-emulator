@@ -1,5 +1,8 @@
 # M13 — Storage, memory and power state
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 Date: 2026-10-29. Branch `feat/m12-full-calculator` (canonical checkout), on
 top of M12. No commit, push or merge. No physical calculator was contacted.
 Firmware: local G1 build 15751 (`armfir.elf` SHA-256 `ad9779ff…2fb39`).

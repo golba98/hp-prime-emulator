@@ -1,4 +1,7 @@
-# Connectivity Kit HID call trace — 2026-10-25
+# Connectivity Kit HID calls
+
+Static analysis of how HP Connectivity Kit talks to the calculator over HID (2026-10-25).
+
 
 This is static analysis of the retained PE32 ConnectivityKit.exe, SHA-256
 `a6ee07629a0151a85bfd263bd54c3dfdf79cb57596e36c2e4456087b080b57eb`,

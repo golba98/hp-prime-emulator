@@ -1,5 +1,8 @@
 # Explicit firmware-persistence checkpoints
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 M16 adds a request-bound `checkpoint` command to the local firmware session.
 This is an opt-in transaction through the calculator's real OFF path. It does
 not save a running CPU or restore a suspended application.

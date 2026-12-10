@@ -1,4 +1,7 @@
-# Firmware Architecture Report
+# Firmware architecture
+
+The structure of the HP Prime G1 firmware: the update package files, the boot chain and the memory map.
+
 
 Evidence sources: official **HP Prime G1 Firmware 2.4.2 (2026-09-09)**
 package (`HP_Prime_Calculator_Firmware_20260909.zip`, from

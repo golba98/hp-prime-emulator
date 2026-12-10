@@ -1,4 +1,8 @@
-# Diagnostics: Classes, Codes and Evidence
+# Diagnostics
+
+What the editor, the Problems panel and `ppl check` report about a program:
+the four diagnostic classes, every diagnostic code, and the evidence behind
+each ruling.
 
 Every diagnostic has a **class**, `ppl_syntax::DiagnosticClass`, derived
 from the stage that produced it. The editor, the Problems panel and the

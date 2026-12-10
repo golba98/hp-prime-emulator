@@ -1,5 +1,8 @@
 # M17 snapshot component prerequisites
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 These components are implemented and independently restored in fresh child
 processes. They are not a live calculator snapshot. They do not resume Unicorn,
 blocked native callbacks, scheduler state or a calculator application.

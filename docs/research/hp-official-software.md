@@ -1,4 +1,7 @@
-# Official HP software investigation — 2026-10-25
+# HP's official software
+
+What HP's own desktop software revealed about the calculator's USB screen format (2026-10-25).
+
 
 The official Connectivity Kit establishes a concrete Rust decoding defect:
 **the screenshot PNG's decoded byte pairs are little-endian RGB555, not

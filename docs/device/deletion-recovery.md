@@ -1,4 +1,9 @@
-# Deletion transactions and conservative recovery
+# Deletion recovery
+
+Every deletion is a journaled transaction. This page explains what a journal
+records, how an interrupted or uncertain deletion is resolved without retrying
+it, and walks through the one real incident (`ZZT_D64210`) that shaped the
+recovery rules. For everyday use, start with [Delete programs](deletion.md).
 
 ## What ZZT_D64210 means
 

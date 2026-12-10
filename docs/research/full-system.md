@@ -1,4 +1,7 @@
-# Full-system G1 research
+# Full-system emulation
+
+A research track that emulates the G1 hardware itself (NAND, clock, LCD, input) instead of running the firmware on host services.
+
 
 Status: M19 executes synthetic NAND/OOB/MAIN-512 ECC, clock/reset, LCD/input and a NAND stage handoff, preserving the M18 IRQ/FIQ/MMU controls; no proprietary kernel boot. The production backend executes armfir
 under Unicorn with host SVC services; PRIME_OS is mapped inert. This research

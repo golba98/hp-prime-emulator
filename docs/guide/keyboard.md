@@ -1,38 +1,8 @@
-# Desktop typing in G1 Firmware mode
+# Keyboard and typing
 
-The calculator uses different Alpha case defaults in Home and CAS. The
-firmware program editor also inserts paired parentheses rather than a single
-literal character. Desktop input now goes through physical calculator key
-sequences, with the firmware's visible Shift/Alpha indicator observed between
-consumed key events. The emulator does not inject text into guest memory or
-infer the current mode from the last Home/CAS key.
-
-## Everyday controls
-
-- Type letters normally, including mixed case. Desktop Shift controls the
-  typed character; it does not independently latch calculator Shift.
-- Ctrl+V pastes one expression, up to 2048 characters. A complete packet is
-  checked before any of its characters are queued. Unsupported characters,
-  multiline text, and pasted `^` expressions are rejected with an explanation.
-- Paste multiline PPL source into the IDE editor and use Import or Run.
-- `(`, `[` and `{` open the firmware's paired template. A matching desktop
-  closing delimiter moves Right out of the pair. An unmatched closing
-  delimiter is refused; use Right to leave a pair already on the calculator.
-- `^` or F11 intentionally enters the physical power template. Use Right to
-  leave the exponent. Paste rejects `^` because a linear expression such as
-  `2^3+4` would otherwise enter `2^(3+4)` in a template editor.
-- Tab sends physical Alpha. Shift+Tab sends physical calculator Shift. The
-  virtual keypad retains its physical calculator semantics. Shift with a
-  navigation/function key still sends a calculator Shift shortcut.
-- Escape cancels queued typing. Window/calculator focus loss clears queued
-  input and releases delivered keys. Held arrows and Backspace retain the
-  session's consumption-paced repetition.
-
-Desktop Ctrl is no longer automatically sent as Alpha, so clipboard commands
-do not change calculator case. Calculator keys without a character of their
-own use the chord modifier described under [PC keyboard](#pc-keyboard). Copying the firmware's selection into the
-system clipboard is not implemented. Calculator Copy/Paste remain available
-through the virtual Shift+View/Shift+Menu keys.
+Use your PC keyboard as the calculator's keypad. One key map works in both
+engines, in the IDE and in the calculator window. In G1 Firmware mode you can
+also type and paste whole expressions.
 
 ## PC keyboard
 
@@ -72,7 +42,45 @@ To see the bindings on the calculator, hold Mod for a moment while the
 calculator has the keyboard, or turn on Appearance ▸ Show PC keys on
 calculator keys. Hovering over a key lists all of its PC keys.
 
-## Implementation and safety boundaries
+## Typing and pasting in G1 Firmware mode
+
+The calculator uses different Alpha case defaults in Home and CAS. The
+firmware program editor also inserts paired parentheses rather than a single
+literal character. Desktop typing therefore goes through the same key
+presses you would make on the calculator, and the emulator reads the
+firmware's Shift/Alpha indicator between them. It never writes text into the
+calculator's memory or guesses the current mode.
+
+- Type letters normally, including mixed case. Desktop Shift controls the
+  typed character; it does not independently latch calculator Shift.
+- Ctrl+V pastes one expression, up to 2048 characters. A complete packet is
+  checked before any of its characters are queued. Unsupported characters,
+  multiline text, and pasted `^` expressions are rejected with an explanation.
+- Paste multiline PPL source into the IDE editor and use Import or Run.
+- `(`, `[` and `{` open the firmware's paired template. A matching desktop
+  closing delimiter moves Right out of the pair. An unmatched closing
+  delimiter is refused; use Right to leave a pair already on the calculator.
+- `^` or F11 intentionally enters the physical power template. Use Right to
+  leave the exponent. Paste rejects `^` because a linear expression such as
+  `2^3+4` would otherwise enter `2^(3+4)` in a template editor.
+- Tab sends physical Alpha. Shift+Tab sends physical calculator Shift. The
+  virtual keypad retains its physical calculator semantics. Shift with a
+  navigation/function key still sends a calculator Shift shortcut.
+- Escape cancels queued typing. Window/calculator focus loss clears queued
+  input and releases delivered keys. Held arrows and Backspace retain the
+  session's consumption-paced repetition.
+
+Desktop Ctrl is no longer automatically sent as Alpha, so clipboard commands
+do not change calculator case. Calculator keys without a character of their
+own use the chord modifier described under [PC keyboard](#pc-keyboard). Copying the firmware's selection into the
+system clipboard is not implemented. Calculator Copy/Paste remain available
+through the virtual Shift+View/Shift+Menu keys.
+
+## How desktop typing works
+
+These notes are for contributors.
+
+### Implementation and safety boundaries
 
 `ppl-engine/src/session.rs` protocol version 4 carries atomic `Text` packets
 with a paste flag. `prime-emulator/src/session/typing.rs` validates and queues
@@ -101,7 +109,7 @@ characters. It does not promise transactional rollback if the user changes
 context, cancels, or the firmware stops accepting input halfway through a
 valid paste. No arbitrary delay substitutes for firmware event consumption.
 
-## Reproducible verification
+### Reproducible verification
 
 Local build 15751 was used to capture status fixtures under
 `crates/prime-emulator/tests/fixtures/typing/`. These are firmware-only

@@ -1,5 +1,8 @@
 # HP Prime side emulator remediation
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../../README.md).
+
 This is an implementation record against the 33 findings captured at `8d7535e`.
 The original findings and inventory are retained beside this report as
 `baseline.txt` and `baseline-inventory.json`. `matrix.json` records every finding,

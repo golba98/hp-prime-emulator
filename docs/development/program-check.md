@@ -1,4 +1,8 @@
-# Program checking and diagnostic provenance
+# Program check
+
+The emulator can check a program three ways: with the Native analysis, with the
+local original firmware, and (not yet) on a physical calculator. This page
+keeps them apart and records where each diagnostic comes from.
 
 ## Operations are distinct
 

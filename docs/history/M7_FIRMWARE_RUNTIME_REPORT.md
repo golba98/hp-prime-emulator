@@ -1,5 +1,8 @@
 # M7 — Original HP Prime G1 PPL runtime
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 Date: 2026-10-24. **M7 COMPLETE — ORIGINAL FIRMWARE PPL RUNTIME VERIFIED**.
 Branch: `rust-rewrite`. All six primary stages are verified below.
 

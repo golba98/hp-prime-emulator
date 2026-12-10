@@ -1,4 +1,4 @@
-# Diagnostic parity: editor diagnostics against the HP Prime
+# Diagnostic parity
 
 The editor and the Problems panel must not reject valid HP Prime PPL, miss
 errors the calculator reports, or present the emulator's own analysis as

@@ -1,4 +1,4 @@
-# IDE Code Editor — Architecture
+# Editor
 
 The PPL editor in the native IDE (`ppl gui`) is built on eframe/egui 0.32.
 egui's `TextEdit` provides text storage, selection, clipboard and IME; the

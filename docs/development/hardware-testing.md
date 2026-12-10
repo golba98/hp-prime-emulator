@@ -1,4 +1,8 @@
-# Reproducible G1 hardware testing
+# Hardware testing
+
+Repeatable experiments on a physical G1, for contributors: what has been
+measured, the automated checks, and the acceptance procedures that need the
+owner's explicit permission.
 
 ## Scope and current conclusion
 

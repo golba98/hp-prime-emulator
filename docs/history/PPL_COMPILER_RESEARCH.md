@@ -1,5 +1,8 @@
 # PPL Compiler Research
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 Question: can a Rust firmware emulator realistically execute **HP's own PPL
 compiler** instead of reimplementing PPL? Evidence assembled in Phase 1 from
 the 20260909 firmware image, the hp-prime-kit (commit `7581215`, measured on a

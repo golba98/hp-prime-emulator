@@ -1,5 +1,8 @@
 # M5 — Genuine Program Catalog, Program Storage and PPL Source Import
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 **Date:** 2026-10-24 · **Status:** `M5 COMPLETE — IMPORTED PROGRAMS LISTED, OPENED AND SOURCE-VERIFIED IN THE FIRMWARE`
 
 Firmware: HP Prime G1 `armfir.elf` 2.4.2, sha256

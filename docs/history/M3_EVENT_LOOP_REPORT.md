@@ -1,5 +1,8 @@
 # M3 Event-Loop Report
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 **Milestone:** Phase 3 / M3 — Firmware Initialization and Event-Loop Recovery
 **Date:** 2026-10-23 · **Status:** `M3 COMPLETE — VERIFIED EVENT-LOOP HEARTBEAT`
 **Firmware:** HP Prime G1 2.4.2 (2026-09-09), `armfir.elf`

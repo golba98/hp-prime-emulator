@@ -1,4 +1,7 @@
-# Monitor, Project and capture trace — 2026-10-25
+# Connectivity Kit monitor and capture
+
+How Connectivity Kit's Monitor and Project views capture the calculator screen (2026-10-25).
+
 
 ## RGB555 constructor correction — supersedes earlier color labels
 

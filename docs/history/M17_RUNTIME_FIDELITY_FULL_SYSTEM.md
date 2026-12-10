@@ -1,5 +1,8 @@
 # M17 — Runtime fidelity, full-system execution and debugging
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 > Feasible M17 implementation and final regression/performance verification are integrated. Live CPU/session restoration, calculator kernel boot and new physical captures remain explicitly unsupported.
 
 M17 implements linked Native programs across the CLI and IDE, richer typed firmware observations, safer firmware input and OFF sequencing, request-bound live inspection, independently restorable snapshot components, and actual ARM926 execution on the pinned `hp-prime` QEMU model. The Rust HLE backend remains the production calculator backend.

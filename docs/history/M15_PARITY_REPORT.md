@@ -1,5 +1,8 @@
 # M15 — Physical HP Prime G1 parity
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 Date: 2026-10-30. Branch `feat/m12-full-calculator` (canonical checkout). No
 commit, push or merge.
 

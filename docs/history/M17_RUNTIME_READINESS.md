@@ -1,5 +1,8 @@
 # M17 runtime readiness and blocked-run deadlines
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 The M16 debug post-CAS failure was reproduced without changing its preserved
 calculator profile. That profile stayed in the session's Booting state for
 20 seconds while delivering 16 real LCD frames. A fresh initialized profile

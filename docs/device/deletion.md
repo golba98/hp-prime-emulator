@@ -1,9 +1,10 @@
-# Deleting programs and notes on HP Prime G1
+# Delete programs
 
-Current shared-manager behavior and evidence boundaries are documented in
-[DELETE_TRANSACTION_RECOVERY.md](deletion-recovery.md). The historical measurements below are retained;
-claims about an exact firmware size limit or legacy pending-state handling are
-superseded by that report.
+Delete one program or note from a connected calculator over USB, with a backup
+first and an independent check afterwards. Disposable `ZZT_*` test objects can
+be removed without a prompt; an ordinary program is deleted only when you name
+it explicitly. If a deletion is interrupted, see
+[Deletion recovery](deletion-recovery.md) for how the journal is resolved.
 
 **Physically verified on 2026-10-23:** G1 `03f0:1541`, firmware build
 `15157`, boot `V0.050.640`. Programs and notes can be deleted directly over

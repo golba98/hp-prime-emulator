@@ -1,5 +1,8 @@
 # M17 modifier-state checkpoint controls
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 These are isolated local-firmware controls, with no physical calculator access.
 The production helper was used unchanged, with copied user-supplied initial
 storage. Every successful cleanup used the firmware's normal OFF and verified

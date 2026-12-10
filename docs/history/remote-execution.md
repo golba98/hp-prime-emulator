@@ -1,5 +1,8 @@
 # Physical HP Prime G1 execution
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 ## Current result: unattended execution is not supported
 
 On the reference physical G1 (03f0:1541, build 15157, boot V0.050.640), no
@@ -78,7 +81,7 @@ It records exact source, SHA-256 and hashed device identity. Installation never
 starts a program. `--new-session` preserves the previous installation and creates
 another program. A failed candidate never replaces a verified installation record.
 
-The listener polls Notes, processes fresh ZZT_Q<session><id> requests, creates a
+The listener polls Notes, processes fresh `ZZT_Q<session><id>` requests, creates a
 persistent ZZT_A... receipt before evaluation and a ZZT_R... terminal result.
 Every request contains a random 128-bit nonce. Requests and result names are
 reserved by guarded preflight. The host validates type/name, CRC, protocol
@@ -179,7 +182,7 @@ controlled by the project's advisory lock. Use one working directory and one
 --remote-dir rather than bypassing unresolved journals with another directory.
 Linux is the validated host platform; Windows hardware behavior is unverified.
 
-Artifacts live under artifacts/remote-execution/<serial-id>/: sources, candidate
+Artifacts live under `artifacts/remote-execution/<serial-id>/`: sources, candidate
 and active manifests, request journals, terminal notes, screenshots and optional
 HID logs. Serial IDs use the existing salted SHA-256 convention. New remote
 command logs exclude FA replies containing raw serials. No automatic cleanup is

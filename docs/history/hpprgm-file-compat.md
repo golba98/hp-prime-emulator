@@ -1,5 +1,8 @@
 # Independent M5 — HPPRGM file and import compatibility
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 Implementation branch: `feat/hpprgm-file-compat`, isolated worktree
 `hp-prime-file-compat`. Base: `06d45318a1c0dc2ca21e575f04a682aa78d893d6`,
 the clean diagnostic/location-parity integration checkpoint. Corpus commit:

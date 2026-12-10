@@ -1,4 +1,4 @@
-# Native Cartesian graphics: implementation and firmware evidence
+# Native Cartesian graphics
 
 Drawing uses current app plot bounds Xmin/Xmax/Ymin/Ymax. The projection is
 fixed to the calculator plot viewport, independently of the destination GROB's

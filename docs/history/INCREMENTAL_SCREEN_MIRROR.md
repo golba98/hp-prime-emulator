@@ -1,5 +1,8 @@
 # Experimental incremental screen mirroring
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 ## Official-software correction — 2026-10-25
 
 The screen constructor was missing from the prior color trace. Both official

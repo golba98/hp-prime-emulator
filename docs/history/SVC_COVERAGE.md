@@ -1,5 +1,8 @@
 # SVC Coverage Report
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 System-service inventory for PrimU2 at commit `461d994`, cross-checked
 against the official 20260909 firmware image. A **declared** service ID does
 not mean the service is implemented: coverage here is derived from source

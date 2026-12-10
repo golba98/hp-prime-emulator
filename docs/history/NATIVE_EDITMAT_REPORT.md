@@ -1,5 +1,8 @@
 # Native EDITMAT implementation and firmware comparison
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 Implemented 2026-11-02. This is **firmware-only comparison**, not physical
 HP Prime verification. The existing physical evidence and its 77 recorded
 results are unchanged.

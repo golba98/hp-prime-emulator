@@ -1,5 +1,8 @@
 # Usability, performance and parity overhaul
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 ## Side-emulator continuation — 2026-11-12
 
 The 33-finding implementation and current verification record is maintained in

@@ -1,5 +1,8 @@
 # Live viewer quality and performance — 2026-10-25
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 ## Official-reference investigation and corrected result
 
 **The colored glyph artifacts in the preserved physical screenshots are fixed.**

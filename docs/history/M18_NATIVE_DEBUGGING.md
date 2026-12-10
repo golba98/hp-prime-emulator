@@ -1,5 +1,8 @@
 # M18 — Linked Native debugging
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 Native linked programs can now be debugged in the CLI and IDE using the existing single VM and linker. This increment changes debugger metadata and navigation; it does not change PPL module initialization or variable-linkage semantics.
 
 ## Implemented

@@ -1,5 +1,8 @@
 # HP Prime G1 FC04 Physical Visual Verification & Incremental Mirroring
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 ## Correction from the complete official screen consumer
 
 The screenshot's native packed representation is **little-endian RGB555**.

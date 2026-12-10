@@ -1,5 +1,8 @@
 # Native diagnostic location parity
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 M2 base: `20fa3dc3a22509fbfcb53e19e9d5913edb08a25f`. Implementation commit: `03df6e5ff978029cbc7dc5f54a8b5b678bbad2f3`. All firmware observations below come from original G1 firmware 2.4.2 running locally, not a physical calculator.
 
 The original 75 sources and authentic firmware reference are unchanged. Verdict agreement remains **75/75**; rejected-program location agreement improves from **16/32 to 32/32**.

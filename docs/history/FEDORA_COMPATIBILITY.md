@@ -1,5 +1,8 @@
 # Fedora Linux Compatibility Report
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 Environment used (all evidence from this machine, 2026-10-23):
 
 | Component | Detected version |

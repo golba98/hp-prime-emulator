@@ -1,5 +1,8 @@
 # M16 — Stateful parity and safe checkpoints
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 Starting point: `feat/g1-usability-overhaul@7fbe711`. The feasible M16 implementation and final integration verification are complete.
 All independent agent contributions are integrated; limitations are explicit below.
 No physical writes, remote hardware input or new physical captures occurred;

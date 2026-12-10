@@ -1,5 +1,8 @@
 # M8 — Unified native and original-firmware CLI
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 Date: 2026-10-24. Status: **M8 COMPLETE — UNIFIED NATIVE/FIRMWARE CLI VERIFIED**.
 Branch `rust-rewrite`. No commits, staging, physical-device commands, firmware
 archive changes, or M9 GUI integration were performed.

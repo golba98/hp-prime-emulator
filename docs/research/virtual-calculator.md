@@ -1,4 +1,7 @@
-# Virtual Calculator architecture — 2026-10-25
+# HP Virtual Calculator
+
+How HP's separate Virtual Calculator (HPPrime.exe) is built (2026-10-25).
+
 
 This is the separate official **HPPrime.exe** implementation. Its local simulated
 LCD is not evidence of physical G1 USB update performance.

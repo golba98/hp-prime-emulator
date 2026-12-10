@@ -1,5 +1,8 @@
 # M18 — Full-system hardware foundations and runtime fidelity
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 M18 is integrated on `feat/g1-usability-overhaul`, from M17 reporting checkpoint
 `31cfa64`. Tested source checkpoint: `11356a1`. Regression, GUI and performance verification are complete. No kernel boot, physical
 capture or whole-calculator live restoration is claimed.

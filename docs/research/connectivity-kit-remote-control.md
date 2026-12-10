@@ -1,4 +1,7 @@
-# HP Connectivity Kit remote-control investigation
+# Connectivity Kit remote control
+
+What HP Connectivity Kit can do to control a calculator remotely, and what that means for this project.
+
 
 ## RGB555 constructor correction — supersedes earlier color labels
 

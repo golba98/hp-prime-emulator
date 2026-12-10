@@ -11,15 +11,20 @@ The pipeline parses PPL source with a typed Pratt parser, compiles to native byt
 
 | Crate | Responsibility |
 |---|---|
-| `ppl-math` | 12-digit decimal `Real` ($\pm 499$ exp), `HpInt` (`#FFh`), `Complex`, formatting |
+| `ppl-math` | 12-digit decimal `Real` (±499 exponent), `HpInt` (`#FFh`), `Complex`, formatting |
 | `ppl-syntax` | Source loader (UTF-8, UTF-16, container headers), lexer, Pratt parser, typed AST, diagnostics |
 | `ppl-compiler` | Builtin specifications, semantic analysis, scoping, bytecode compiler |
 | `ppl-vm` | Stack VM, Copy-on-Write `Value`, collections (1-based), builtins, `Host` trait, debugger hooks |
 | `ppl-graphics` | Headless GROB G0–G9 pixel buffers, Bresenham drawing, DejaVu Sans font, PNG read/write, RGB565 diff |
+| `ppl-cas` | Supervised external Giac process for CAS evaluation (optional helper in `tools/giac-helper`) |
+| `ppl-engine` | GUI-independent Native and managed firmware backends, firmware configuration |
+| `prime-emulator` | Firmware helper: runs the original G1 `armfir.elf` under Unicorn with host-side OS services |
 | `ppl-device` | USB HID communication (`03f0:1541`/`0441`/`2441`), `hplp` framing, CRC16, screenshots, guarded file transfer |
+| `ppl-programs` | Shared, guarded program management on a physical calculator, with durable recovery |
 | `ppl-compat` | Differential test suites (TOML), emulator runner, device program synthesis, note parser, evidence reports |
-| `ppl-gui` | Native window frontend (`winit 0.30`, `softbuffer 0.4`), 0–50 HP keycode mapping, non-blocking worker thread |
+| `ppl-gui` | Desktop IDE (eframe/egui: editor, debugger, calculator, problems) and the calculator window |
 | `ppl-cli` | `ppl` binary CLI |
+| `ppl-bench` | Criterion benchmarks for the front end, compiler, VM, graphics and GUI scaler |
 
 ## Commands
 
@@ -91,7 +96,10 @@ Internal plans, handoffs, scratch investigations, session summaries, completion
 reports and supporting evidence belong in ignored root `.private/`. Read relevant
 private context when available; a fresh public clone must work without it.
 Keep `.private/CONTEXT.md` short and current, never an append-only transcript.
-Update existing public guides when behavior or supported workflows change. Add a
+Public documentation lives in `docs/` and is also published as an mdBook
+website (`book.toml`; preview with `mdbook serve`). Every public page is listed
+in `docs/SUMMARY.md`; milestone reports go in `docs/history/` and are not
+maintained. Update existing public guides when behavior or supported workflows change. Add a
 new public page only for a distinct lasting documentation need. Task completion
 does not require a Markdown report. Preserve useful context without repetitive
 reports or transcripts. Keep curated research, provenance, failures and known

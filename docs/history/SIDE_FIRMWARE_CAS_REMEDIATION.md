@@ -1,5 +1,8 @@
 # Side emulator: CAS and firmware implementation evidence
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 This report records actual implemented behavior and the remaining parts of
 findings 27–32. It does not claim complete firmware emulation or physical
 calculator verification. Local firmware tests use copied disposable profiles.

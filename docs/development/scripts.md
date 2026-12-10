@@ -1,32 +1,16 @@
-# Developer guide
+# Scripts
 
-The scripts support the Rust workspace, offline protocol research, and explicit
-hardware acceptance work. Established CLI paths remain stable. Python tools
-require Python 3.10 or newer; they can be imported without running their CLIs,
-opening displays, loading native libraries, or starting subprocesses.
+What each script under `scripts/` does, what it needs, and how to run it. The
+scripts support the Rust workspace, offline protocol research and explicit
+hardware acceptance work. Python tools require Python 3.10 or newer; they can
+be imported without running their CLIs, opening displays, loading native
+libraries or starting subprocesses.
 
-## Workspace
-
-| Crate | Purpose |
-|---|---|
-| `ppl-math` | Decimal arithmetic and HP numeric types |
-| `ppl-syntax` | Source loading, program containers, lexer, parser, diagnostics |
-| `ppl-compiler` | Semantic analysis and native bytecode generation |
-| `ppl-vm` | Native execution, values, builtins, host interface |
-| `ppl-graphics` | Headless graphics and PNG output |
-| `ppl-engine` | Shared results and native/firmware orchestration |
-| `prime-emulator` | ARM firmware execution, guest storage, compiler and runtime |
-| `ppl-gui` | Native editor, diagnostics, execution and calculator display |
-| `ppl-cli` | The `ppl` command |
-| `ppl-device` | Optional, explicit USB calculator communication |
-| `ppl-compat` | Compatibility suites and evidence reporting |
-| `ppl-bench` | Benchmarks |
-
-
-Ordinary tests do not require proprietary firmware. Firmware tests require local
-assets and explicit configuration; a skipped test is not evidence of guest
-execution. See the [firmware CLI guide](../history/M8_UNIFIED_CLI_REPORT.md)
-for setup, result fields, and limitations.
+Ordinary tests do not require proprietary firmware. Firmware tests need local
+files and explicit configuration ([Original firmware](../guide/firmware.md)); a
+skipped test is not evidence of guest execution. For the crates, see
+[Architecture](architecture.md); to get started, see
+[Contributing](contributing.md).
 
 ## Layout
 
@@ -89,11 +73,11 @@ scripts/maintenance/show-tree.sh 3
 
 The wrapper resolves the repository independently of the caller's working
 directory, forwards each argument unchanged, and uses `exec` to preserve Cargo's
-exit status. It deliberately selects `../.cache/prime-emulator-target`, matching
-`.cargo/config.toml`. In this checkout that resolves to
-`/home/k9-vortex/Development/4-Rust/.cache/prime-emulator-target`. Do not change
-this to a new target directory or clean the cache: Unicorn's native build needs
-a space-free build location.
+exit status. Unless `CARGO_TARGET_DIR` is set, it selects
+`../.cache/prime-emulator-target-compact` beside the main checkout (shared by
+its worktrees), matching `.cargo/config.toml`, and refuses a target path that
+contains a space: Unicorn's native build needs a space-free build location.
+Plain `cargo` commands use the same directory through `.cargo/config.toml`.
 
 For local proprietary firmware extraction:
 

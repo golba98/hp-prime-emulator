@@ -1,5 +1,8 @@
 # M17 typed firmware observation increment
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 The running G1 firmware15751 (ELF SHA-256
 `ad9779ff72db39fe4e9977ce7c4324f39aad1bb00c849c0aab067dc5bfc2fb39`)
 returned real controls that establish these layouts:

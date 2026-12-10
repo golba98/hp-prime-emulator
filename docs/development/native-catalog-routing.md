@@ -1,4 +1,4 @@
-# Standalone Native catalog operations
+# Native catalogs
 
 The calculator Programs, Notes, Variables, Lists and Matrices catalogs share the
 persistent Native session. Objects are independent of IDE tabs and files.

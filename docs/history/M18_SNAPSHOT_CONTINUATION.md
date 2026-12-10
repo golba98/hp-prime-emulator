@@ -1,5 +1,8 @@
 # M18 synthetic guest continuation
 
+> **Archived report.** A dated record, kept for reference and not maintained.
+> For current behaviour, see the [documentation](../README.md).
+
 M18 adds actual fresh-process CPU continuation for a narrow, self-authored
 synthetic guest. This is neither a live calculator snapshot nor FullSystem
 machine restoration. Production firmware recovery and
