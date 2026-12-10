@@ -1,0 +1,35 @@
+# Documentation website, built with mdBook from the Markdown in docs/.
+# Preview: mdbook serve --open    Build: mdbook build (output in target/book)
+
+[book]
+title = "HP Prime Emulator"
+description = "Write, run and debug HP Prime PPL programs on your desktop."
+language = "en"
+src = "docs"
+
+[build]
+build-dir = "target/book"
+create-missing = false
+# The default `index` preprocessor renames README.md to index.html, which
+# breaks ordinary links to README.md pages; keep only `links`.
+use-default-preprocessors = false
+
+[preprocessor.links]
+
+[output.html]
+default-theme = "light"
+preferred-dark-theme = "navy"
+site-url = "/hp-prime-emulator/"
+git-repository-url = "https://github.com/golba98/hp-prime-emulator"
+git-repository-icon = "fab-github"
+edit-url-template = "https://github.com/golba98/hp-prime-emulator/edit/main/{path}"
+additional-css = ["docs/assets/site.css"]
+no-section-label = true
+smart-punctuation = true
+
+[output.html.fold]
+enable = true
+level = 0
+
+[output.html.search]
+limit-results = 20

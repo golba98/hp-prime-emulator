@@ -1,0 +1,90 @@
+/* Small refinements on top of mdBook's default themes. */
+
+:root {
+  --content-max-width: 820px;
+}
+
+/* A calm blue accent, matching the calculator's Shift key. */
+.light, .rust {
+  --links: #1d5fbf;
+  --sidebar-active: #1d5fbf;
+  --table-header-bg: #eef3fa;
+  --table-alternate-bg: #f7f9fc;
+  --table-border-color: #dde4ee;
+}
+.navy, .coal, .ayu {
+  --links: #7fb2ff;
+  --sidebar-active: #7fb2ff;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.content main {
+  line-height: 1.65;
+}
+
+/* Headings: a little more air and weight. */
+.content h1 {
+  font-size: 2.2em;
+  letter-spacing: -0.02em;
+  margin-top: 0.6em;
+}
+.content h2 {
+  margin-top: 2em;
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid var(--table-border-color);
+}
+.content h1 + p {
+  font-size: 1.1em;
+  opacity: 0.85;
+}
+
+/* Tables fill the column and read as cards. */
+.content table {
+  display: table;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--table-border-color);
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 1.2em 0;
+}
+.content table td,
+.content table th {
+  border: none;
+  border-bottom: 1px solid var(--table-border-color);
+  padding: 0.55em 0.9em;
+  vertical-align: top;
+}
+.content table tr:last-child td {
+  border-bottom: none;
+}
+.content table th {
+  text-align: left;
+  font-weight: 600;
+}
+
+/* Screenshots. */
+.content main img {
+  max-width: 100%;
+  border-radius: 10px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+}
+
+/* Code blocks with rounded corners. */
+.content pre {
+  border-radius: 8px;
+}
+
+/* Sidebar part titles ("Using the emulator", ...). */
+.sidebar .part-title {
+  text-transform: uppercase;
+  font-size: 0.75em;
+  letter-spacing: 0.08em;
+  opacity: 0.7;
+  margin-top: 1.4em;
+}
