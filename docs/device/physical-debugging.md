@@ -64,7 +64,7 @@ The current local FIREWORKS example is 19,876 UTF-16 bytes, above the existing 1
 
 Runtime errors, program completion, current running state, safe Esc recovery, Home, and editor navigation lack verified physical automation. Their absence from an observation is not success. A timeout never becomes `execution_completed`. `execution_unknown` remains distinct from successful completion; no physical operation is currently initiated that could legitimately produce a completion claim.
 
-Read-only hardware evidence, journals, screenshots, and tests live under ignored `artifacts/device-debug/`. Keep them private. Raw firmware, guest drive copies, and arbitrary device backups must not be committed or published. See [control](autonomous-control.md), [inventory](program-inventory.md), and [remote-input investigation](../reverse-engineering/remote-input-investigation.md).
+Read-only hardware evidence, journals, screenshots, and tests live under ignored `artifacts/device-debug/`. Keep them private. Raw firmware, guest drive copies, and arbitrary device backups must not be committed or published. See [control](automation.md), [inventory](programs.md), and [remote-input investigation](../history/remote-input-investigation.md).
 
 ## Implementation-pass validation
 
@@ -78,6 +78,6 @@ Genuine asset-enabled checks were run separately from asset-unset workspace test
 - The cold-boot display suite had two passing tests and two boot-stability timeouts (`m4a_framebuffer_is_written_by_the_firmware`, `m4b_a_digit_key_draws_on_the_home_edit_line`). Those tests and production emulation behavior were not changed to force acceptance. This remains a local firmware-emulator validation limitation.
 - The fixture-only Xvfb mirror smoke test passed: zero displayed/resized pixel mismatches, all four scales, pause/resume, snapshot, and window closing. Its input targeted the isolated X server, never the calculator.
 
-Read-only physical acceptance confirmed service identity, exclusive USB locking (a competing command returned busy), shared-connection source export with the independent matching hash, screenshot capture, and clean service shutdown/socket removal. Inventory returned the verified partial dataset described in [inventory](program-inventory.md). No new physical key experiment, upload, deletion, Check invocation, or program execution was performed.
+Read-only physical acceptance confirmed service identity, exclusive USB locking (a competing command returned busy), shared-connection source export with the independent matching hash, screenshot capture, and clean service shutdown/socket removal. Inventory returned the verified partial dataset described in [inventory](programs.md). No new physical key experiment, upload, deletion, Check invocation, or program execution was performed.
 
 Local evidence indexes: `artifacts/device-debug/final-ac723be10c9b/summary.json`, `artifacts/device-debug/firmware-isolated-4bd1b4d02642/summary.json`, `artifacts/device-debug/service-read-only-623d1735e0b8/summary.json`, and `artifacts/device-debug/gui-xvfb-control-regression/results.json`. These ignored artifacts can contain private code or proprietary firmware work directories and are not publication bundles.

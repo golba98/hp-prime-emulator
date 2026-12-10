@@ -3,7 +3,7 @@
 //!
 //! The campaign walks one corpus suite group by group through the guarded
 //! hardware stages. Because `EC` remote key injection is **not effective**
-//! on G1 firmware 15157 (see `docs/reverse-engineering/usb-protocol.md`
+//! on G1 firmware 15157 (see `docs/reference/usb-protocol.md`
 //! §3.7), running a program on the calculator stays a manual step; the
 //! orchestrator automates everything else and is fully resumable.
 

@@ -13,7 +13,7 @@
 //! (e.g. 0x5A → 43 "2", 0xB9 → 50 "+", 0x0D → 30 Enter, 0xE047 → 5 Home).
 //! [`KEYS`] additionally marks the keys whose effect M4 observed on the
 //! firmware's own screen (typing `2+2`, `4`, `2+3` and ENTER on Home);
-//! docs/emulator/M4_FIRMWARE_DISPLAY_REPORT.md.
+//! docs/history/M4_FIRMWARE_DISPLAY_REPORT.md.
 
 /// `(name, device code, effect observed on the firmware screen in M4)`.
 pub const KEYS: &[(&str, u16, bool)] = &[

@@ -1,6 +1,6 @@
 //! Firmware loading: the real HP Prime G1 `armfir.elf` (ELF32, ARM, EABI5)
 //! plus the static guest memory map verified during Phase 1
-//! (docs/emulator/FIRMWARE_ARCHITECTURE.md, docs/emulator/PRIMU2_SOURCE_AUDIT.md).
+//! (docs/research/firmware-architecture.md, docs/research/primu2-source-audit.md).
 
 use std::fs;
 use std::path::Path;
@@ -8,7 +8,7 @@ use std::path::Path;
 use goblin::Object;
 use goblin::elf::program_header::{PF_R, PF_W, PF_X, PT_LOAD};
 
-/// Static guest regions (Phase 1-verified; see PRIMU2_SOURCE_AUDIT.md §2).
+/// Static guest regions (Phase 1-verified; see docs/research/primu2-source-audit.md §2).
 /// Names and sizes follow the reference emulator's `common.h`.
 pub mod regions {
     pub const NULL_PAGE: u32 = 0x0000_0000;

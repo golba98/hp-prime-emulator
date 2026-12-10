@@ -97,7 +97,7 @@ started from the editor borrows the screen and **Back to calculator** returns it
 In the IDE, **Detach** in the calculator panel moves the calculator into the
 same kind of window; closing that window returns it to the panel. The PC
 keyboard works the same in both; see
-[Desktop typing](docs/emulator/DESKTOP_TYPING.md#pc-keyboard). Hold ⌃ (Alt on
+[Desktop typing](docs/guide/keyboard.md#pc-keyboard). Hold ⌃ (Alt on
 Linux and Windows) on the calculator to see which PC key presses each
 calculator key.
 
@@ -158,7 +158,7 @@ cargo run --release --bin ppl -- device screenshot screen.png
 
 These commands read the physical screen; they do not run the desktop emulator. USB access must be configured on the host. See the [live viewer guide](docs/device/live-screen.md) for permissions, scaling, controls, and capture options.
 
-Full-screen capture speed is limited by the calculator's response. Normal incremental mirroring remains disabled pending changed-screen and sustained-stream hardware verification. See [viewer quality and performance](docs/device/LIVE_VIEWER_QUALITY_AND_PERFORMANCE.md) for measured results and current limitations.
+Full-screen capture speed is limited by the calculator's response. Normal incremental mirroring remains disabled pending changed-screen and sustained-stream hardware verification. See [viewer quality and performance](docs/history/LIVE_VIEWER_QUALITY_AND_PERFORMANCE.md) for measured results and current limitations.
 
 ## Compatibility
 
@@ -185,20 +185,20 @@ tools never upload programs or press physical calculator keys. Local firmware
 reliability trials use `scripts/compat/firmware_reliability.py --help`; every
 attempt retains its output and guest artifacts, including failures.
 
-The native engine implements PPL in Rust; compatibility with the calculator is still under development. Check [built-in support](docs/compatibility/diagnostics.md) and test important programs against the behavior you need.
+The native engine implements PPL in Rust; compatibility with the calculator is still under development. Check [built-in support](docs/reference/diagnostics.md) and test important programs against the behavior you need.
 
-The Native calculator's screens are compared with the G1 firmware key by key: `ppl parity run` presses the same keys on both and compares the 320x240 screens exactly. [UI parity](docs/compatibility/ui-parity.md) lists the sequences that are equal and the known gaps.
+The Native calculator's screens are compared with the G1 firmware key by key: `ppl parity run` presses the same keys on both and compares the 320x240 screens exactly. [UI parity](docs/reference/ui-parity.md) lists the sequences that are equal and the known gaps.
 
-The optional original-firmware backend uses HP's compiler and runtime under ARM emulation. It currently runs through the headless CLI, requires separately supplied firmware and factory resources, and supports a documented G1 firmware version. See the [firmware setup and CLI guide](docs/emulator/M8_UNIFIED_CLI_REPORT.md) for dependencies, configuration, and supported values.
+The optional original-firmware backend uses HP's compiler and runtime under ARM emulation. It currently runs through the headless CLI, requires separately supplied firmware and factory resources, and supports a documented G1 firmware version. See the [firmware setup and CLI guide](docs/history/M8_UNIFIED_CLI_REPORT.md) for dependencies, configuration, and supported values.
 
 ## Documentation and development
 
-- [Developer guide](docs/development/SCRIPTS.md): workspace crates, build checks, tests, and research tools
-- [Architecture](docs/architecture/overview.md) and [editor design](docs/architecture/editor.md)
-- [Hardware testing](docs/device/hardware-testing.md)
-- [Official HP software investigation](docs/reverse-engineering/HP_OFFICIAL_SOFTWARE_ARCHITECTURE.md)
-- [Firmware research](docs/emulator/README.md)
+- [Developer guide](docs/development/scripts.md): workspace crates, build checks, tests, and research tools
+- [Architecture](docs/development/architecture.md) and [editor design](docs/development/editor.md)
+- [Hardware testing](docs/development/hardware-testing.md)
+- [Official HP software investigation](docs/research/hp-official-software.md)
+- [Firmware research](docs/research/firmware.md)
 
 ## License
 
-Project source is [MIT licensed](LICENSE). HP firmware is proprietary and is not distributed with this repository. Fonts and third-party dependencies retain their own licenses. See the [firmware research index](docs/emulator/README.md) for research references and licensing boundaries.
+Project source is [MIT licensed](LICENSE). HP firmware is proprietary and is not distributed with this repository. Fonts and third-party dependencies retain their own licenses. See the [firmware research index](docs/research/firmware.md) for research references and licensing boundaries.

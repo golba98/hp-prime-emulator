@@ -14,7 +14,7 @@ ppl device programs export FIREWORKS --out /tmp/FIREWORKS.hpprgm --json
 ppl device ui inspect --json
 ```
 
-`programs list` receives the documented read-only F9 backup stream. It currently returns a verified subset and `inventory_incomplete`, exit 9; it does not promise all programs. Names and payload sizes come only from CRC-valid returned objects, never upload receipts. See [inventory](program-inventory.md).
+`programs list` receives the documented read-only F9 backup stream. It currently returns a verified subset and `inventory_incomplete`, exit 9; it does not promise all programs. Names and payload sizes come only from CRC-valid returned objects, never upload receipts. See [inventory](programs.md).
 
 These interfaces are present but gated:
 
@@ -72,4 +72,4 @@ New operational responses use schema version 1 and one JSON object on stdout, in
 
 Exit 0 means the requested supported operation succeeded. Exit 1 is a genuine firmware syntax rejection; 2 is invalid input/refusal; 5 is device/service/configuration I/O failure; 6 is unsupported capability; 7 is timeout; 8 is busy; 9 is incomplete inventory, uncertain diagnosis, or invalid evidence; 130 is local firmware cancellation. Inspect the structured error and evidence, not just exit status.
 
-On ambiguous input or execution outcomes, a future verified controller must stop, retain its journal, and allow read-only observation only. This implementation has no physical input backend, so it never initiates those uncertain operations. See [physical debugging](physical-debugging.md) and [input investigation](../reverse-engineering/remote-input-investigation.md).
+On ambiguous input or execution outcomes, a future verified controller must stop, retain its journal, and allow read-only observation only. This implementation has no physical input backend, so it never initiates those uncertain operations. See [physical debugging](automation.md) and [input investigation](../history/remote-input-investigation.md).

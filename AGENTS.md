@@ -53,7 +53,7 @@ cargo run --bin ppl -- compare tests/compat/cases/core.toml
 cargo run --bin ppl -- compare tests/compat/cases/core.toml --print-program
 
 # Compare the Native calculator's screens with the G1 firmware, key by key
-# (needs the firmware configured; see docs/compatibility/ui-parity.md)
+# (needs the firmware configured; see docs/reference/ui-parity.md)
 cargo run --release --bin ppl -- parity run
 
 # Talk to a connected physical HP Prime over USB (read-only)

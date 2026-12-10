@@ -19,7 +19,7 @@ also captured twice and agreed exactly. Raw reports remain under ignored
 `artifacts/location-parity/`; firmware assets and runtime state are not bundled.
 
 With the firmware environment configured as described in
-`docs/compatibility/diagnostic-parity.md`, repeat into a new file:
+`docs/development/diagnostic-parity.md`, repeat into a new file:
 
 ```sh
 ppl diag-parity capture --corpus tests/diagnostics/location-probes \
@@ -33,4 +33,4 @@ cargo test -p ppl-compat --test diagnostic_parity
 The compatibility test checks source hashes, firmware provenance, verdicts
 and every rejected location. Focused syntax/compiler tests additionally lock
 original byte spans and their behavior after Unicode edits and source decoding.
-See `docs/compatibility/native-location-parity.md` for the full mismatch inventory.
+See `docs/history/native-location-parity.md` for the full mismatch inventory.

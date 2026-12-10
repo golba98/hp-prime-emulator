@@ -1,7 +1,7 @@
 //! HP Prime `.hpprgm` program container: strict parser and serializer.
 //!
 //! Layout established in M5 from three independent sources that agree on
-//! every byte of structure (docs/emulator/M5_PROGRAM_CATALOG_REPORT.md):
+//! every byte of structure (docs/history/M5_PROGRAM_CATALOG_REPORT.md):
 //! files the emulated 2.4.2 firmware wrote itself (`C:\DATA\HELLO.hpprgm`
 //! on creation and on leaving its Program Editor), and two genuine device
 //! files (ADVPMT, Leasing20).

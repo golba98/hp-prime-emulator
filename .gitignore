@@ -37,13 +37,6 @@ Thumbs.db
 
 # Public Markdown is reviewed through scripts/maintenance/public-documentation.json.
 # Internal working notes belong under /.private/.
-!docs/device/autonomous-control.md
-!docs/device/program-inventory.md
-!docs/device/physical-debugging.md
-!docs/device/live-screen.md
-!docs/device/INCREMENTAL_SCREEN_MIRROR.md
-!docs/device/FC04_PHYSICAL_VISUAL_VERIFICATION.md
-!docs/reverse-engineering/remote-input-investigation.md
 HANDOFF.md
 
 # Generated artifacts, scratch probes and agent runtime files
@@ -70,46 +63,6 @@ criterion/
 docs/screenshots/
 *.png.actual
 out.png
-
-# Retain the Connectivity Kit continuation's technical evidence reports.
-!docs/reverse-engineering/HP_CONNECTIVITY_KIT_REMOTE_CONTROL.md
-!docs/reverse-engineering/HP_CONNECTIVITY_KIT_HID_CALL_TRACE.md
-!docs/reverse-engineering/HP_CONNECTIVITY_KIT_PROJECT_TRACE.md
-
-# Public incremental-mirror implementation documentation.
-!docs/device/INCREMENTAL_SCREEN_MIRROR.md
-!docs/device/live-screen.md
-
-# Public developer scripts reference.
-!docs/development/SCRIPTS.md
-
-# Reviewed live-viewer investigation and validation report.
-!docs/device/LIVE_VIEWER_QUALITY_AND_PERFORMANCE.md
-
-# Public findings only; vendor binaries and private captures remain ignored.
-!docs/reverse-engineering/HP_OFFICIAL_SOFTWARE_ARCHITECTURE.md
-!docs/reverse-engineering/CONNECTIVITY_KIT_SCREEN_PIPELINE.md
-!docs/reverse-engineering/VIRTUAL_CALCULATOR_ARCHITECTURE.md
-!docs/reverse-engineering/HP_VS_RUST_SCREEN_COMPARISON.md
-
-# Reviewed program-management documentation.
-!docs/device/PROGRAM_TRANSFER_AND_LIMITS.md
-!docs/device/DELETE_TRANSACTION_RECOVERY.md
-!docs/device/PROGRAM_CHECK_AND_DIAGNOSTICS.md
-
-# Living emulator overhaul implementation report.
-!docs/emulator/USABILITY_PERFORMANCE_PARITY_OVERHAUL.md
-
-# Side-emulator remediation implementation and verification records.
-!docs/emulator/side-remediation/REMEDIATION.md
-!docs/emulator/SIDE_FIRMWARE_CAS_REMEDIATION.md
-!docs/development/native-graphics-data.md
-!docs/emulator/NATIVE_APP_SETTINGS.md
-!docs/emulator/NATIVE_CARTESIAN_GRAPHICS.md
-
-!docs/development/native-catalog-routing.md
-
-!docs/emulator/side-remediation/evidence/*.png
 
 # Local evidence, credentials, proprietary installed resources and cloud scratch.
 /.private/

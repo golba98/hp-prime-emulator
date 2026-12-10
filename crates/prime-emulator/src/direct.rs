@@ -8,7 +8,7 @@
 //! record as the Check handler (`0x308F2C60`) does and resolves the Check
 //! dialog's message through the firmware's resource lookup. Every step runs
 //! guest code; the host only passes the UTF-16 source in a guest-heap buffer
-//! and reads results. See `docs/emulator/M9_DIRECT_COMPILER_REPORT.md`.
+//! and reads results. See `docs/history/M9_DIRECT_COMPILER_REPORT.md`.
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 

@@ -1,7 +1,7 @@
 # Deleting programs and notes on HP Prime G1
 
 Current shared-manager behavior and evidence boundaries are documented in
-[DELETE_TRANSACTION_RECOVERY.md](DELETE_TRANSACTION_RECOVERY.md). The historical measurements below are retained;
+[DELETE_TRANSACTION_RECOVERY.md](deletion-recovery.md). The historical measurements below are retained;
 claims about an exact firmware size limit or legacy pending-state handling are
 superseded by that report.
 
@@ -210,7 +210,7 @@ unchanged by ordinary-object deletion.
 The preferred operation is Connectivity Kit's native `EB` named-object
 management message, **not PPL execution or UI automation**. Its serializer
 was traced in Connectivity Kit 2.4.2 r15751 and then tested on the physical G1.
-See [protocol evidence](../reverse-engineering/usb-protocol.md#5-native-usb-object-deletion-eb--verified-2026-10-23).
+See [protocol evidence](../reference/usb-protocol.md#5-native-usb-object-deletion-eb--verified-2026-10-23).
 The earlier conclusion that there was no USB delete command was based on
 incomplete public command tables and is superseded by this evidence.
 

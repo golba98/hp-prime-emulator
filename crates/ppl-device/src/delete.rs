@@ -1,7 +1,7 @@
 //! Guarded deletion of tool-owned programs and notes.
 //!
 //! Direct USB `EB` deletion is based on the Connectivity Kit serializer
-//! (see docs/reverse-engineering/usb-protocol.md). A generated PPL helper
+//! (see docs/reference/usb-protocol.md). A generated PPL helper
 //! remains available for explicit manual execution. Neither transport
 //! success nor uploading a helper establishes deletion or execution.
 //!
