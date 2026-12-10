@@ -21,6 +21,33 @@ class DocumentationPolicyTests(unittest.TestCase):
         for path in ['docs/new.md', '.private/notes.md', '.agents/output.json']:
             self.assertTrue(guard.check([path], policy))
 
+    def test_relative_links_must_resolve(self):
+        pages = {
+            'README.md': (
+                '[Guide](docs/guide/start.md) [Folder](docs/guide/) '
+                '[Anchor](docs/guide/start.md#install) [Site](https://example.com) '
+                '[Here](#top) [Mail](mailto:a@example.com) <img src="docs/logo.png">\n'
+                '[Missing](docs/guide/gone.md)\n'
+                '`[Code span](docs/nowhere.md)`\n'
+                '```\n[Fenced](docs/nowhere.md)\n```\n'
+                '[ref]: docs/also-gone.md\n'
+            ),
+            'docs/guide/start.md': '[Up](../../README.md) [Out](../../../outside.md) [Self](start.md)\n',
+        }
+        paths = ['README.md', 'docs/guide/start.md', 'docs/logo.png']
+        policy = {'public_markdown': ['README.md', 'docs/guide/start.md']}
+        errors = guard.check_links(paths, policy, lambda path: pages[path].encode())
+        self.assertEqual(errors, [
+            'Broken link: README.md:2: docs/guide/gone.md',
+            'Broken link: README.md:7: docs/also-gone.md',
+            'Link leaves the repository: docs/guide/start.md:1: ../../../outside.md',
+        ])
+
+    def test_unreviewed_markdown_links_are_not_checked(self):
+        policy = {'public_markdown': []}
+        errors = guard.check_links(['notes.md'], policy, lambda path: b'[x](missing.md)')
+        self.assertEqual(errors, [])
+
     def test_staged_policy_and_force_added_notes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
