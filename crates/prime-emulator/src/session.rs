@@ -252,6 +252,12 @@ impl LiveSession {
             let stdin = io::stdin();
             let mut input = stdin.lock();
             while let Ok(command) = session::read_command(&mut input) {
+                // Only formatted when PPL_LOG enables it.
+                tracing::debug!(
+                    target: "prime_emulator::session",
+                    command = %clipped_debug(&command, 160),
+                    "command received"
+                );
                 let stop = matches!(command, Command::Shutdown);
                 if tx.send(command).is_err() || stop {
                     break;
@@ -1857,6 +1863,9 @@ pub fn run_with_resume(
             compiler: observed,
             runtime: observed,
             svc_trace: std::env::var_os("PRIME_SESSION_TRACE").is_some(),
+            // The ring of recently executed PCs that fault reports carry.
+            // Opt-in: the per-instruction hook slows the guest considerably.
+            code_trace: std::env::var_os("PRIME_SESSION_TRACE_CODE").is_some_and(|v| v == "1"),
             fs_trace: true,
             verbosity: 0,
             jsonl_path: std::env::var_os("PRIME_SESSION_TRACE").map(std::path::PathBuf::from),
@@ -1876,6 +1885,16 @@ pub fn run_with_resume(
             session.close(e.to_string());
             1
         }
+    }
+}
+
+/// The start of `value`'s `Debug` text, for a log line: a command can carry
+/// a whole program.
+fn clipped_debug(value: &impl std::fmt::Debug, max_chars: usize) -> String {
+    let text = format!("{value:?}");
+    match text.char_indices().nth(max_chars) {
+        Some((cut, _)) => format!("{}…", &text[..cut]),
+        None => text,
     }
 }
 

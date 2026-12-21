@@ -8,6 +8,7 @@
     "docs/development/architecture.md",
     "docs/development/compatibility-testing.md",
     "docs/development/contributing.md",
+    "docs/development/debugging.md",
     "docs/development/diagnostic-parity.md",
     "docs/development/differential-testing.md",
     "docs/development/editor.md",

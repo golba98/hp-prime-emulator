@@ -18,6 +18,8 @@ use crate::ide::IdeAction;
 
 #[derive(Debug, Clone)]
 pub enum AutoStep {
+    /// Open Help → Diagnostics.
+    OpenDiagnostics,
     /// Create a new program tab named NAME.
     NewProgram(String),
     /// Open a file directly (no native picker).
@@ -215,24 +217,126 @@ pub struct Automation {
     lcd_watch: Option<(Vec<u32>, Instant)>,
     /// Indices of wait steps that timed out, for the dump.
     timeouts: Vec<usize>,
+    /// Each timeout in full: step, kind, waited and unfocused time, and the
+    /// window screenshot taken then.
+    timeout_details: Vec<serde_json::Value>,
+    /// Stop at the first timed-out wait, and make `ppl gui` exit 1
+    /// (`"strict": true` in the script, or `PPL_IDE_AUTOMATION_STRICT=1`).
+    pub strict: bool,
+    /// Why a strict run failed; read by `launch_ide_with` after the window
+    /// closes.
+    failure: Arc<Mutex<Option<AutomationFailure>>>,
+    /// Since when the window has been unfocused (the script pauses then).
+    unfocused_since: Option<Instant>,
+    /// Unfocused time during the current wait step.
+    wait_unfocused: Duration,
+    /// The pending screenshot is a timeout's: its failure is noted, not fatal.
+    pending_best_effort: bool,
     /// When the script started: snapshots are timed from here.
     started: Instant,
 }
 
+/// A script that cannot be used, or a strict run that failed. `ppl gui`
+/// exits with `exit_code`: 2 for the script, 1 for a timed-out wait.
+#[derive(Debug, Clone)]
+pub struct AutomationFailure {
+    pub exit_code: u8,
+    pub message: String,
+}
+impl std::fmt::Display for AutomationFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+impl std::error::Error for AutomationFailure {}
+
+/// The variant name of a step, for messages and the dump.
+fn step_kind(step: &AutoStep) -> String {
+    let debug = format!("{step:?}");
+    debug
+        .split(|c: char| !c.is_alphanumeric())
+        .next()
+        .unwrap_or_default()
+        .to_owned()
+}
+
 impl Automation {
-    /// Loads the automation script from `PPL_IDE_AUTOMATION`.
-    pub fn from_env() -> Option<Self> {
-        let path = std::env::var_os("PPL_IDE_AUTOMATION")?;
-        let content = std::fs::read_to_string(path).ok()?;
-        let json: serde_json::Value = serde_json::from_str(&content).ok()?;
+    /// Loads the automation script named by `PPL_IDE_AUTOMATION`. A script
+    /// that cannot be read or has an unknown step or key is an error (exit
+    /// code 2), never a silently shorter script.
+    pub fn from_env() -> Result<Option<Self>, AutomationFailure> {
+        let Some(path) = std::env::var_os("PPL_IDE_AUTOMATION") else {
+            return Ok(None);
+        };
+        let path = PathBuf::from(path);
+        let invalid = |message: String| AutomationFailure {
+            exit_code: 2,
+            message: format!("automation script {}: {message}", path.display()),
+        };
+        let content = std::fs::read_to_string(&path).map_err(|e| invalid(e.to_string()))?;
+        let json: serde_json::Value =
+            serde_json::from_str(&content).map_err(|e| invalid(format!("not JSON: {e}")))?;
+        let mut automation = Self::parse(&json).map_err(invalid)?;
+        if std::env::var_os("PPL_IDE_AUTOMATION_STRICT").is_some_and(|v| v == "1") {
+            automation.strict = true;
+        }
+        tracing::info!(
+            script = %path.display(),
+            steps = automation.steps.len(),
+            strict = automation.strict,
+            "automation script loaded"
+        );
+        Ok(Some(automation))
+    }
+
+    /// A script with these steps, run leniently.
+    pub fn new(steps: Vec<AutoStep>, dump_path: PathBuf) -> Self {
+        Self {
+            steps,
+            next: 0,
+            dump_path,
+            wait_deadline: None,
+            dumped: false,
+            pending_events: Vec::new(),
+            pending_pointer_release: None,
+            pending_drag: Default::default(),
+            pending_screenshot: None,
+            screenshot_deadline: None,
+            captures: Vec::new(),
+            screenshots: Vec::new(),
+            screenshot_failure: Arc::default(),
+            last_pump_frame: None,
+            snapshots: Vec::new(),
+            lcd_watch: None,
+            timeouts: Vec::new(),
+            timeout_details: Vec::new(),
+            strict: false,
+            failure: Arc::default(),
+            unfocused_since: None,
+            wait_unfocused: Duration::ZERO,
+            pending_best_effort: false,
+            started: Instant::now(),
+        }
+    }
+
+    /// Parses a script (`{"dump": …, "strict": …, "steps": […]}`).
+    pub fn parse(json: &serde_json::Value) -> Result<Self, String> {
         let dump_path = json
             .get("dump")
             .and_then(|v| v.as_str())
             .map(PathBuf::from)
             .unwrap_or_else(|| PathBuf::from("/tmp/ppl-ide-automation-dump.json"));
+        let strict = json
+            .get("strict")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false);
         let mut steps = Vec::new();
-        if let Some(arr) = json.get("steps").and_then(|v| v.as_array()) {
-            for s in arr {
+        let arr = json
+            .get("steps")
+            .and_then(|v| v.as_array())
+            .ok_or("the script has no `steps` array")?;
+        {
+            for (index, s) in arr.iter().enumerate() {
                 let ty = s.get("step").and_then(|v| v.as_str()).unwrap_or("");
                 let get_str = |k: &str| {
                     s.get(k)
@@ -318,8 +422,7 @@ impl Automation {
                             command: s.get("command").and_then(|v| v.as_bool()).unwrap_or(false),
                         },
                         None => {
-                            eprintln!("automation: unknown key `{}`; skipping", get_str("key"));
-                            continue;
+                            return Err(format!("step {index}: unknown key `{}`", get_str("key")));
                         }
                     },
                     "goto" => AutoStep::Goto(
@@ -362,7 +465,9 @@ impl Automation {
                     "window_screenshot" => {
                         AutoStep::WindowScreenshot(get_path("path").unwrap_or_default())
                     }
-                    "exit" => AutoStep::Exit,
+                    // Several scripts end with `quit`; the end of a script
+                    // closes the window as `exit` does.
+                    "exit" | "quit" => AutoStep::Exit,
                     "layout" => AutoStep::Layout(get_str("mode")),
                     "calculator_mode" => AutoStep::CalculatorMode(get_str("mode")),
                     "backend" => AutoStep::Backend(get_str("engine") == "firmware"),
@@ -423,33 +528,19 @@ impl Automation {
                         s.get("x").and_then(|v| v.as_u64()).unwrap_or(0) as u16,
                         s.get("y").and_then(|v| v.as_u64()).unwrap_or(0) as u16,
                     ),
-                    other => {
-                        eprintln!("automation: unknown step `{other}`; skipping");
-                        continue;
-                    }
+                    "open_diagnostics" => AutoStep::OpenDiagnostics,
+                    "" => return Err(format!("step {index} has no `step` name")),
+                    other => return Err(format!("step {index}: unknown step `{other}`")),
                 });
             }
         }
-        Some(Self {
-            steps,
-            next: 0,
-            dump_path,
-            wait_deadline: None,
-            dumped: false,
-            pending_events: Vec::new(),
-            pending_pointer_release: None,
-            pending_drag: Default::default(),
-            pending_screenshot: None,
-            screenshot_deadline: None,
-            captures: Vec::new(),
-            screenshots: Vec::new(),
-            screenshot_failure: Arc::default(),
-            last_pump_frame: None,
-            snapshots: Vec::new(),
-            lcd_watch: None,
-            timeouts: Vec::new(),
-            started: Instant::now(),
-        })
+        let mut automation = Self::new(steps, dump_path);
+        automation.strict = strict;
+        Ok(automation)
+    }
+    /// Why a strict run failed, once the window has closed.
+    pub(crate) fn failure(&self) -> Arc<Mutex<Option<AutomationFailure>>> {
+        self.failure.clone()
     }
     pub(crate) fn screenshot_failure(&self) -> Arc<Mutex<Option<String>>> {
         self.screenshot_failure.clone()
@@ -554,6 +645,32 @@ impl Automation {
                         })
                     })
                     .or_else(|| app.calc_window_screenshot.take());
+                if self.pending_best_effort {
+                    let expired = self
+                        .screenshot_deadline
+                        .is_some_and(|d| std::time::Instant::now() >= d);
+                    let result = match image {
+                        Some(image) => save_color_image(&image, &path),
+                        None if expired => Err("no frame capture arrived".into()),
+                        None => {
+                            ctx.request_repaint();
+                            return;
+                        }
+                    };
+                    if let Some(detail) = self.timeout_details.last_mut() {
+                        match result {
+                            Ok(()) => detail["screenshot"] = path.display().to_string().into(),
+                            Err(error) => detail["screenshot_error"] = error.into(),
+                        }
+                    }
+                    self.pending_screenshot = None;
+                    self.pending_best_effort = false;
+                    if self.failure.lock().is_ok_and(|f| f.is_some()) {
+                        self.finish(app, ctx);
+                        return;
+                    }
+                    continue;
+                }
                 match image {
                     Some(image) => {
                         let result = save_color_image(&image, &path);
@@ -622,6 +739,14 @@ impl Automation {
             // window's own focus.
             let focused = ctx.input(|i| i.focused)
                 || (app.calculator_windowed() && app.state.calc_input_focus);
+            if !focused {
+                self.unfocused_since.get_or_insert_with(Instant::now);
+            } else if let Some(since) = self.unfocused_since.take() {
+                // Only time inside a wait that already began counts.
+                if self.wait_deadline.is_some() {
+                    self.wait_unfocused += since.elapsed();
+                }
+            }
             if !focused || !self.pending_events.is_empty() {
                 ctx.request_repaint_after(Duration::from_millis(50));
                 return;
@@ -631,6 +756,7 @@ impl Automation {
                 let start = *self.wait_deadline.get_or_insert_with(Instant::now);
                 if start.elapsed() >= Duration::from_millis(ms) {
                     self.wait_deadline = None;
+                    self.wait_unfocused = Duration::ZERO;
                     self.next += 1;
                     continue;
                 }
@@ -695,23 +821,31 @@ impl Automation {
                         _ => unreachable!(),
                     };
                     if done {
+                        tracing::debug!(
+                            step = self.next,
+                            kind = %step_kind(&self.steps[self.next]),
+                            waited_ms = deadline.elapsed().as_millis() as u64,
+                            "automation wait done"
+                        );
                         self.wait_deadline = None;
+                        self.wait_unfocused = Duration::ZERO;
                         self.lcd_watch = None;
                         self.next += 1;
                         continue;
                     }
                     if deadline.elapsed() > Duration::from_millis(ms) {
-                        eprintln!("automation: wait step {} timed out; continuing", self.next);
-                        self.timeouts.push(self.next);
-                        self.wait_deadline = None;
-                        self.lcd_watch = None;
-                        self.next += 1;
+                        let waited = deadline.elapsed();
+                        self.wait_timed_out(app, ctx, waited);
+                        if self.dumped {
+                            return;
+                        }
                         continue;
                     }
                     ctx.request_repaint_after(Duration::from_millis(30));
                     return;
                 }
                 other => {
+                    tracing::debug!(step = self.next, kind = %step_kind(&other), "automation step");
                     self.next += 1;
                     self.apply(app, other, ctx);
                     // Only one action step per frame so the UI can settle.
@@ -722,8 +856,59 @@ impl Automation {
         }
     }
 
+    /// Records a timed-out wait, asks for a window screenshot beside the
+    /// dump, and in strict mode ends the script with exit code 1.
+    fn wait_timed_out(&mut self, app: &mut IdeDesktopApp, ctx: &egui::Context, waited: Duration) {
+        let step = self.next;
+        let kind = step_kind(&self.steps[step]);
+        let unfocused = self.wait_unfocused;
+        let mut message = format!(
+            "automation: wait step {step} ({kind}) timed out after {} ms",
+            waited.as_millis()
+        );
+        if !unfocused.is_zero() {
+            message.push_str(&format!(
+                "; the window was unfocused for {} ms of it, and the script pauses while unfocused",
+                unfocused.as_millis()
+            ));
+        }
+        tracing::warn!("{message}");
+        app.console.print_error(&message);
+        self.timeouts.push(step);
+        self.timeout_details.push(serde_json::json!({
+            "step": step,
+            "kind": kind,
+            "waited_ms": waited.as_millis() as u64,
+            "unfocused_ms": unfocused.as_millis() as u64,
+        }));
+        self.wait_deadline = None;
+        self.wait_unfocused = Duration::ZERO;
+        self.lcd_watch = None;
+        self.next += 1;
+        if self.strict {
+            if let Ok(mut failure) = self.failure.lock() {
+                failure.get_or_insert(AutomationFailure {
+                    exit_code: 1,
+                    message: format!("{message} (strict mode)"),
+                });
+            }
+        }
+        // Best effort: what the window showed when the wait gave up.
+        let mut name = self
+            .dump_path
+            .file_name()
+            .unwrap_or_default()
+            .to_os_string();
+        name.push(format!(".timeout-{step}.png"));
+        self.pending_screenshot = Some(self.dump_path.with_file_name(name));
+        self.pending_best_effort = true;
+        self.screenshot_deadline = Some(Instant::now() + Duration::from_secs(3));
+        ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(Default::default()));
+    }
+
     fn apply(&mut self, app: &mut IdeDesktopApp, step: AutoStep, ctx: &egui::Context) {
         match step {
+            AutoStep::OpenDiagnostics => app.dialogs.diagnostics.open = true,
             AutoStep::MaxSteps(limit) => app.dialogs.max_steps_input = limit.to_string(),
             AutoStep::CompareScreens => app.handle_action(IdeAction::CompareScreens, ctx),
             AutoStep::NewProgram(name) => {
@@ -993,6 +1178,12 @@ impl Automation {
                     ]);
                 } else {
                     self.timeouts.push(self.next);
+                    self.timeout_details.push(serde_json::json!({
+                        "step": self.next,
+                        "kind": "ClickUiControl",
+                        "reason": format!("no visible UI control {name}"),
+                    }));
+                    tracing::warn!("automation: no visible UI control {name}");
                     app.console
                         .print_error(format!("No visible UI control {name}"));
                 }
@@ -1223,7 +1414,7 @@ impl Automation {
             let _ = std::fs::create_dir_all(parent);
         }
         if let Err(e) = std::fs::write(&self.dump_path, dump) {
-            eprintln!("automation: failed to write dump: {e}");
+            tracing::error!(path = %self.dump_path.display(), "automation: failed to write dump: {e}");
         }
         ctx.send_viewport_cmd(egui::ViewportCommand::Close);
     }
@@ -1491,6 +1682,15 @@ impl Automation {
             ),
             ("calc_input_focus", json!(state.calc_input_focus)),
             ("wait_timeouts", json!(self.timeouts)),
+            ("wait_timeout_details", json!(self.timeout_details)),
+            ("strict", json!(self.strict)),
+            (
+                "build",
+                ppl_diag::build::current()
+                    .and_then(|b| serde_json::from_str(&b.to_json()).ok())
+                    .unwrap_or(serde_json::Value::Null),
+            ),
+            ("log_tail", json!(ppl_diag::ring::recent(100))),
         ] {
             dump[key] = value;
         }
@@ -1585,26 +1785,10 @@ mod tests {
         let path = root.join("screen.png");
         let mut app = IdeDesktopApp::default();
         let ctx = egui::Context::default();
-        let mut automation = Automation {
-            steps: vec![AutoStep::WindowScreenshot(path.clone())],
-            next: 0,
-            dump_path: root.join("state.json"),
-            wait_deadline: None,
-            dumped: false,
-            pending_events: vec![],
-            pending_pointer_release: None,
-            pending_drag: Default::default(),
-            pending_screenshot: None,
-            screenshot_deadline: None,
-            captures: vec![],
-            screenshots: vec![],
-            screenshot_failure: Arc::default(),
-            last_pump_frame: None,
-            snapshots: vec![],
-            lcd_watch: None,
-            timeouts: vec![],
-            started: Instant::now(),
-        };
+        let mut automation = Automation::new(
+            vec![AutoStep::WindowScreenshot(path.clone())],
+            root.join("state.json"),
+        );
         let _ = ctx.run(
             egui::RawInput {
                 focused: true,
@@ -1660,30 +1844,119 @@ mod tests {
         std::fs::remove_dir_all(root).unwrap();
     }
 
+    /// Every checked-in script parses: a renamed step or key fails here,
+    /// not as a silently shorter run under Xvfb.
+    #[test]
+    fn every_checked_in_script_parses() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../tests/ide_xvfb_smoke/scripts");
+        let mut parsed = 0;
+        for entry in std::fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().is_none_or(|x| x != "json") {
+                continue;
+            }
+            let text = std::fs::read_to_string(&path).unwrap();
+            let json: serde_json::Value = serde_json::from_str(&text)
+                .unwrap_or_else(|e| panic!("{}: not JSON: {e}", path.display()));
+            // Case lists that the Python asserts read, not scripts.
+            if json.is_array() {
+                continue;
+            }
+            if let Err(error) = Automation::parse(&json) {
+                panic!("{}: {error}", path.display());
+            }
+            parsed += 1;
+        }
+        assert!(
+            parsed > 100,
+            "only {parsed} scripts under {}",
+            dir.display()
+        );
+    }
+
+    #[test]
+    fn a_strict_timeout_ends_the_script_with_exit_code_one_and_details() {
+        let root = std::env::temp_dir().join(format!(
+            "ppl-strict-timeout-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir(&root).unwrap();
+        let dump = root.join("dump.json");
+        let mut app = IdeDesktopApp::default();
+        let ctx = egui::Context::default();
+        let mut automation = Automation::new(
+            vec![
+                AutoStep::WaitDialog("never".into(), 0),
+                AutoStep::FontSize(17.0),
+            ],
+            dump.clone(),
+        );
+        automation.strict = true;
+        let focused = || egui::RawInput {
+            focused: true,
+            ..Default::default()
+        };
+        let _ = ctx.run(focused(), |ctx| automation.pump(&mut app, ctx));
+        assert_eq!(automation.timeouts, vec![0]);
+        assert!(automation.pending_best_effort);
+        // No renderer delivers the capture here: let it expire.
+        automation.screenshot_deadline = Some(Instant::now());
+        let _ = ctx.run(focused(), |ctx| automation.pump(&mut app, ctx));
+        assert!(automation.dumped, "strict mode stops at the timeout");
+        assert_eq!(automation.next, 1, "the step after the wait never ran");
+        let failure = automation.failure.lock().unwrap().clone().unwrap();
+        assert_eq!(failure.exit_code, 1);
+        assert!(
+            failure.message.contains("WaitDialog"),
+            "{}",
+            failure.message
+        );
+        let written: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&dump).unwrap()).unwrap();
+        assert_eq!(written["wait_timeouts"], serde_json::json!([0]));
+        let detail = &written["wait_timeout_details"][0];
+        assert_eq!(detail["kind"], "WaitDialog");
+        assert_eq!(detail["unfocused_ms"], 0);
+        assert!(detail["screenshot_error"].is_string(), "{detail}");
+        assert_eq!(written["strict"], true);
+        assert!(written["log_tail"].is_array());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn unknown_steps_and_keys_are_errors_not_skips() {
+        let parse =
+            |steps: serde_json::Value| Automation::parse(&serde_json::json!({ "steps": steps }));
+        let error = parse(serde_json::json!([{"step": "run"}, {"step": "launch_rockets"}]))
+            .err()
+            .unwrap();
+        assert_eq!(error, "step 1: unknown step `launch_rockets`");
+        let error = parse(serde_json::json!([{"step": "key", "key": "NoSuchKey"}]))
+            .err()
+            .unwrap();
+        assert!(error.contains("unknown key `NoSuchKey`"), "{error}");
+        assert!(Automation::parse(&serde_json::json!({})).is_err());
+        let strict = Automation::parse(
+            &serde_json::json!({"strict": true, "steps": [{"step": "open_diagnostics"}]}),
+        )
+        .unwrap();
+        assert!(strict.strict);
+        assert!(matches!(strict.steps[0], AutoStep::OpenDiagnostics));
+    }
+
     #[test]
     fn a_focused_detached_calculator_window_keeps_the_script_running() {
         let ctx = egui::Context::default();
         let mut app = IdeDesktopApp::default();
-        let mut automation = Automation {
-            steps: vec![AutoStep::FontSize(17.0), AutoStep::FontSize(19.0)],
-            next: 0,
-            dump_path: std::env::temp_dir().join("ppl-detached-focus-unused.json"),
-            wait_deadline: None,
-            dumped: false,
-            pending_events: vec![],
-            pending_pointer_release: None,
-            pending_drag: Default::default(),
-            pending_screenshot: None,
-            screenshot_deadline: None,
-            captures: vec![],
-            screenshots: vec![],
-            screenshot_failure: Arc::default(),
-            last_pump_frame: None,
-            snapshots: vec![],
-            lcd_watch: None,
-            timeouts: vec![],
-            started: Instant::now(),
-        };
+        let mut automation = Automation::new(
+            vec![AutoStep::FontSize(17.0), AutoStep::FontSize(19.0)],
+            std::env::temp_dir().join("ppl-detached-focus-unused.json"),
+        );
         let unfocused = || egui::RawInput {
             focused: false,
             ..Default::default()
@@ -1708,8 +1981,8 @@ mod tests {
     fn repeated_layout_passes_do_not_merge_independent_input_steps() {
         let ctx = egui::Context::default();
         let mut app = IdeDesktopApp::default();
-        let mut automation = Automation {
-            steps: vec![
+        let mut automation = Automation::new(
+            vec![
                 AutoStep::Key {
                     key: egui::Key::Escape,
                     shift: false,
@@ -1721,24 +1994,8 @@ mod tests {
                     command: false,
                 },
             ],
-            next: 0,
-            dump_path: PathBuf::new(),
-            wait_deadline: None,
-            dumped: false,
-            pending_events: Vec::new(),
-            pending_pointer_release: None,
-            pending_drag: Default::default(),
-            pending_screenshot: None,
-            screenshot_deadline: None,
-            captures: Vec::new(),
-            screenshots: Vec::new(),
-            screenshot_failure: Arc::default(),
-            last_pump_frame: None,
-            snapshots: Vec::new(),
-            lcd_watch: None,
-            timeouts: Vec::new(),
-            started: Instant::now(),
-        };
+            PathBuf::new(),
+        );
         let output = ctx.run(Default::default(), |ctx| {
             automation.pump(&mut app, ctx);
             ctx.request_discard("exercise a repeated layout pass");

@@ -534,7 +534,8 @@ pub fn run_with_session(
                     StopReason::Fault => {
                         outcome = Outcome::Fault;
                         if let Some(f) = cpu.fault_report() {
-                            evidence = format!("{} at pc={:#010X}", f.kind, f.pc);
+                            evidence = f.describe();
+                            tracing::error!(target: "prime_emulator::fault", "guest fault: {evidence}");
                             fault_json = Some(f.to_json());
                         } else {
                             evidence = "guest fault (no report)".into();
@@ -811,11 +812,14 @@ impl GuestWorkers {
                     match result {
                         Ok(Ok(())) => {}
                         Ok(Err(failure)) => state.note_thread_failure(failure),
-                        Err(_) => state.note_thread_failure(crate::services::ThreadFailure {
+                        Err(panic) => state.note_thread_failure(crate::services::ThreadFailure {
                             tid,
                             reason: StopReason::Fault,
                             fault: None,
-                            detail: "host worker panicked".into(),
+                            detail: format!(
+                                "host worker panicked: {}",
+                                ppl_diag::crash::describe_caught(&*panic)
+                            ),
                         }),
                     }
                 });
@@ -1252,6 +1256,35 @@ mod mem {
 }
 
 impl FaultReport {
+    /// `<kind> at pc=…`, then the fault address and thread, the registers,
+    /// and the PCs executed last (oldest first) when code tracing was on.
+    pub fn describe(&self) -> String {
+        use std::fmt::Write as _;
+        let mut text = format!("{} at pc={:#010X}", self.kind, self.pc);
+        if let Some(addr) = self.addr {
+            let _ = write!(text, " address={addr:#010X}");
+        }
+        let _ = write!(text, " thread={}", self.thread_id);
+        let names = [
+            "r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12", "sp",
+            "lr", "pc",
+        ];
+        text.push_str("\nregisters:");
+        for (name, value) in names.iter().zip(self.regs) {
+            let _ = write!(text, " {name}={value:#010X}");
+        }
+        let _ = write!(text, " cpsr={:#010X}", self.cpsr);
+        if self.last_pcs.is_empty() {
+            text.push_str("\nlast PCs: not recorded (set PRIME_SESSION_TRACE_CODE=1 in a session, or --trace-code)");
+        } else {
+            let shown = &self.last_pcs[self.last_pcs.len().saturating_sub(16)..];
+            text.push_str("\nlast PCs:");
+            for pc in shown {
+                let _ = write!(text, " {pc:#010X}");
+            }
+        }
+        text
+    }
     pub fn to_json(&self) -> FaultJson {
         FaultJson {
             kind: self.kind.clone(),
@@ -1315,7 +1348,7 @@ mod worker_tests {
         let started = Instant::now();
         assert!(!event.wait(u32::MAX, &|| shared.stopping()));
         assert!(shared.stopping());
-        assert!(started.elapsed() < Duration::from_secs(2));
+        assert!(started.elapsed() < ppl_diag::testing::scaled(Duration::from_secs(2)));
         device.handle.join().unwrap();
     }
 

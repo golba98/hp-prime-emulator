@@ -36,7 +36,9 @@ fn formatter_composes_units_symbols_nul_and_validated_grouping_patterns() {
 #[test]
 fn installed_fonts_measure_each_original16_bit_formatter_index() {
     let Some(resource) = std::env::var_os("PRIME_TEST_FONT_RESOURCE") else {
-        eprintln!("Installed formatter font metrics require PRIME_TEST_FONT_RESOURCE");
+        ppl_diag::testing::skip(
+            "Installed formatter font metrics require PRIME_TEST_FONT_RESOURCE",
+        );
         return;
     };
     let fonts =

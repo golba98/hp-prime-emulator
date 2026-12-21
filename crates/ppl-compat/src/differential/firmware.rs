@@ -557,7 +557,18 @@ fn run_live(s: &LoadedScenario, options: &Options, cancel: &Cancellation) -> Bac
         }
         Ok(())
     })();
-    if let Err(reason) = work {
+    if let Err(mut reason) = work {
+        // A session that failed for another reason than its helper exiting
+        // still says what the helper last wrote.
+        if let Some(l) = live.as_ref() {
+            let stderr = l.helper_stderr();
+            let tail: Vec<&str> = stderr.lines().filter(|x| !x.trim().is_empty()).collect();
+            let tail = tail[tail.len().saturating_sub(20)..].join("\n");
+            if !tail.is_empty() && !reason.contains("last stderr") {
+                reason.push_str("; last helper stderr:\n");
+                reason.push_str(&tail);
+            }
+        }
         report.status = RunStatus::InfrastructureError;
         report.reason = Some(reason);
     }

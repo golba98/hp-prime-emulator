@@ -18,7 +18,9 @@ impl CursorOverlay {
                 let gl = renderer.gl();
                 let mut state = state.lock().unwrap();
                 let resource = state.get_or_insert_with(|| {
-                    Invert::new(gl).inspect_err(|error| eprintln!("Plot cursor: {error}"))
+                    Invert::new(gl).inspect_err(|error| {
+                        tracing::warn!("plot cursor overlay unavailable: {error}")
+                    })
                 });
                 if let Ok(resource) = resource {
                     resource.draw(gl, info, arms);

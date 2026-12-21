@@ -22,7 +22,7 @@ fn env() -> Option<Env> {
         .filter(|s| !s.is_empty())
         .map(PathBuf::from)
     else {
-        eprintln!("SKIP M7: PRIME_TEST_FIRMWARE unset");
+        ppl_diag::testing::skip("M7: PRIME_TEST_FIRMWARE unset");
         return None;
     };
     let factory = PathBuf::from(

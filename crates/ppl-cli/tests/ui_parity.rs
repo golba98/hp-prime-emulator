@@ -9,7 +9,7 @@ use std::process::Command;
 #[test]
 fn stored_cases_are_as_expected_on_both_engines() {
     if std::env::var_os("PRIME_TEST_UI_PARITY").is_none() {
-        eprintln!("skipped: set PRIME_TEST_UI_PARITY=1 with the G1 firmware configured");
+        ppl_diag::testing::skip("set PRIME_TEST_UI_PARITY=1 with the G1 firmware configured");
         return;
     }
     let out = std::env::temp_dir().join(format!("ppl-ui-parity-{}", std::process::id()));

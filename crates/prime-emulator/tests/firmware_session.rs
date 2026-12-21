@@ -73,7 +73,7 @@ fn exercise_session(legacy_loader: &str) {
         std::env::var_os("PRIME_TEST_FIRMWARE"),
         std::env::var_os("PRIME_TEST_INIT_DATA"),
     ) else {
-        eprintln!("skipping: PRIME_TEST_FIRMWARE / PRIME_TEST_INIT_DATA not set");
+        ppl_diag::testing::skip("PRIME_TEST_FIRMWARE / PRIME_TEST_INIT_DATA not set");
         return;
     };
     let mut profile = match std::env::var_os("PRIME_TEST_EVIDENCE_DIR") {

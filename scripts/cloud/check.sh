@@ -9,6 +9,7 @@ trap 'rm -rf -- "$check_state"' EXIT
 export PPL_CONFIG=/dev/null PPL_IDE_NO_DEVICE=1
 export XDG_CONFIG_HOME="$check_state/config" XDG_DATA_HOME="$check_state/data"
 export XDG_CACHE_HOME="$check_state/cache"
+export PPL_APP_STATE_DIR="$check_state/app-state" PPL_DIAG_DIR="$check_state/diag"
 unset PPL_FIRMWARE PPL_OS_ROM PPL_FACTORY_A PPL_FIRMWARE_INIT_DATA PPL_FIRMWARE_RUNNER
 unset PPL_PRIME_FONT_RESOURCE PPL_PRIME_HELP_RESOURCE PPL_CAS_HELPER
 unset PRIME_TEST_FIRMWARE PRIME_TEST_OS_ROM PRIME_TEST_INIT_DATA PRIME_TEST_FONT_RESOURCE

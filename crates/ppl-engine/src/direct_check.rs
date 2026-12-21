@@ -134,6 +134,35 @@ impl DirectChecker {
         Ok(checker)
     }
 
+    /// `what`, with how the helper exited and the end of its `session.log`,
+    /// read before the temporary profile is deleted.
+    fn ended(&self, inner: &mut Inner, what: &str) -> String {
+        let deadline = Instant::now() + Duration::from_millis(250);
+        let status = loop {
+            match inner.child.try_wait() {
+                Ok(Some(status)) => break Some(status),
+                Ok(None) if Instant::now() < deadline => {
+                    std::thread::sleep(Duration::from_millis(10))
+                }
+                _ => break None,
+            }
+        };
+        let mut message = match status {
+            Some(status) => format!("{what}: the firmware helper exited ({status})"),
+            None => what.to_owned(),
+        };
+        let log = std::fs::read(self._profile.path().join("session.log")).unwrap_or_default();
+        let mut tail = crate::capture::HeadTail::new(0, 64 * 1024);
+        tail.push(&log);
+        let lines = tail.last_lines(20);
+        if !lines.is_empty() {
+            message.push_str("; last session.log lines:\n");
+            message.push_str(&lines);
+        }
+        tracing::warn!(status = ?status, "{what}");
+        message
+    }
+
     /// Checks `source` with the original firmware compiler. `Err` means no
     /// verdict (never acceptance or rejection).
     pub fn check(
@@ -164,7 +193,10 @@ impl DirectChecker {
             }
             match inner.events.recv_timeout(Duration::from_millis(20)) {
                 Ok(Event::Hello { version }) if version != session::VERSION => {
-                    return Err("incompatible local firmware helper; rebuild the workspace".into());
+                    return Err(format!(
+                        "the local firmware helper speaks session protocol {version}, this build {}; rebuild it (cargo build -p prime-emulator)",
+                        session::VERSION
+                    ));
                 }
                 Ok(Event::Result {
                     request: r,
@@ -179,11 +211,13 @@ impl DirectChecker {
                         None => Err(message),
                     };
                 }
-                Ok(Event::Closed { message }) => return Err(format!("session closed: {message}")),
+                Ok(Event::Closed { message }) => {
+                    return Err(self.ended(&mut inner, &format!("session closed: {message}")));
+                }
                 Ok(_) => {}
                 Err(mpsc::RecvTimeoutError::Timeout) => {}
                 Err(mpsc::RecvTimeoutError::Disconnected) => {
-                    return Err("the direct checker session ended".into());
+                    return Err(self.ended(&mut inner, "the direct checker session ended"));
                 }
             }
         }

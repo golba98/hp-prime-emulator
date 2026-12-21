@@ -42,6 +42,11 @@ export WINIT_UNIX_BACKEND=x11
 export LIBGL_ALWAYS_SOFTWARE=1
 export NO_COLOR=1
 export PPL_IDE_AUTOMATION="$SCRIPT"
+# eframe's window state (app.ron) follows the scenario's data directory,
+# never the user's own: XDG variables do not move it on macOS.
+export PPL_APP_STATE_DIR="${PPL_APP_STATE_DIR:-${XDG_DATA_HOME:-$LOG_DIR}/ppl-app-state}"
+# Log files and crash reports stay with this run's logs.
+export PPL_DIAG_DIR="${PPL_DIAG_DIR:-$LOG_DIR/diag}"
 # Run from this checkout (any worktree), not a hard-coded path.
 cd "$(dirname "$(readlink -f "$0")")/../.."
 T0=$(date +%s)

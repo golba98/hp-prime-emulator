@@ -4,8 +4,12 @@
 //! PC keyboard to HP Prime keycode mapping (0–50 grid), mouse touch input,
 //! and a non-blocking background worker thread executing PPL programs with
 //! full window event loop responsiveness.
+// Library diagnostics go through `tracing` (see `ppl_diag::log`), so they
+// reach log files and the IDE's Diagnostics window, not just a terminal.
+#![cfg_attr(not(test), warn(clippy::print_stderr))]
 
 pub mod app;
+mod crash_context;
 pub mod dialog;
 pub mod host;
 pub mod ide;
@@ -20,6 +24,7 @@ pub use app::parity;
 pub use app::{IdeDesktopApp, LaunchOptions, launch_ide, launch_ide_with};
 pub use dialog::{KeyPress, ModalDialog, make_dialog};
 pub use host::{GuiHost, GuiSharedState, IdeSharedState};
+pub use ide::automation::AutomationFailure;
 pub use ide::execution::worker::{WorkerConfig, WorkerHandle, WorkerOutcome};
 pub use ide::{DockTab, IdeAction, IdeAppState, IdePanel, VmExecutionState};
 pub use keymap::{

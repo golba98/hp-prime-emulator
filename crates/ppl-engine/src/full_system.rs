@@ -507,7 +507,7 @@ mod process {
                         ManagedChild::spawn(&mut command)?.run_cleanup()
                     })();
                     if let Err(error) = cleanup {
-                        eprintln!("research cleanup warning: {error}");
+                        tracing::warn!("research cleanup failed: {error}");
                     }
                 }
             }

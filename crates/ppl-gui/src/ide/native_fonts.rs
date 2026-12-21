@@ -197,6 +197,7 @@ mod tests {
     #[test]
     fn selected_fonts_with_a_missing_menu_texture_report_the_resource_error() {
         let Some(source) = std::env::var_os("PRIME_TEST_FONT_RESOURCE") else {
+            ppl_diag::testing::skip("needs PRIME_TEST_FONT_RESOURCE");
             return;
         };
         let mut resource = std::fs::read(source).unwrap();
@@ -225,6 +226,7 @@ mod tests {
     #[test]
     fn installed_families_leave_every_ide_family_and_byte_source_unchanged() {
         let Some(path) = std::env::var_os("PRIME_TEST_FONT_RESOURCE") else {
+            ppl_diag::testing::skip("needs PRIME_TEST_FONT_RESOURCE");
             return;
         };
         let mut fonts = NativeFonts::default();

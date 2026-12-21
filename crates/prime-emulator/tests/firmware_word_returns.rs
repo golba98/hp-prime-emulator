@@ -13,7 +13,7 @@ fn original_firmware_returns_signed_and_system_base_word_metadata() {
         std::env::var_os("PRIME_TEST_FIRMWARE"),
         std::env::var_os("PRIME_TEST_INIT_DATA"),
     ) else {
-        eprintln!("word firmware controls require PRIME_TEST_FIRMWARE/INIT_DATA");
+        ppl_diag::testing::skip("word firmware controls require PRIME_TEST_FIRMWARE/INIT_DATA");
         return;
     };
     let controls: serde_json::Value = serde_json::from_str(include_str!(

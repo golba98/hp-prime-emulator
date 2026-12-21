@@ -9,7 +9,7 @@ use ppl_engine::{Cancellation, direct_check::DirectChecker, firmware};
 
 fn options() -> Option<firmware::Options> {
     let Some(fw) = std::env::var_os("PRIME_TEST_FIRMWARE").filter(|s| !s.is_empty()) else {
-        eprintln!("SKIP M9: PRIME_TEST_FIRMWARE unset");
+        ppl_diag::testing::skip("M9: PRIME_TEST_FIRMWARE unset");
         return None;
     };
     let var = |k: &str| std::env::var_os(k).map(PathBuf::from);

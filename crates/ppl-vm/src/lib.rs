@@ -24,7 +24,7 @@ pub use app_plot::background::{
     Picture as PlotBackgroundPicture, Placement as PlotBackgroundPlacement,
 };
 pub use app_plot::{AppPlotSettings, PlotBound, PlotCursorMode};
-pub use error::{ErrorKind, ResourceKind, RtResult, RuntimeError};
+pub use error::{ErrorKind, ResourceKind, RtResult, RuntimeError, TraceFrame};
 pub use host::{
     Dialog, DialogResult, DisplayMode, HeadlessHost, Host, ScriptEvent, ScriptedInput,
     parse_key_script,

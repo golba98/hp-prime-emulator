@@ -15,5 +15,6 @@ freetype-rs = { version = "0.38", features = ["bundled"] }
 cc = "1"
 
 [dev-dependencies]
+ppl-diag = { workspace = true, default-features = false }
 sha2 = "0.10"
 serde_json.workspace = true

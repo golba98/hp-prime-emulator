@@ -9,7 +9,7 @@
 //! 4. Large PPL source buffers (500,000+ characters)
 //! 5. Rapid buffer edits and layouter cache invalidation
 
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use ppl_compiler::CompileOptions;
 use ppl_gui::ide::editor::{self, EditorArea, EditorTab};
@@ -510,7 +510,7 @@ fn test_stress_large_source_buffer_500k_chars() {
 
     // Highlighting 500k chars must be fast (< 250ms on modern CPU)
     assert!(
-        elapsed.as_millis() < 500,
+        elapsed < ppl_diag::testing::scaled(Duration::from_millis(500)),
         "highlighting 500,000 chars took too long: {:?}",
         elapsed
     );
@@ -559,7 +559,7 @@ fn test_stress_large_source_buffer_500k_chars() {
     // In debug mode, cloning a 30,000-section LayoutJob for a 500k buffer takes ~10-15ms;
     // ensure it is well within interactive threshold (< 50ms)
     assert!(
-        layout_time_cached.as_millis() < 50,
+        layout_time_cached < ppl_diag::testing::scaled(Duration::from_millis(50)),
         "cached layout must be sub-50ms, was: {:?}",
         layout_time_cached
     );
@@ -602,7 +602,7 @@ fn test_stress_rapid_typing_and_cache_invalidation() {
     }
     let elapsed = t0.elapsed();
     assert!(
-        elapsed.as_millis() < 5,
+        elapsed < ppl_diag::testing::scaled(Duration::from_millis(5)),
         "100 cached layout queries must take < 5ms (actual: {:?})",
         elapsed
     );

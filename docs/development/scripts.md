@@ -35,6 +35,7 @@ in `research/ck_screen_replay.py`.
 | Script | Responsibility and dependencies | Callers and output |
 |---|---|---|
 | `emulator/run.sh` | Bash wrapper forwarding all arguments to Cargo | README, emulator docs, fixture docs and manual development; inherits Cargo output and exit code |
+| `emulator/inspect_session.py` | Boot a disposable firmware session from a temporary storage copy and print its live inspection and readiness as JSON; refuses a helper with another session protocol. Python standard library and a built `prime-emulator` | [Debugging](debugging.md#inspect-a-session-outside-the-emulator); `--stderr-out` keeps the helper's stderr |
 | `emulator/prepare_factory_a.sh` | Locate the FAT volume in `PRIME_APP.DAT`/`app.img` and extract with `mcopy`; Bash, grep, awk, mtools | README and firmware-test documentation; writes `<out-dir>/A`, skips existing files with `mcopy -n` |
 | `maintenance/show-tree.sh` | Print repository structure, excluding generated/private trees; Bash and `tree` | Manual developer utility; optional positive depth, default 4 |
 | `maintenance/xvfb_miniwm.py` | Give Xvfb clients useful geometry; Python and libX11 | Legacy/manual desktop smoke workflows; display, width, height and optional duration (default 60 seconds) |
@@ -128,7 +129,9 @@ copied into the test suite.
 Run all script tests with:
 
 ```bash
-python3 -m unittest discover -s scripts/tests -p 'test_*.py' -v
+for d in scripts/tests scripts/emulator scripts/compat; do
+  python3 -m unittest discover -s "$d" -p 'test_*.py' -v
+done
 bash -n scripts/emulator/run.sh scripts/emulator/prepare_factory_a.sh scripts/maintenance/show-tree.sh
 # Optional development tools; neither is a runtime dependency:
 ruff check scripts

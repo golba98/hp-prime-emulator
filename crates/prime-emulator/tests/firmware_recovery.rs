@@ -198,7 +198,7 @@ fn recovery_scenario(live_off: bool) {
         std::env::var_os("PRIME_TEST_FIRMWARE"),
         std::env::var_os("PRIME_TEST_INIT_DATA"),
     ) else {
-        eprintln!("skipping: proprietary firmware test assets not configured");
+        ppl_diag::testing::skip("proprietary firmware test assets not configured");
         return;
     };
     let profile = tempfile::tempdir().unwrap();
@@ -277,7 +277,7 @@ fn explicit_checkpoint_with_observed_prelatched_shift_saves_without_toggling_it_
         std::env::var_os("PRIME_TEST_FIRMWARE"),
         std::env::var_os("PRIME_TEST_INIT_DATA"),
     ) else {
-        eprintln!("skipping: proprietary firmware test assets not configured");
+        ppl_diag::testing::skip("proprietary firmware test assets not configured");
         return;
     };
     let profile = isolated_profile();
@@ -410,7 +410,7 @@ fn collection_recovery_scenario(explicit_second_save: bool) {
         std::env::var_os("PRIME_TEST_FIRMWARE"),
         std::env::var_os("PRIME_TEST_INIT_DATA"),
     ) else {
-        eprintln!("skipping: proprietary firmware test assets not configured");
+        ppl_diag::testing::skip("proprietary firmware test assets not configured");
         return;
     };
     let profile = isolated_profile();

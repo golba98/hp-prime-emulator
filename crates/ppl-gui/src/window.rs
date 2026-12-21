@@ -172,8 +172,8 @@ impl GuiApp {
             if self.outcome.is_none() {
                 // `join_timeout` detached the thread, so dropping the handle
                 // cannot block.
-                eprintln!(
-                    "warning: the program did not stop within {:.0} s; abandoning it",
+                tracing::warn!(
+                    "the program did not stop within {:.0} s; abandoning it",
                     CLOSE_JOIN_TIMEOUT.as_secs_f64()
                 );
             }
@@ -330,7 +330,7 @@ impl ApplicationHandler<GuiCustomEvent> for GuiApp {
         let window = match event_loop.create_window(attrs) {
             Ok(w) => Arc::new(w),
             Err(e) => {
-                eprintln!("error: failed to create window: {e}");
+                tracing::error!("failed to create window: {e}");
                 self.close(event_loop);
                 return;
             }
@@ -339,7 +339,7 @@ impl ApplicationHandler<GuiCustomEvent> for GuiApp {
         let context = match softbuffer::Context::new(window.clone()) {
             Ok(c) => c,
             Err(e) => {
-                eprintln!("error: failed to create softbuffer context: {e}");
+                tracing::error!("failed to create softbuffer context: {e}");
                 self.close(event_loop);
                 return;
             }
@@ -348,7 +348,7 @@ impl ApplicationHandler<GuiCustomEvent> for GuiApp {
         let surface = match softbuffer::Surface::new(&context, window.clone()) {
             Ok(s) => s,
             Err(e) => {
-                eprintln!("error: failed to create softbuffer surface: {e}");
+                tracing::error!("failed to create softbuffer surface: {e}");
                 self.close(event_loop);
                 return;
             }
@@ -416,7 +416,7 @@ impl ApplicationHandler<GuiCustomEvent> for GuiApp {
                 };
 
                 if let Err(e) = surface.resize(width, height) {
-                    eprintln!("warning: surface resize failed: {e}");
+                    tracing::warn!("surface resize failed: {e}");
                     return;
                 }
 
@@ -429,7 +429,7 @@ impl ApplicationHandler<GuiCustomEvent> for GuiApp {
                 let mut buffer = match surface.buffer_mut() {
                     Ok(b) => b,
                     Err(e) => {
-                        eprintln!("warning: surface buffer_mut failed: {e}");
+                        tracing::warn!("surface buffer_mut failed: {e}");
                         return;
                     }
                 };
@@ -447,7 +447,7 @@ impl ApplicationHandler<GuiCustomEvent> for GuiApp {
                 );
 
                 if let Err(e) = buffer.present() {
-                    eprintln!("warning: surface present failed: {e}");
+                    tracing::warn!("surface present failed: {e}");
                 }
             }
 
@@ -695,7 +695,7 @@ mod tests {
         std::thread::sleep(Duration::from_millis(20));
         let t0 = Instant::now();
         app.shutdown_worker();
-        assert!(t0.elapsed() < Duration::from_millis(500));
+        assert!(t0.elapsed() < ppl_diag::testing::scaled(Duration::from_millis(500)));
         assert!(app.closing);
         match app.take_outcome() {
             Some(WorkerOutcome::Error(e)) => assert_eq!(e.kind, ppl_vm::ErrorKind::Interrupted),

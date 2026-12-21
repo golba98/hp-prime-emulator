@@ -30,6 +30,11 @@ unsupported capability or missing observations; 2 means invalid input or report
 I/O failure. No comparisons is a failure. Optional unavailable backends remain
 explicit in the report and cannot produce an otherwise empty passing run.
 
+`--artifacts DIR` writes `<step>-<path>-<backend>.expected.png`, `.actual.png`
+and `.diff.png` for each image mismatch, and lists them in the report's
+`image_artifacts`. In the diff, differing pixels are magenta and the rest is
+dimmed. The report's `tool` field names the build that produced it.
+
 ## Fixture contract
 
 Schema 1 retains its single `[program]` source/file contract and original hashes.

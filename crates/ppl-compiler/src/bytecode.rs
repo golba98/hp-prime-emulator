@@ -416,7 +416,8 @@ impl CompiledProgram {
         }
     }
 
-    /// Disassembly for `ppl check --dump-bytecode`.
+    /// Disassembly for the JSON report's `backend.disassembly`. Tests pin
+    /// this text: [`Self::disassemble_annotated`] is the readable listing.
     pub fn disassemble(&self) -> String {
         use std::fmt::Write;
         let mut out = String::new();
@@ -427,28 +428,111 @@ impl CompiledProgram {
                 c.name, c.params, c.locals
             );
             for (i, op) in c.code.iter().enumerate() {
-                let detail = match op {
-                    Op::Const(k) => format!("    ; {:?}", self.consts[*k as usize]),
-                    Op::LoadGlobal(g) | Op::StoreGlobal(g) | Op::GeometryAssignmentResult(g) => {
-                        format!("    ; {}", self.globals[*g as usize].name)
-                    }
-                    Op::LoadLocal(l) | Op::StoreLocal(l) => {
-                        format!(
-                            "    ; {}",
-                            c.local_names
-                                .get(*l as usize)
-                                .map(String::as_str)
-                                .unwrap_or("?")
-                        )
-                    }
-                    Op::Call { func, .. } => {
-                        format!("    ; {}", self.functions[*func as usize].name)
-                    }
-                    _ => String::new(),
-                };
+                let detail = self.op_detail(c, op, false);
                 let _ = writeln!(out, "  {i:4}  {op:?}{detail}");
             }
         }
         out
+    }
+
+    /// The listing for `ppl check --dump bytecode`: the constant and global
+    /// tables, then each function with every instruction's `line:col` in
+    /// `source` and the names its operands refer to.
+    pub fn disassemble_annotated(&self, source: &ppl_syntax::SourceFile) -> String {
+        use std::fmt::Write;
+        let at = |span: Span| {
+            let lc = source.line_col(span.start);
+            format!("{}:{}", lc.line, lc.col)
+        };
+        let mut out = String::new();
+        let _ = writeln!(out, "constants ({}):", self.consts.len());
+        for (i, k) in self.consts.iter().enumerate() {
+            let _ = writeln!(out, "  k{i:<5} {}", const_text(k));
+        }
+        let _ = writeln!(out, "globals ({}):", self.globals.len());
+        for (i, g) in self.globals.iter().enumerate() {
+            let flags: Vec<&str> = [
+                (g.program_var, "program"),
+                (g.exported, "exported"),
+                (g.external, "external"),
+                (g.read_only, "read-only"),
+            ]
+            .into_iter()
+            .filter_map(|(set, name)| set.then_some(name))
+            .collect();
+            let flags = if flags.is_empty() {
+                "calculator".to_owned()
+            } else {
+                flags.join(", ")
+            };
+            let _ = writeln!(out, "  g{i:<5} {}  ({flags}; init {:?})", g.name, g.init);
+        }
+        for c in std::iter::once(&self.init).chain(self.functions.iter()) {
+            let _ = writeln!(
+                out,
+                "\nfn {} (params {}, locals {}{}) at {}:",
+                c.name,
+                c.params,
+                c.locals,
+                if c.exported { ", exported" } else { "" },
+                at(c.span),
+            );
+            for (i, op) in c.code.iter().enumerate() {
+                let position = c.spans.get(i).map_or_else(|| "?".to_owned(), |s| at(*s));
+                let detail = match op {
+                    Op::Const(k) => format!("    ; {}", const_text(&self.consts[*k as usize])),
+                    _ => self.op_detail(c, op, true),
+                };
+                let _ = writeln!(out, "  {position:>9}  {i:4}  {op:?}{detail}");
+            }
+        }
+        out
+    }
+
+    /// The `    ; …` note after an instruction. `all` adds the names that
+    /// [`Self::disassemble`] has never shown, so its pinned text is kept.
+    fn op_detail(&self, c: &Chunk, op: &Op, all: bool) -> String {
+        let name = |index: u32| {
+            self.names
+                .get(index as usize)
+                .map_or("?", String::as_str)
+                .to_owned()
+        };
+        let function = |index: u32| {
+            self.functions
+                .get(index as usize)
+                .map_or("?", |f| f.name.as_str())
+                .to_owned()
+        };
+        let note = match op {
+            Op::Const(k) => format!("{:?}", self.consts[*k as usize]),
+            Op::LoadGlobal(g) | Op::StoreGlobal(g) | Op::GeometryAssignmentResult(g) => {
+                self.globals[*g as usize].name.clone()
+            }
+            Op::LoadLocal(l) | Op::StoreLocal(l) => c
+                .local_names
+                .get(*l as usize)
+                .map(String::as_str)
+                .unwrap_or("?")
+                .to_owned(),
+            Op::Call { func, .. } => self.functions[*func as usize].name.clone(),
+            Op::CallLinked { func, .. } if all => function(*func),
+            Op::CallExternal { name: n, .. } | Op::Unsupported { name: n, .. } if all => name(*n),
+            _ => return String::new(),
+        };
+        format!("    ; {note}")
+    }
+}
+
+/// A constant as the annotated listing shows it: its kind and value.
+fn const_text(k: &Const) -> String {
+    match k {
+        Const::Symbolic(text) => format!("symbolic {text}"),
+        Const::Real(value) => format!("real {value}"),
+        Const::Number { source, .. } => format!("number {source}"),
+        Const::Pi => "π".to_owned(),
+        Const::Int(value) => format!("integer {value}"),
+        Const::Complex(value) => format!("complex {value:?}"),
+        Const::Str(text) => format!("string {text:?}"),
     }
 }

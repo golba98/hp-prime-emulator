@@ -475,7 +475,7 @@ pub fn generate_corpus(
                 };
                 // Errors category must never carry side effects; other
                 // categories may not be nondeterministic either.
-                eprintln!("generate: dropped {}: {}", c.id, why);
+                tracing::warn!("generate: dropped {}: {}", c.id, why);
             }
             Err(_) => {
                 rejected += 1;

@@ -1757,6 +1757,9 @@ impl IdeDesktopApp {
             IdeAction::ShowAboutDialog => {
                 self.dialogs.show_about = true;
             }
+            IdeAction::ShowDiagnostics => {
+                self.dialogs.diagnostics.open = true;
+            }
             IdeAction::ShowSettingsDialog => {
                 self.dialogs.show_settings = true;
             }
@@ -1888,7 +1891,7 @@ impl eframe::App for IdeDesktopApp {
         self.persist_native_ui();
         if let Some(profile) = self.controller.native_profile() {
             if let Err(error) = profile.flush() {
-                eprintln!("Native profile save: {error}");
+                tracing::warn!("Native profile save failed: {error}");
             }
         }
         self.controller.reap_async();
@@ -1906,6 +1909,7 @@ impl IdeDesktopApp {
     /// One frame of the application: what the window runs on every update,
     /// and what the windowless parity driver runs.
     pub(crate) fn run_frame(&mut self, ctx: &egui::Context) {
+        crate::crash_context::refresh(self);
         self.refresh_native_fonts(ctx);
         self.native_fonts
             .retry_after_edit(self.state.native.view_generation);
@@ -2137,6 +2141,17 @@ pub fn launch_ide(file: Option<PathBuf>) -> Result<(), Box<dyn std::error::Error
     })
 }
 
+/// `PPL_APP_STATE_DIR`: the directory for eframe's `app.ron` (window
+/// geometry and egui memory), so automation and tests leave the user's own
+/// state alone. Unset: eframe's default location.
+fn app_state_file() -> Option<PathBuf> {
+    let dir = PathBuf::from(std::env::var_os("PPL_APP_STATE_DIR").filter(|v| !v.is_empty())?);
+    if let Err(error) = std::fs::create_dir_all(&dir) {
+        tracing::warn!(dir = %dir.display(), "cannot create PPL_APP_STATE_DIR: {error}");
+    }
+    Some(dir.join("app.ron"))
+}
+
 pub fn launch_ide_with(options: LaunchOptions) -> Result<(), Box<dyn std::error::Error>> {
     let LaunchOptions {
         file,
@@ -2147,7 +2162,17 @@ pub fn launch_ide_with(options: LaunchOptions) -> Result<(), Box<dyn std::error:
         zoom_percent,
         on_top,
     } = options;
-    let automation = crate::ide::automation::Automation::from_env();
+    // An unusable script stops here, before any window opens.
+    let automation = crate::ide::automation::Automation::from_env()?;
+    let automation_failure = automation
+        .as_ref()
+        .map(crate::ide::automation::Automation::failure);
+    let state_file = app_state_file();
+    if automation.is_some() && state_file.is_none() {
+        tracing::warn!(
+            "automation is using your real window state (app.ron); set PPL_APP_STATE_DIR to a scratch directory"
+        );
+    }
     let screenshot_failure = automation
         .as_ref()
         .map(crate::ide::automation::Automation::screenshot_failure);
@@ -2171,6 +2196,7 @@ pub fn launch_ide_with(options: LaunchOptions) -> Result<(), Box<dyn std::error:
             centered: position.is_none(),
             // Size follows the zoom preference, not eframe's window memory.
             persist_window: false,
+            persistence_path: state_file.clone(),
             ..Default::default()
         };
         ("HP Prime Calculator", options)
@@ -2187,6 +2213,7 @@ pub fn launch_ide_with(options: LaunchOptions) -> Result<(), Box<dyn std::error:
         }
         let options = eframe::NativeOptions {
             viewport,
+            persistence_path: state_file.clone(),
             ..Default::default()
         };
         ("HP Prime PPL Emulator & Native IDE", options)
@@ -2196,6 +2223,15 @@ pub fn launch_ide_with(options: LaunchOptions) -> Result<(), Box<dyn std::error:
         native_options,
         Box::new(move |cc| {
             let mut app = IdeDesktopApp::new(cc);
+            crate::crash_context::register();
+            if let Some(report) = ppl_diag::crash::take_unreported() {
+                let notice = format!(
+                    "An earlier session crashed; its report is {} (Help → Diagnostics lists crash reports)",
+                    ppl_diag::paths::tilde(&report)
+                );
+                tracing::warn!("{notice}");
+                app.console.print_diagnostic(&notice);
+            }
             app.automation = automation;
             if calculator {
                 app.presentation = Presentation::Calculator;
@@ -2226,6 +2262,14 @@ pub fn launch_ide_with(options: LaunchOptions) -> Result<(), Box<dyn std::error:
         }),
     )?;
     if let Some(failure) = screenshot_failure.and_then(|failure| {
+        failure
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .take()
+    }) {
+        return Err(failure.into());
+    }
+    if let Some(failure) = automation_failure.and_then(|failure| {
         failure
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())

@@ -40,6 +40,7 @@ then open **[the desktop IDE](guide/ide.md)**.
 | Page | What you'll find |
 |---|---|
 | [Contributing](development/contributing.md) | Repository tour, build and test, safety rules, docs workflow |
+| [Debugging](development/debugging.md) | Logs, crash reports, tracing a run, minimal reproductions, firmware helper and test evidence |
 | [Architecture](development/architecture.md) | The 14 crates and how a program flows through them |
 | [Compatibility testing](development/compatibility-testing.md) | The tools that compare the emulator with HP's firmware and hardware |
 

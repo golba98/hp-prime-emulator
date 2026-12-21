@@ -23,7 +23,9 @@ class StorageTests(unittest.TestCase):
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
+            # Resolved: relocate() resolves the target, and macOS's temp
+            # directory is reached through the /var -> /private/var link.
+            root = Path(tmp).resolve()
             source = root / "old.json"
             data = {
                 "dump": "/tmp/ppl-ide-e2e/m12/case/dump.json",
@@ -199,9 +201,10 @@ class StorageTests(unittest.TestCase):
                 text=True,
                 check=True,
             )
+            # Cargo reports the canonical path (macOS: /private/var/...).
             self.assertEqual(
                 json.loads(result.stdout)["target_directory"],
-                str(Path(tmp) / "chosen"),
+                str(Path(tmp).resolve() / "chosen"),
             )
 
     def test_concurrent_base_publication_keeps_one_immutable_blob(self):

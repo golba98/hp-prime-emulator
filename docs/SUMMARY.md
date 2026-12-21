@@ -32,6 +32,7 @@
 # Development
 
 - [Contributing](development/contributing.md)
+- [Debugging](development/debugging.md)
 - [Architecture](development/architecture.md)
   - [Editor](development/editor.md)
   - [Native app settings](development/native-app-settings.md)

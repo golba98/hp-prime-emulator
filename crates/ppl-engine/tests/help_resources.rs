@@ -213,7 +213,7 @@ fn hash_topic(topic: &ppl_engine::help::Topic, digest: &mut Sha256) {
 #[test]
 fn installed_books_match_independent_decoder_for_every_topic_in_all_languages() {
     let Some(resource) = std::env::var_os("PRIME_TEST_FONT_RESOURCE") else {
-        eprintln!("Installed Help validation requires PRIME_TEST_FONT_RESOURCE");
+        ppl_diag::testing::skip("Installed Help validation requires PRIME_TEST_FONT_RESOURCE");
         return;
     };
     let fixture: serde_json::Value = serde_json::from_str(include_str!(

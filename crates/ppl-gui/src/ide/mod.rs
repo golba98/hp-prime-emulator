@@ -5,6 +5,7 @@ pub mod calc_window;
 pub mod calculator;
 pub mod compare;
 pub mod console;
+pub mod debug_info;
 pub mod debugger;
 pub mod device;
 pub mod diagnostics;
@@ -396,6 +397,8 @@ pub enum IdeAction {
     FirmwareResetConfirmed,
     ShowShortcuts,
     ShowAboutDialog,
+    /// Help → Diagnostics: logs, crash reports, engine state, debug info.
+    ShowDiagnostics,
     ShowResearchDiagnostics,
     ShowSettingsDialog,
     ShowNewProgramDialog,

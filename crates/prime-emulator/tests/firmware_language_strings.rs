@@ -33,8 +33,8 @@ fn original_arm_decoder_matches_all_installed_interface_string_groups() {
         std::env::var_os("PRIME_TEST_FIRMWARE"),
         std::env::var_os("PRIME_TEST_FONT_RESOURCE"),
     ) else {
-        eprintln!(
-            "Original ARM string validation requires PRIME_TEST_FIRMWARE and PRIME_TEST_FONT_RESOURCE"
+        ppl_diag::testing::skip(
+            "Original ARM string validation requires PRIME_TEST_FIRMWARE and PRIME_TEST_FONT_RESOURCE",
         );
         return;
     };

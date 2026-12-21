@@ -249,6 +249,32 @@ fn captures_measure_actual_drawing() {
     assert!(execute(&s, &[&Native], &Cancellation::default()).passed);
 }
 #[test]
+fn image_mismatches_are_saved_as_expected_actual_and_diff_pictures() {
+    let mut pixels = vec![0xff0000u32; 320 * 240];
+    pixels[5] = 0x00ff00;
+    let s = scenario(
+        "EXPORT DRAW() BEGIN RECT_P(0,0,319,239,RGB(255,0,0)); END;",
+        vec![call("draw", "DRAW"), Step::Capture { id: "image".into() }],
+        vec![expected(
+            "image",
+            "/image",
+            json!({"width": 320, "height": 240, "pixels": pixels}),
+        )],
+    );
+    let result = execute(&s, &[&Native], &Cancellation::default());
+    assert!(!result.passed);
+    let dir = std::env::temp_dir().join(format!("ppl-image-artifacts-{}", std::process::id()));
+    let written = write_image_artifacts(&result, &dir).unwrap();
+    assert_eq!(written.len(), 1, "{:?}", result.mismatches);
+    let read = |path: &Path| ppl_graphics::Grob::read_png(&std::fs::read(path).unwrap()).unwrap();
+    let diff = read(written[0].diff.as_deref().unwrap());
+    assert_eq!(diff.pixels()[5] & 0xffffff, 0xff00ff);
+    assert_ne!(diff.pixels()[0] & 0xffffff, 0xff00ff);
+    assert_eq!(read(&written[0].expected).pixels()[5] & 0xffffff, 0x00ff00);
+    assert_eq!(read(&written[0].actual).pixels()[5] & 0xffffff, 0xff0000);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+#[test]
 fn fixture_loader_rejects_ambiguous_sources_and_bad_settings() {
     let mut s = counter().scenario;
     s.program.file = Some("elsewhere.ppl".into());
@@ -352,7 +378,9 @@ fn real_firmware_stateful_scenario() {
         std::env::var_os("PRIME_TEST_INIT_DATA"),
         std::env::var_os("PRIME_TEST_RUNNER"),
     ) else {
-        eprintln!("skipping local-firmware scenario: PRIME_TEST_FIRMWARE/INIT_DATA/RUNNER unset");
+        ppl_diag::testing::skip(
+            "local-firmware scenario: PRIME_TEST_FIRMWARE/INIT_DATA/RUNNER unset",
+        );
         return;
     };
     let fixture =
@@ -447,7 +475,9 @@ fn real_firmware_lifecycle_scenario() {
         std::env::var_os("PRIME_TEST_INIT_DATA"),
         std::env::var_os("PRIME_TEST_RUNNER"),
     ) else {
-        eprintln!("skipping local-firmware scenario: PRIME_TEST_FIRMWARE/INIT_DATA/RUNNER unset");
+        ppl_diag::testing::skip(
+            "local-firmware scenario: PRIME_TEST_FIRMWARE/INIT_DATA/RUNNER unset",
+        );
         return;
     };
     let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -485,7 +515,9 @@ fn real_firmware_async_input_scenario() {
         std::env::var_os("PRIME_TEST_INIT_DATA"),
         std::env::var_os("PRIME_TEST_RUNNER"),
     ) else {
-        eprintln!("skipping local-firmware scenario: PRIME_TEST_FIRMWARE/INIT_DATA/RUNNER unset");
+        ppl_diag::testing::skip(
+            "local-firmware scenario: PRIME_TEST_FIRMWARE/INIT_DATA/RUNNER unset",
+        );
         return;
     };
     let fixture =

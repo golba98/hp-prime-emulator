@@ -121,6 +121,7 @@ fn original_current_number_programs_produce_the_actual_firmware_results() {
                     png: None,
                     deny_warnings: false,
                     dump_bytecode: false,
+                    debugger: None,
                 },
                 &Cancellation::default(),
             );

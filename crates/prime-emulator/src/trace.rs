@@ -110,6 +110,10 @@ pub struct TraceHub {
     start: Instant,
     elapsed_before: std::time::Duration,
     jsonl: Mutex<Option<BufWriter<File>>>,
+    /// Records written since the JSONL file was last flushed, and when
+    /// (milliseconds after `start`): a crash loses at most about a second.
+    jsonl_unflushed: AtomicU64,
+    jsonl_flushed_ms: AtomicU64,
     ring: Mutex<Vec<RingEntry>>,
     ring_dropped: AtomicU64,
     seq: AtomicU64,
@@ -158,6 +162,8 @@ impl TraceHub {
             start: Instant::now(),
             elapsed_before: std::time::Duration::ZERO,
             jsonl: Mutex::new(file),
+            jsonl_unflushed: AtomicU64::new(0),
+            jsonl_flushed_ms: AtomicU64::new(0),
             ring: Mutex::new(Vec::new()),
             ring_dropped: AtomicU64::new(0),
             seq: AtomicU64::new(0),
@@ -310,9 +316,18 @@ impl TraceHub {
             obj["time"] = json!(at);
             obj["kind"] = json!(kind.as_str());
             let _ = writeln!(w, "{obj}");
-            // flush lazily; bounded volume because per-SVC events are gated.
-            if matches!(kind, EventKind::Fault | EventKind::Heartbeat) {
+            // Faults and heartbeats at once; otherwise every 256 records or
+            // every second, so a crashed helper leaves a trace that ends
+            // close to the crash.
+            let unflushed = self.jsonl_unflushed.fetch_add(1, Ordering::Relaxed) + 1;
+            let now_ms = self.start.elapsed().as_millis() as u64;
+            let due = matches!(kind, EventKind::Fault | EventKind::Heartbeat)
+                || unflushed >= 256
+                || now_ms.saturating_sub(self.jsonl_flushed_ms.load(Ordering::Relaxed)) >= 1000;
+            if due {
                 let _ = w.flush();
+                self.jsonl_unflushed.store(0, Ordering::Relaxed);
+                self.jsonl_flushed_ms.store(now_ms, Ordering::Relaxed);
             }
         }
         let verbose_enough = match self.cfg.verbosity {

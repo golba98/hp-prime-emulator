@@ -16,6 +16,7 @@ fn a_live_ppl_frame_and_pending_wait_resume_in_a_fresh_firmware_process() {
         std::env::var_os("PRIME_TEST_FIRMWARE"),
         std::env::var_os("PRIME_TEST_INIT_DATA"),
     ) else {
+        ppl_diag::testing::skip("needs PRIME_TEST_FIRMWARE and PRIME_TEST_INIT_DATA");
         return;
     };
     let evidence = std::env::var_os("PRIME_TEST_EVIDENCE_DIR");

@@ -44,6 +44,8 @@ ppl run game.ppl --input 42 --choose 2 --keys "-1*30,4"
 | `--angle rad\|deg\|grad`, `--seed N` | Native start-up angle mode and random seed |
 | `--module NAME=PATH` | Native dependency source, repeatable |
 | `--json`, `--report FILE` | One versioned JSON result on stdout, or in a file |
+| `--dump tokens,ast,bytecode` | Native: print the front end's stages (also on `ppl check`) |
+| `--trace[=statements,calls,builtins]` | Native: log each statement, call, return, built-in call and error; `--trace-file FILE` |
 
 ### Engines
 
@@ -92,7 +94,22 @@ At the `(ppldb)` prompt:
 | `bt`, `up`, `down`, `list` | Call stack and source |
 | `q` | Abort |
 
-`ppl debug` uses the Native engine and has no time limit by default.
+`ppl debug` uses the Native engine and has no time limit by default. It stops
+at an uncaught runtime error with every frame intact, so `bt`, `l`, `g`, `p`,
+`up` and `down` still work; `c` or `q` then ends the session.
+
+## Find what went wrong
+
+```bash
+ppl run prog.ppl --engine native --trace            # every statement, call and error
+ppl check prog.ppl --dump bytecode                  # the compiled code, with line:col
+ppl reduce big.ppl --test ./still-fails.sh          # shrink to a minimal reproduction
+PPL_LOG=debug ppl run prog.ppl --engine firmware    # what the engine and helper do
+```
+
+`ppl reduce` deletes functions, statements and lines for as long as the test
+command still exits 0, and writes `big.reduced.ppl`. [Debugging](../development/debugging.md)
+covers these, the logs and crash reports, and the firmware helper.
 
 ## Check your setup
 
@@ -103,8 +120,14 @@ ppl doctor --engine firmware --json
 
 `ppl doctor` reports missing firmware files, platform support and the helper,
 using the same flags, environment variables and `firmware.toml` as a run. It
-never boots firmware or opens USB, and exits with 0 when everything is ready
-and 2 when something needs attention.
+checks that the helper speaks this `ppl`'s session protocol and was built from
+the same commit, and warns when it is older than its sources. It never boots
+firmware or opens USB, and exits with 0 when everything is ready (warnings
+included) and 2 when something needs attention. It also prints where logs and
+crash reports go.
+
+`ppl doctor --bug-report` prints the same as a Markdown block for an issue,
+and `ppl --version` names the commit `ppl` was built from.
 
 ## Exit codes
 
@@ -131,6 +154,7 @@ The JSON `status` field can be more specific than the exit code.
 | Command | Use |
 |---|---|
 | `ppl gui`, `ppl calc` | [The desktop IDE](ide.md) and [the calculator window](calculator.md) |
+| `ppl reduce` | Shrink a program while a test still passes ([Debugging](../development/debugging.md#shrink-a-program-to-a-minimal-reproduction)) |
 | `ppl device ...` | [A physical calculator over USB](../device/send-programs.md) |
 | `ppl compare`, `ppl differential`, `ppl parity`, `ppl diag-parity`, `ppl capture`, `ppl test` | [Compatibility testing](../development/compatibility-testing.md) |
 | `ppl full-system` | Research diagnostics for full-system emulation ([research](../research/full-system.md)) |

@@ -54,7 +54,10 @@ fn start_xvfb() -> Xvfb {
     let socket = format!("/tmp/.X11-unix/X{n}");
     let t0 = Instant::now();
     while !Path::new(&socket).exists() {
-        assert!(t0.elapsed() < Duration::from_secs(10), "Xvfb did not start");
+        assert!(
+            t0.elapsed() < ppl_diag::testing::scaled(Duration::from_secs(10)),
+            "Xvfb did not start"
+        );
         std::thread::sleep(Duration::from_millis(50));
     }
     std::thread::sleep(Duration::from_millis(200));
@@ -113,7 +116,7 @@ fn magick_info(png: &Path, format: &str) -> String {
 
 fn enabled() -> bool {
     if std::env::var_os("PPL_GUI_SMOKE").is_none() {
-        eprintln!("skipping: set PPL_GUI_SMOKE=1 to run the Xvfb smoke test");
+        ppl_diag::testing::skip("set PPL_GUI_SMOKE=1 to run the Xvfb smoke test");
         return false;
     }
     true

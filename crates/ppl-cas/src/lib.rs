@@ -593,6 +593,7 @@ impl CasSession {
                     #[cfg(not(unix))]
                     let busy = false;
                     if !busy || spawn_start.elapsed() >= Duration::from_millis(100) {
+                        tracing::debug!(helper = %options.helper.display(), "CAS helper could not start: {error}");
                         return Err(CasError::Unavailable(error.to_string()));
                     }
                     if cancelled.load(Ordering::Acquire) {
@@ -606,6 +607,12 @@ impl CasSession {
             }
         };
         let mut helper = Helper(child);
+        tracing::debug!(
+            request,
+            pid = helper.0.id(),
+            helper = %options.helper.display(),
+            "CAS helper started"
+        );
         let stdin = helper.0.stdin.take().unwrap();
         let stdout = helper.0.stdout.take().unwrap();
         let stderr = helper.0.stderr.take().unwrap();
@@ -633,6 +640,17 @@ impl CasSession {
         // Kill descendants as well: none may retain the pipes after the helper
         // exits or prevent the reader/writer threads from completing.
         helper.stop();
+        let elapsed_ms = start.elapsed().as_millis() as u64;
+        match &stopped {
+            Ok(status) => tracing::debug!(request, %status, elapsed_ms, "CAS helper exited"),
+            Err(CasError::TimedOut) => tracing::warn!(
+                request,
+                elapsed_ms,
+                timeout_ms = options.timeout.as_millis() as u64,
+                "CAS helper timed out and was stopped"
+            ),
+            Err(error) => tracing::debug!(request, elapsed_ms, "CAS helper stopped: {error}"),
+        }
         let written = writer
             .join()
             .map_err(|_| CasError::Io("stdin worker panicked".into()))?;

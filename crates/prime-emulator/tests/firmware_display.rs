@@ -45,7 +45,7 @@ fn env() -> Option<Env> {
             factory_a,
         }),
         _ => {
-            eprintln!("skipping: PRIME_TEST_FIRMWARE / PRIME_TEST_FACTORY_A not set");
+            ppl_diag::testing::skip("needs PRIME_TEST_FIRMWARE and PRIME_TEST_FACTORY_A");
             None
         }
     }

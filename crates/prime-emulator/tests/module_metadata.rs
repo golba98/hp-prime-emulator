@@ -160,6 +160,7 @@ mod metadata_rom;
 #[test]
 fn original_rom_module_parsers_and_hle_return_identical_complete_records() {
     let Some(rom_path) = std::env::var_os("PRIME_TEST_OS_ROM") else {
+        ppl_diag::testing::skip("needs PRIME_TEST_OS_ROM");
         return;
     };
     let rom = std::fs::read(rom_path).unwrap();

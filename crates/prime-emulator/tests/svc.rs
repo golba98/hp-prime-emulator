@@ -581,7 +581,7 @@ fn real_sleep_service_returns_from_unicorn_and_keeps_its_remaining_timer_as_data
     let start = Instant::now();
     cpu.run_slice(64).unwrap();
     assert!(
-        start.elapsed() < Duration::from_secs(1),
+        start.elapsed() < ppl_diag::testing::scaled(Duration::from_secs(1)),
         "a minute sleep must not retain a native callback"
     );
     assert_eq!(mem.snapshot_gate.counts(), (0, 0));

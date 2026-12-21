@@ -60,6 +60,7 @@ pub fn check(
             png: None,
             deny_warnings: false,
             dump_bytecode: false,
+            debugger: None,
         },
         cancel,
     );

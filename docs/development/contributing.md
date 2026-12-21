@@ -46,8 +46,9 @@ from a temporary worktree (see [Scripts](scripts.md#build-check-and-run)).
 Ordinary tests never need HP's firmware. Tests of the firmware engine read their
 files from `PRIME_TEST_FIRMWARE`, `PRIME_TEST_FACTORY_A`, `PRIME_TEST_OS_ROM`,
 `PRIME_TEST_INIT_DATA`, `PRIME_TEST_RUNNER` and related variables, and skip
-themselves when these are unset. A skipped test is not evidence that the
-firmware ran. Run them in release mode with one test thread:
+themselves when these are unset, printing `SKIP` with the reason.
+`PPL_TEST_SKIP_LOG=FILE` collects those lines. A skipped test is not evidence
+that the firmware ran. Run them in release mode with one test thread:
 
 ```bash
 cargo test --release -p prime-emulator -- --test-threads=1
@@ -58,8 +59,27 @@ cargo test --release -p prime-emulator -- --test-threads=1
 GUI end-to-end tests drive the real IDE through scripted automation
 (`PPL_IDE_AUTOMATION`). On Linux they run on a private Xvfb display; see
 [tests/ide_xvfb_smoke](https://github.com/golba98/hp-prime-emulator/blob/main/tests/ide_xvfb_smoke/README.md).
-On macOS, run GUI automation with a scratch `HOME`, so it does not touch your
-own IDE preferences.
+On macOS, run GUI automation with a scratch `HOME` and
+`PPL_APP_STATE_DIR=DIR`, so it does not touch your own IDE preferences.
+
+### When a test fails
+
+Failing pixel tests save `expected.png`, `actual.png` and `diff.png` under
+`PPL_TEST_ARTIFACTS_DIR`, and `PPL_TEST_TIME_SCALE=N` loosens timing bounds on
+a slow machine. CI lists skipped tests in its summary and uploads this
+evidence when a job fails. [Debugging](debugging.md) covers logs, traces and
+crash reports.
+
+### Script tests
+
+```bash
+for d in scripts/tests scripts/emulator scripts/compat; do
+  python3 -m unittest discover -s "$d" -p 'test_*.py'
+done
+```
+
+CI runs all of them on Linux. The research tests skip without the optional
+`capstone` and `pillow` packages.
 
 ### Compatibility
 

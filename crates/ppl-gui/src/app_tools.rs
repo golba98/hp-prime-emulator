@@ -653,7 +653,7 @@ impl IdeDesktopApp {
             if thread.is_finished() {
                 let _ = thread.join();
             } else {
-                eprintln!("Calculator worker did not stop within 2 seconds");
+                tracing::warn!("calculator worker did not stop within 2 seconds");
             }
         }
     }

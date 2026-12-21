@@ -13,7 +13,7 @@ fn original_firmware_returns_static_pi_coefficients_and_exact_numeric_lists() {
         std::env::var_os("PRIME_TEST_FIRMWARE"),
         std::env::var_os("PRIME_TEST_INIT_DATA"),
     ) else {
-        eprintln!("numeric firmware controls require PRIME_TEST_FIRMWARE/INIT_DATA");
+        ppl_diag::testing::skip("numeric firmware controls require PRIME_TEST_FIRMWARE/INIT_DATA");
         return;
     };
     let controls: serde_json::Value = serde_json::from_str(include_str!(

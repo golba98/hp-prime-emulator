@@ -600,7 +600,7 @@ fn run_capture_worker_loop<S: MirrorSource>(
                         changed,
                         source.screenshot_requests(),
                     ) {
-                        eprintln!("warning: mirror diagnostics failed: {e}");
+                        tracing::warn!("mirror diagnostics failed: {e}");
                         diagnostics = None;
                     }
                 }
@@ -1003,7 +1003,7 @@ impl ApplicationHandler<MirrorCustomEvent> for MirrorApp {
         let window = match event_loop.create_window(attrs) {
             Ok(w) => Arc::new(w),
             Err(e) => {
-                eprintln!("error: failed to create mirror window: {e}");
+                tracing::error!("failed to create mirror window: {e}");
                 self.close(event_loop);
                 return;
             }
@@ -1012,7 +1012,7 @@ impl ApplicationHandler<MirrorCustomEvent> for MirrorApp {
         let context = match softbuffer::Context::new(window.clone()) {
             Ok(c) => c,
             Err(e) => {
-                eprintln!("error: failed to create softbuffer context: {e}");
+                tracing::error!("failed to create softbuffer context: {e}");
                 self.close(event_loop);
                 return;
             }
@@ -1021,7 +1021,7 @@ impl ApplicationHandler<MirrorCustomEvent> for MirrorApp {
         let surface = match softbuffer::Surface::new(&context, window.clone()) {
             Ok(s) => s,
             Err(e) => {
-                eprintln!("error: failed to create softbuffer surface: {e}");
+                tracing::error!("failed to create softbuffer surface: {e}");
                 self.close(event_loop);
                 return;
             }
@@ -1053,7 +1053,7 @@ impl ApplicationHandler<MirrorCustomEvent> for MirrorApp {
                 if let Some(frame) = frame_opt {
                     if let Some(d) = &mut self.diagnostics {
                         if let Err(e) = d.notified(&frame) {
-                            eprintln!("warning: notification diagnostics failed: {e}");
+                            tracing::warn!("notification diagnostics failed: {e}");
                         }
                     }
                     self.last_frame = Some(frame);
@@ -1165,7 +1165,7 @@ impl ApplicationHandler<MirrorCustomEvent> for MirrorApp {
 
                 if self.surface_size != Some((width.get(), height.get())) {
                     if let Err(e) = surface.resize(width, height) {
-                        eprintln!("warning: surface resize failed: {e}");
+                        tracing::warn!("surface resize failed: {e}");
                         return;
                     }
                     self.surface_size = Some((width.get(), height.get()));
@@ -1180,7 +1180,7 @@ impl ApplicationHandler<MirrorCustomEvent> for MirrorApp {
                 let mut buffer = match surface.buffer_mut() {
                     Ok(b) => b,
                     Err(e) => {
-                        eprintln!("warning: surface buffer_mut failed: {e}");
+                        tracing::warn!("surface buffer_mut failed: {e}");
                         return;
                     }
                 };
@@ -1215,12 +1215,12 @@ impl ApplicationHandler<MirrorCustomEvent> for MirrorApp {
                 let scaling_duration = scaling_start.elapsed();
                 if let (Some(d), Some(frame)) = (&mut self.diagnostics, &self.last_frame) {
                     if let Err(e) = d.surface(frame, &buffer, win_size.width, win_size.height) {
-                        eprintln!("warning: surface evidence failed: {e}");
+                        tracing::warn!("surface evidence failed: {e}");
                     }
                 }
                 let presenting = Instant::now();
                 if let Err(e) = buffer.present() {
-                    eprintln!("warning: surface present failed: {e}");
+                    tracing::warn!("surface present failed: {e}");
                     return;
                 }
                 let present_duration = presenting.elapsed();
@@ -1253,7 +1253,7 @@ impl ApplicationHandler<MirrorCustomEvent> for MirrorApp {
                             window.scale_factor(),
                             unique,
                         ) {
-                            eprintln!("warning: presentation diagnostics failed: {e}");
+                            tracing::warn!("presentation diagnostics failed: {e}");
                             self.diagnostics = None;
                         }
                     }

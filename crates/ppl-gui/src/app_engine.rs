@@ -96,7 +96,7 @@ impl IdeDesktopApp {
         }
         self.show_native(ctx);
         let notice = format!("G1 Firmware is not available ({reason}). Using Native PPL.");
-        eprintln!("{notice}");
+        tracing::warn!(%reason, "G1 Firmware is not available; using Native PPL");
         self.state.status_message = notice.clone();
         self.state.engine_notice = Some(notice);
     }

@@ -188,11 +188,8 @@ pub fn analyze(title: &str, text: &str, revision: u64) -> Analysis {
             failure: None,
         },
         Err(panic) => {
-            let msg = panic
-                .downcast_ref::<&str>()
-                .map(|s| s.to_string())
-                .or_else(|| panic.downcast_ref::<String>().cloned())
-                .unwrap_or_else(|| "unknown panic".into());
+            // Message and location (and crash report) when the hook is installed.
+            let msg = ppl_diag::crash::describe_caught(&*panic);
             Analysis {
                 revision,
                 module_count: 1,
@@ -249,8 +246,8 @@ pub fn analyze_catalog(root: &str, catalog: &CatalogSnapshot, revision: u64) -> 
                 class: DiagnosticClass::Semantic, code: "link-error".into(), message: error.to_string(),
                 hint: Some("Check the named dependency tab; source positions are unavailable for this linkage failure".into()),
                 unverified: false, line: 0, col: 0, span: Span::default(), file: catalog.tabs[root].2.clone(), tab: None }] },
-        Err(_) => Analysis { revision, module_count: 0, items: vec![], program: None,
-            failure: Some("internal catalog compiler failure".into()) },
+        Err(panic) => Analysis { revision, module_count: 0, items: vec![], program: None,
+            failure: Some(format!("internal catalog compiler failure: {}", ppl_diag::crash::describe_caught(&*panic))) },
     }
 }
 

@@ -6,7 +6,7 @@ use sha2::{Digest, Sha256};
 #[test]
 fn installed_menu_resources_and_ppl_labels_match_complete_original_frames() {
     let Some(resource) = std::env::var_os("PRIME_TEST_FONT_RESOURCE") else {
-        eprintln!("Complete menu controls require PRIME_TEST_FONT_RESOURCE");
+        ppl_diag::testing::skip("Complete menu controls require PRIME_TEST_FONT_RESOURCE");
         return;
     };
     let fonts =
@@ -59,6 +59,7 @@ fn installed_menu_resources_and_ppl_labels_match_complete_original_frames() {
 #[test]
 fn malformed_selected_menu_assets_fail_before_modifying_the_display() {
     let Some(resource) = std::env::var_os("PRIME_TEST_FONT_RESOURCE") else {
+        ppl_diag::testing::skip("needs PRIME_TEST_FONT_RESOURCE");
         return;
     };
     let original = std::fs::read(resource).unwrap();
@@ -73,12 +74,16 @@ fn malformed_selected_menu_assets_fail_before_modifying_the_display() {
         data[offset..offset + 4].copy_from_slice(&bytes);
         let fonts = ppl_graphics::text::prime::PrimeFonts::from_resource(&data).unwrap();
         let mut screen = ppl_graphics::Grob::new(320, 240, 0x123456);
-        let before = screen.pixels().to_vec();
+        let before = screen.clone();
         let result = ppl_graphics::text::with_prime_fonts(fonts, || {
             ppl_graphics::softkeys::draw(&mut screen, &["ABC"])
         })
         .unwrap();
         assert!(result.is_err());
-        assert_eq!(screen.pixels(), before);
+        ppl_graphics::assert_same_pixels(
+            &screen,
+            &before,
+            &ppl_diag::testing::artifacts_dir(&format!("malformed-menu-assets-{offset}")),
+        );
     }
 }

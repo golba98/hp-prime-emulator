@@ -18,7 +18,7 @@ fn env() -> Option<Env> {
         .filter(|s| !s.is_empty())
         .map(PathBuf::from)
     else {
-        eprintln!("SKIP M8: PRIME_TEST_FIRMWARE unset");
+        ppl_diag::testing::skip("M8: PRIME_TEST_FIRMWARE unset");
         return None;
     };
     let factory = PathBuf::from(
@@ -290,7 +290,7 @@ fn m8_timeouts_cancellation_and_no_orphans() {
             assert_eq!(s.code(), Some(130));
             break;
         }
-        assert!(cancel.elapsed() < Duration::from_secs(4));
+        assert!(cancel.elapsed() < ppl_diag::testing::scaled(Duration::from_secs(4)));
         std::thread::sleep(Duration::from_millis(10));
     }
     for pid in &children {

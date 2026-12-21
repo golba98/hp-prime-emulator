@@ -128,8 +128,7 @@ pub fn show(o: ShowOpts) -> u8 {
         check: !o.no_check,
         ..Default::default()
     }) {
-        eprintln!("GUI error: {e}");
-        return exit::IO;
+        return gui_error(e.as_ref());
     }
     exit::OK
 }
@@ -194,10 +193,20 @@ pub fn calc(o: CalcOpts) -> u8 {
         on_top: o.on_top,
         ..Default::default()
     }) {
-        eprintln!("GUI error: {e}");
-        return exit::IO;
+        return gui_error(e.as_ref());
     }
     exit::OK
+}
+
+/// Reports a GUI failure; an automation failure carries its own exit code
+/// (2: unusable script, 1: a strict wait timed out).
+fn gui_error(e: &(dyn std::error::Error + 'static)) -> u8 {
+    if let Some(failure) = e.downcast_ref::<ppl_gui::AutomationFailure>() {
+        eprintln!("{failure}");
+        return failure.exit_code;
+    }
+    eprintln!("GUI error: {e}");
+    exit::IO
 }
 
 pub fn run(o: GuiOpts) -> u8 {
@@ -214,8 +223,7 @@ pub fn run(o: GuiOpts) -> u8 {
             engine: o.engine.map(Into::into),
             ..Default::default()
         }) {
-            eprintln!("GUI error: {e}");
-            return exit::IO;
+            return gui_error(e.as_ref());
         }
         return exit::OK;
     }
@@ -297,8 +305,7 @@ pub fn run(o: GuiOpts) -> u8 {
     let session = match run_gui_session(app_config, Some(worker_config)) {
         Ok(s) => s,
         Err(e) => {
-            eprintln!("GUI error: {e}");
-            return exit::IO;
+            return gui_error(e.as_ref());
         }
     };
 

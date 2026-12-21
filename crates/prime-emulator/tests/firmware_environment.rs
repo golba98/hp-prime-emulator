@@ -18,6 +18,7 @@ fn genuine_battery_environment_changes_lcd_and_keeps_a_waiting_program_running()
         std::env::var_os("PRIME_TEST_FIRMWARE"),
         std::env::var_os("PRIME_TEST_INIT_DATA"),
     ) else {
+        ppl_diag::testing::skip("needs PRIME_TEST_FIRMWARE and PRIME_TEST_INIT_DATA");
         return;
     };
     let guard = tempfile::tempdir().unwrap();
@@ -191,6 +192,7 @@ fn genuine_firmware_receives_virtual_usb_ready_request_and_produces_its_own_repl
         std::env::var_os("PRIME_TEST_FIRMWARE"),
         std::env::var_os("PRIME_TEST_INIT_DATA"),
     ) else {
+        ppl_diag::testing::skip("needs PRIME_TEST_FIRMWARE and PRIME_TEST_INIT_DATA");
         return;
     };
     let guard = tempfile::tempdir().unwrap();
@@ -221,6 +223,7 @@ fn genuine_virtual_usb_client_reads_info_screen_and_uploads_verified_program() {
         std::env::var_os("PRIME_TEST_FIRMWARE"),
         std::env::var_os("PRIME_TEST_INIT_DATA"),
     ) else {
+        ppl_diag::testing::skip("needs PRIME_TEST_FIRMWARE and PRIME_TEST_INIT_DATA");
         return;
     };
     let guard = tempfile::tempdir().unwrap();

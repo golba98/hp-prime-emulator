@@ -1,5 +1,9 @@
 //! Engine integration without GUI, USB, Unicorn, or global signal handlers.
+// Library diagnostics go through `tracing` (see `ppl_diag::log`), so they
+// reach log files and the IDE's Diagnostics window, not just a terminal.
+#![cfg_attr(not(test), warn(clippy::print_stderr))]
 pub mod arguments;
+pub mod capture;
 pub mod checking;
 pub mod checkpoint;
 #[cfg(unix)]
@@ -147,6 +151,16 @@ pub struct Report {
     pub artifacts: Vec<PathBuf>,
     pub work_retained: bool,
     pub backend: Value,
+    /// The build that produced the report (`ppl_diag::BuildInfo`); null when
+    /// the running binary registered none.
+    #[serde(default)]
+    pub tool: Value,
+}
+/// The running binary's build as JSON, for reports.
+pub fn tool_identity() -> Value {
+    ppl_diag::build::current()
+        .and_then(|b| serde_json::from_str(&b.to_json()).ok())
+        .unwrap_or(Value::Null)
 }
 impl Report {
     pub fn new(engine: Engine, operation: Operation) -> Self {
@@ -176,6 +190,7 @@ impl Report {
             artifacts: vec![],
             work_retained: false,
             backend: Value::Null,
+            tool: tool_identity(),
         }
     }
     pub fn fail(&mut self, status: Status, phase: &str, message: impl Into<String>) {

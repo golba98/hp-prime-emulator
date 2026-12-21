@@ -24,7 +24,7 @@ fn unobserved_firmware_boots_but_cannot_claim_a_managed_check() {
         std::env::var_os("PRIME_TEST_CALCULATOR_FIRMWARE"),
         std::env::var_os("PRIME_TEST_CALCULATOR_INIT"),
     ) else {
-        eprintln!("skipping: calculator-only firmware assets not configured");
+        ppl_diag::testing::skip("calculator-only firmware assets not configured");
         return;
     };
     let profile = tempfile::tempdir().unwrap();

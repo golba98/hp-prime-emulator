@@ -1,0 +1,20 @@
+[package]
+name = "ppl-diag"
+description = "Shared diagnostics: build identity, PPL_LOG logging, crash reports and test-evidence helpers"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[features]
+default = ["logging"]
+# The tracing subscriber (PPL_LOG filter, stderr and file sinks, `log` bridge).
+logging = ["dep:tracing", "dep:tracing-subscriber"]
+
+[dependencies]
+tracing = { workspace = true, optional = true }
+tracing-subscriber = { workspace = true, optional = true }
+
+[dev-dependencies]
+tempfile = "3"

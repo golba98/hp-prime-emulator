@@ -496,7 +496,9 @@ impl IdeDesktopApp {
                 Event::Error { message } => {
                     self.firmware_error = Some(message.clone());
                     self.firmware_state = crate::ide::VmExecutionState::Error(message.clone());
-                    self.firmware_status = message.clone();
+                    // The status line takes the first line; the console and
+                    // Diagnostics keep the log lines that follow it.
+                    self.firmware_status = message.lines().next().unwrap_or_default().to_owned();
                     self.console.print_error(message);
                 }
                 Event::Closed { message } => {

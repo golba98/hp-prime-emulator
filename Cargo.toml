@@ -18,7 +18,10 @@ ppl-graphics = { path = "crates/ppl-graphics" }
 ppl-device = { path = "crates/ppl-device" }
 ppl-compat = { path = "crates/ppl-compat" }
 ppl-gui = { path = "crates/ppl-gui" }
+ppl-diag = { path = "crates/ppl-diag" }
 clap = { version = "4.6", features = ["derive"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["std", "fmt", "ansi", "env-filter", "tracing-log", "smallvec"] }
 png = "0.18"
 fontdue = "0.9"
 hidapi = { version = "2.6", default-features = false }

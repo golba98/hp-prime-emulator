@@ -55,7 +55,7 @@ impl Default for EnvironmentRequests {
     }
 }
 impl FirmwareSettings {
-    fn overrides(&self) -> ppl_engine::firmware_options::AssetPaths {
+    pub(crate) fn overrides(&self) -> ppl_engine::firmware_options::AssetPaths {
         let path = |s: &str| (!s.trim().is_empty()).then(|| PathBuf::from(s));
         ppl_engine::firmware_options::AssetPaths {
             firmware: path(&self.firmware),
@@ -403,6 +403,7 @@ fn supervise(
     paths.validate_files().map_err(unavailable_err)?;
     let runner =
         ppl_engine::firmware::discover_runner(paths.runner.as_deref()).map_err(unavailable_err)?;
+    ppl_engine::firmware::warn_if_stale(&runner);
     let firmware = paths.firmware.as_ref().unwrap().clone();
     let factory = paths.factory_a.as_ref().unwrap().clone();
     let explicit_profile = !settings.profile.trim().is_empty()
@@ -457,7 +458,8 @@ fn supervise(
     if stop.load(Ordering::Acquire) {
         return Ok(());
     }
-    let mut command = Command::new(runner);
+    rotate_session_logs(&profile);
+    let mut command = Command::new(&runner);
     command
         .arg("session")
         .arg("--firmware")
@@ -488,9 +490,20 @@ fn supervise(
         .spawn()
         .map_err(|e| unavailable_err(e.to_string()))?;
     child_pid.store(child.id(), Ordering::Release);
+    tracing::info!(
+        pid = child.id(),
+        runner = %runner.display(),
+        profile = %profile.display(),
+        resume_live,
+        "firmware session started"
+    );
     let mut stdin = child.stdin.take().unwrap();
     let mut stdout = child.stdout.take().unwrap();
     let reader_stop = stop.clone();
+    // Set when the helper's output ends. Not `stop`, which means the IDE
+    // asked the session to end: a helper that dies must be reported.
+    let output_ended = Arc::new(AtomicBool::new(false));
+    let reader_output_ended = output_ended.clone();
     let reader_ctx = ctx.clone();
     let reader = std::thread::spawn(move || {
         loop {
@@ -533,27 +546,46 @@ fn supervise(
             }
             reader_ctx.request_repaint();
         }
-        reader_stop.store(true, Ordering::Release);
+        reader_output_ended.store(true, Ordering::Release);
         reader_ctx.request_repaint();
     });
     let mut failure = None;
-    while !stop.load(Ordering::Acquire) {
+    while !stop.load(Ordering::Acquire) && !output_ended.load(Ordering::Acquire) {
         match commands.recv_timeout(Duration::from_millis(25)) {
             Ok(input) => {
                 if let Err(e) = session::write_command(&mut stdin, &input) {
-                    failure = Some(e.to_string());
+                    // A broken pipe usually means the helper has exited.
+                    failure = Some(
+                        match exit_status_within(&mut child, Duration::from_millis(250)) {
+                            Some(status) => helper_exit_message(&profile, status),
+                            None => format!("Cannot send to the local firmware helper: {e}"),
+                        },
+                    );
                     break;
                 }
             }
             Err(mpsc::RecvTimeoutError::Disconnected) => break,
             Err(mpsc::RecvTimeoutError::Timeout) => {}
         }
-        if child.try_wait().map_err(|e| e.to_string())?.is_some() {
+        if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
             if failure.is_none() && !stop.load(Ordering::Acquire) {
-                failure = Some("The local firmware helper exited unexpectedly".into());
+                failure = Some(helper_exit_message(&profile, status));
             }
             break;
         }
+    }
+    // The helper's output ended without the IDE asking: it exited (usually
+    // the reader sees that first) or broke its output. The session failed.
+    if failure.is_none() && !stop.load(Ordering::Acquire) && output_ended.load(Ordering::Acquire) {
+        failure = Some(
+            match exit_status_within(&mut child, Duration::from_millis(250)) {
+                Some(status) => helper_exit_message(&profile, status),
+                None => {
+                    "The local firmware helper's output ended while it kept running; it was stopped"
+                        .into()
+                }
+            },
+        );
     }
     // The firmware's own OFF saves its state, then the helper exits. Only
     // a helper that does not (stuck, or already failing) is ended hard.
@@ -578,19 +610,139 @@ fn supervise(
     // The helper's whole process group: it may have started children.
     ppl_engine::firmware::kill_process_group(child.id());
     let _ = child.kill();
-    let _ = child.wait();
+    let status = child.wait().ok();
     child_pid.store(0, Ordering::Release);
     let _ = reader.join();
     drop(lock);
     match failure {
-        Some(e) => Err(SessionError::Failed(e)),
-        None => Ok(()),
+        Some(e) => {
+            tracing::warn!(status = ?status, "firmware session failed: {}", e.lines().next().unwrap_or(""));
+            Err(SessionError::Failed(e))
+        }
+        None => {
+            tracing::info!(status = ?status, powered_down, "firmware session ended");
+            Ok(())
+        }
     }
+}
+
+/// Keeps the helper logs of the two sessions before this one
+/// (`session.1.log`, `session.2.log`) beside the new `session.log`.
+fn rotate_session_logs(profile: &Path) {
+    let log = |n: usize| match n {
+        0 => profile.join("session.log"),
+        n => profile.join(format!("session.{n}.log")),
+    };
+    let _ = std::fs::rename(log(1), log(2));
+    let _ = std::fs::rename(log(0), log(1));
+}
+
+/// The helper's exit status, waiting up to `limit` for it to exit.
+fn exit_status_within(
+    child: &mut std::process::Child,
+    limit: Duration,
+) -> Option<std::process::ExitStatus> {
+    let deadline = Instant::now() + limit;
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => return Some(status),
+            Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(10)),
+            _ => return None,
+        }
+    }
+}
+
+/// How the helper exited, where its log is, and the log's last lines.
+fn helper_exit_message(profile: &Path, status: std::process::ExitStatus) -> String {
+    let path = profile.join("session.log");
+    let mut message = format!(
+        "The local firmware helper exited unexpectedly ({status}); its log is {}",
+        path.display()
+    );
+    let mut tail = ppl_engine::capture::HeadTail::new(0, 64 * 1024);
+    tail.push(&std::fs::read(&path).unwrap_or_default());
+    let lines = tail.last_lines(20);
+    if !lines.is_empty() {
+        message.push_str("\nLast lines of session.log:\n");
+        message.push_str(&lines);
+    }
+    message
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A helper that dies is a failure with its exit status and the end of
+    /// its log. The output reader sees the end first, and that must not
+    /// pass for the IDE asking the session to stop.
+    #[cfg(unix)]
+    #[test]
+    fn a_helper_that_dies_is_reported_with_its_status_and_log() {
+        use std::os::unix::fs::PermissionsExt;
+        let root =
+            std::env::temp_dir().join(format!("ide-test-dying-helper-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("factory/programs/misc")).unwrap();
+        std::fs::write(root.join("factory/programs/misc/armfir.dat"), b"resources").unwrap();
+        let mut elf = [0u8; 52];
+        elf[..4].copy_from_slice(b"\x7fELF");
+        elf[4] = 1; // ELF32
+        elf[5] = 1; // little-endian
+        elf[18..20].copy_from_slice(&40u16.to_le_bytes()); // ARM
+        std::fs::write(root.join("armfir.elf"), elf).unwrap();
+        std::fs::write(root.join("PRIME_OS.ROM"), b"rom").unwrap();
+        for drive in ["A", "C"] {
+            std::fs::create_dir_all(root.join("data").join(drive)).unwrap();
+        }
+        let runner = root.join("fake-helper");
+        std::fs::write(
+            &runner,
+            "#!/bin/sh\necho 'fatal: the fake helper fell over' >&2\nexit 3\n",
+        )
+        .unwrap();
+        std::fs::set_permissions(&runner, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let path = |p: &str| root.join(p).display().to_string();
+        let settings = FirmwareSettings {
+            firmware: path("armfir.elf"),
+            factory_a: path("factory"),
+            runner: runner.display().to_string(),
+            profile: path("profile"),
+            os_rom: path("PRIME_OS.ROM"),
+            init_data: path("data"),
+            ..Default::default()
+        };
+        // The command sender stays alive, as the IDE's does.
+        let (_commands, commands) = mpsc::sync_channel(8);
+        let (events, _events) = mpsc::channel();
+        let result = supervise(
+            settings,
+            commands,
+            events,
+            Arc::new(Mutex::new(None)),
+            Arc::new(AtomicBool::new(false)),
+            egui::Context::default(),
+            Arc::new(AtomicU32::new(0)),
+            Arc::new(Mutex::new(None)),
+            Arc::new(Mutex::new(None)),
+            false,
+        );
+        let _ = std::fs::remove_dir_all(&root);
+        match result {
+            Err(SessionError::Failed(message)) => {
+                assert!(
+                    message.contains("exited unexpectedly (exit status: 3)"),
+                    "{message}"
+                );
+                assert!(
+                    message.contains("fatal: the fake helper fell over"),
+                    "{message}"
+                );
+            }
+            Err(SessionError::Unavailable(message)) => panic!("did not start: {message}"),
+            Ok(()) => panic!("a helper that died was reported as a clean end"),
+        }
+    }
 
     #[test]
     fn new_profiles_start_from_initialized_data_and_existing_ones_are_kept() {

@@ -121,12 +121,15 @@ impl GuestWorkers {
                             shared.note_thread_failure(failure);
                         }
                     }));
-                    if result.is_err() {
+                    if let Err(panic) = result {
                         shared.note_thread_failure(crate::services::ThreadFailure {
                             tid,
                             reason: StopReason::Fault,
                             fault: None,
-                            detail: "restored host worker panicked".into(),
+                            detail: format!(
+                                "restored host worker panicked: {}",
+                                ppl_diag::crash::describe_caught(&*panic)
+                            ),
                         });
                     }
                 })
