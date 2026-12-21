@@ -25,7 +25,7 @@ const MIN_INSTRUCTIONS: u64 = 5_000_000;
 #[test]
 fn real_firmware_executes_and_reports_progress() {
     let Some(firmware) = firmware_path() else {
-        eprintln!("skipping: PRIME_TEST_FIRMWARE not set or missing");
+        ppl_diag::testing::skip("PRIME_TEST_FIRMWARE not set or missing");
         return;
     };
     let os_rom = std::env::var("PRIME_TEST_OS_ROM")

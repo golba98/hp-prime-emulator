@@ -224,11 +224,14 @@ impl NativeSession {
         let outcome =
             match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(&mut context))) {
                 Ok(out) => out,
-                Err(_) => {
+                Err(panic) => {
                     context.record_failure();
                     WorkerOutcome::Error(RuntimeError::new(
                         ErrorKind::Unsupported,
-                        "Native worker panicked",
+                        format!(
+                            "Native worker panicked: {}",
+                            ppl_diag::crash::describe_caught(&*panic)
+                        ),
                     ))
                 }
             };
@@ -461,13 +464,7 @@ impl WorkerHandle {
                     )) {
                         Ok(outcome) => outcome,
                         Err(payload) => {
-                            let msg = if let Some(s) = payload.downcast_ref::<&str>() {
-                                s.to_string()
-                            } else if let Some(s) = payload.downcast_ref::<String>() {
-                                s.clone()
-                            } else {
-                                "worker thread panicked".to_string()
-                            };
+                            let msg = ppl_diag::crash::describe_caught(&*payload);
                             WorkerOutcome::Error(RuntimeError::new(ErrorKind::Unsupported, msg))
                         }
                     };
@@ -821,7 +818,7 @@ mod tests {
     #[test]
     fn installed_prime_fonts_follow_the_operation_to_the_worker() {
         let Some(initial) = std::env::var_os("PRIME_TEST_INIT_DATA") else {
-            eprintln!("installed-font control requires PRIME_TEST_INIT_DATA");
+            ppl_diag::testing::skip("installed-font control requires PRIME_TEST_INIT_DATA");
             return;
         };
         use ppl_graphics::{Grob, text};
@@ -961,7 +958,7 @@ mod tests {
         w.interrupt();
         let t0 = Instant::now();
         let out = w.join_timeout(Duration::from_secs(2));
-        assert!(t0.elapsed() < Duration::from_millis(500));
+        assert!(t0.elapsed() < ppl_diag::testing::scaled(Duration::from_millis(500)));
         assert!(matches!(out, Some(WorkerOutcome::Error(_))));
     }
 

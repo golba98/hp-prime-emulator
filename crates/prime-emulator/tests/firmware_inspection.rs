@@ -16,6 +16,7 @@ fn live_inspection_pauses_explicit_waits_and_keeps_a_running_program_usable() {
         std::env::var_os("PRIME_TEST_FIRMWARE"),
         std::env::var_os("PRIME_TEST_INIT_DATA"),
     ) else {
+        ppl_diag::testing::skip("needs PRIME_TEST_FIRMWARE and PRIME_TEST_INIT_DATA");
         return;
     };
     let root = tempfile::tempdir().unwrap();

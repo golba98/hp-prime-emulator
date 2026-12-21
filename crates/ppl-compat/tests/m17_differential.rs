@@ -39,7 +39,9 @@ fn real_firmware_multi_module_initialization_and_edited_linkage() {
         std::env::var_os("PRIME_TEST_INIT_DATA"),
         std::env::var_os("PRIME_TEST_RUNNER"),
     ) else {
-        eprintln!("local firmware unavailable: set PRIME_TEST_FIRMWARE/INIT_DATA/RUNNER");
+        ppl_diag::testing::skip(
+            "local firmware unavailable: set PRIME_TEST_FIRMWARE/INIT_DATA/RUNNER",
+        );
         return;
     };
     let options = Options {

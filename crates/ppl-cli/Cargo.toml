@@ -27,12 +27,20 @@ serde.workspace = true
 toml.workspace = true
 
 ppl-engine = { path = "../ppl-engine" }
+ppl-diag.workspace = true
+tracing.workspace = true
 ctrlc = "3"
 fs2 = "0.4.3"
+tempfile = "3"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[build-dependencies]
+ppl-diag = { workspace = true, default-features = false }
 
 [dev-dependencies]
 egui = "0.32"
 png.workspace = true
-tempfile = "3"
 [target.'cfg(unix)'.dev-dependencies]
 nix = { version = "0.31", features = ["signal", "process"] }

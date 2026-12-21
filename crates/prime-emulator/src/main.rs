@@ -22,6 +22,7 @@ use prime_emulator::trace::TraceConfig;
 #[command(
     name = "prime-emulator",
     version,
+    long_version = ppl_diag::long_version!(),
     about = "Headless HP Prime G1 firmware emulator (executes the original armfir.elf)"
 )]
 struct Args {
@@ -33,6 +34,9 @@ struct Args {
 enum Cmd {
     /// Print every OS service slot and its actual static registration status.
     ServiceInventory,
+    /// Print the session protocol this helper speaks and its build, as JSON.
+    /// Never loads firmware (`ppl doctor` uses it).
+    Protocol,
     /// Load and execute a firmware ELF.
     Run(RunArgs),
     /// Long-lived local IDE calculator session (versioned stdin/stdout protocol).
@@ -388,8 +392,22 @@ struct RunArgs {
 }
 
 fn main() {
+    ppl_diag::build::register(ppl_diag::build_info!());
+    ppl_diag::crash::install("prime-emulator");
+    // stderr only: stdout carries the session protocol.
+    ppl_diag::log::init(ppl_diag::log::Options::stderr_only("prime-emulator"));
     let args = Args::parse();
     let code = match args.cmd {
+        Cmd::Protocol => {
+            let build = ppl_diag::build_info!();
+            println!(
+                "{{\"protocol\":{},\"inspection_schema\":{},\"build\":{}}}",
+                ppl_engine::session::VERSION,
+                ppl_engine::inspection::VERSION,
+                build.to_json()
+            );
+            0
+        }
         Cmd::ServiceInventory => {
             use prime_emulator::services::{Registry, handlers};
             let mut registry = Registry::new();

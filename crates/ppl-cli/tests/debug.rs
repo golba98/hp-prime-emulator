@@ -241,6 +241,64 @@ fn runtime_error_is_reported_with_line() {
 }
 
 #[test]
+fn an_uncaught_error_stops_the_session_with_its_frames_intact() {
+    let src = "INNER(x)\nBEGIN\n  LOCAL l:={1,2};\n  RETURN l(x);\nEND;\n\
+               EXPORT OUTER()\nBEGIN\n  LOCAL a:=4;\n  RETURN INNER(a+1);\nEND;\n";
+    let f = temp_program(src, "ppl");
+    let out = debug(&f, &["--run"], "bt\nl\nup\np a\nc\n");
+    assert_eq!(out.code, Some(3), "{}\n{}", out.stdout, out.stderr);
+    let name = f.to_str().unwrap();
+    let o = &out.stdout;
+    assert_contains(
+        o,
+        &format!("[ERROR] INNER() at {name}:4:10 (frame depth 2): Error: Invalid dimension"),
+    );
+    assert_contains(o, "  #1 OUTER() at line 9:10");
+    assert_contains(o, "  x = 5\n");
+    assert_contains(o, "Frame #1 OUTER() at line 9:10");
+    assert_contains(o, "  a = 4\n");
+    assert_contains(o, "The program cannot continue after an error");
+    // The error is still reported as the error, not as an abort.
+    assert_contains(
+        &out.stderr,
+        "Execution terminated: Error: Invalid dimension",
+    );
+    assert!(!o.contains("Debugger quit"), "{o}");
+    // The end of input at the error stop ends the session the same way.
+    let out = debug(&f, &["--run"], "");
+    assert_eq!(out.code, Some(3), "{}\n{}", out.stdout, out.stderr);
+    assert_contains(
+        &out.stderr,
+        "Execution terminated: Error: Invalid dimension",
+    );
+}
+
+#[test]
+fn debug_accepts_the_numeric_and_string_format_versions_of_run() {
+    let f = temp_program("EXPORT DIGITS(X)\nBEGIN\n  RETURN (X+1)-X;\nEND;\n", "ppl");
+    for (version, expected) in [("15751", "1"), ("15157", "0")] {
+        let out = debug(
+            &f,
+            &[
+                "--run",
+                "--numeric-version",
+                version,
+                "--string-format-version",
+                "15157",
+                "--args",
+                "1234567890123456789",
+            ],
+            "",
+        );
+        assert_eq!(out.code, Some(0), "{}\n{}", out.stdout, out.stderr);
+        assert_contains(
+            &out.stdout,
+            &format!("Program exited normally with value: {expected}\n"),
+        );
+    }
+}
+
+#[test]
 fn eof_on_stdin_quits() {
     let f = temp_program(PROG, "ppl");
     let out = debug(&f, &[], "");

@@ -22,6 +22,9 @@
 //! * run manifests and a name ledger so names are never reused
 //!   ([`manifest`]);
 //! * per-run evidence files keeping raw text, merged per case ([`evidence`]).
+// Library diagnostics go through `tracing` (see `ppl_diag::log`), so they
+// reach log files and the IDE's Diagnostics window, not just a terminal.
+#![cfg_attr(not(test), warn(clippy::print_stderr))]
 
 pub mod assessment;
 pub mod audit;

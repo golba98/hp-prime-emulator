@@ -253,6 +253,8 @@ pub fn run(c: RunCommand) -> u8 {
                 || o.seed != 0x5EED
                 || o.warnings
                 || explicit_native_setting
+                || o.dumps.any()
+                || o.trace.enabled()
                 || o.args.is_some() && e.args_format != Some(ArgsFormat::Json),
         );
     }
@@ -316,6 +318,12 @@ fn execute_run(o: &RunOpts, e: &EngineOptions) -> Result<Report, (Status, String
         {
             return Err((Status::Unsupported,"native VM controls cannot be applied to firmware; use --runtime-keys and firmware budgets".into()));
         }
+        if o.dumps.any() || o.trace.enabled() {
+            return Err((
+                Status::Unsupported,
+                "--dump and --trace show the Native front end and VM; use --engine native".into(),
+            ));
+        }
         if e.args_format == Some(ArgsFormat::Ppl) {
             return Err((
                 Status::Unsupported,
@@ -346,6 +354,18 @@ fn execute_run(o: &RunOpts, e: &EngineOptions) -> Result<Report, (Status, String
         let mut host = o
             .headless_host()
             .map_err(|e| (Status::InvalidArguments, e))?;
+        let file = ppl_syntax::SourceFile::new(&source.identity.display_name, &source.text);
+        let stages = o.dumps.stages();
+        if !e.json {
+            super::inspect::print(&stages, &file, None);
+            if stages.contains(&super::inspect::Stage::Bytecode) {
+                let program =
+                    ppl_compiler::compile_source(&file, &ppl_compiler::CompileOptions::default()).0;
+                if let Some(program) = &program {
+                    super::inspect::print(&stages, &file, Some(program));
+                }
+            }
+        }
         host.echo = !e.json && o.print_mode != PrintMode::Screen;
         let options = ppl_engine::native::Options {
             modules: load_modules(
@@ -372,13 +392,27 @@ fn execute_run(o: &RunOpts, e: &EngineOptions) -> Result<Report, (Status, String
             png: o.png.clone(),
             deny_warnings: false,
             dump_bytecode: false,
+            debugger: None,
         };
-        Ok(ppl_engine::native::execute(
-            source,
-            Operation::Run,
-            options,
-            &cancel,
-        ))
+        let modules = options
+            .modules
+            .iter()
+            .map(|(name, module)| {
+                let file = ppl_syntax::SourceFile::new(&module.identity.display_name, &module.text);
+                (name.clone(), file)
+            })
+            .collect();
+        let mut options = options;
+        options.debugger = o
+            .trace
+            .tracer(&file, modules)
+            .map_err(|e| (Status::IoError, e))?
+            .map(|tracer| Box::new(tracer) as Box<dyn ppl_vm::Debugger>);
+        let mut report = ppl_engine::native::execute(source, Operation::Run, options, &cancel);
+        if !stages.is_empty() {
+            report.backend["dumps"] = super::inspect::json(&stages, &file);
+        }
+        Ok(report)
     } else {
         let options = firmware_options(
             e,
@@ -405,7 +439,7 @@ pub fn check(c: CheckCommand) -> u8 {
         all_backends,
     } = c;
     if e.engine.is_none() && !all_backends {
-        e.engine = default_engine(o.dump_bytecode || o.deny_warnings || !e.modules.is_empty());
+        e.engine = default_engine(o.dumps.any() || o.deny_warnings || !e.modules.is_empty());
     }
     if all_backends {
         let result = (|| -> Result<ppl_engine::checking::CheckReport, String> {
@@ -415,7 +449,7 @@ pub fn check(c: CheckCommand) -> u8 {
                 }
             }
             if !e.modules.is_empty()
-                || o.dump_bytecode
+                || o.dumps.any()
                 || o.deny_warnings
                 || e.runtime_keys.is_some()
                 || e.args_format.is_some()
@@ -497,7 +531,7 @@ pub fn check(c: CheckCommand) -> u8 {
                     .into(),
             ));
         }
-        if !e.native() && (o.dump_bytecode || o.deny_warnings) {
+        if !e.native() && (o.dumps.any() || o.deny_warnings) {
             return Err((
                 Status::Unsupported,
                 "native bytecode and warning policy are unavailable for firmware checking".into(),
@@ -512,7 +546,15 @@ pub fn check(c: CheckCommand) -> u8 {
         }
         let cancel = cancelled().map_err(|e| (Status::InfrastructureError, e))?;
         if e.native() {
-            Ok(ppl_engine::native::execute(
+            let stages = o.dumps.stages();
+            let file = ppl_syntax::SourceFile::new(&source.identity.display_name, &source.text);
+            if !e.json && !stages.is_empty() {
+                super::inspect::print(&stages, &file, None);
+                let program =
+                    ppl_compiler::compile_source(&file, &ppl_compiler::CompileOptions::default()).0;
+                super::inspect::print(&stages, &file, program.as_ref());
+            }
+            let mut report = ppl_engine::native::execute(
                 source,
                 Operation::Check,
                 ppl_engine::native::Options {
@@ -530,10 +572,15 @@ pub fn check(c: CheckCommand) -> u8 {
                     seed: 0x5EED,
                     png: None,
                     deny_warnings: o.deny_warnings,
-                    dump_bytecode: o.dump_bytecode,
+                    dump_bytecode: o.dumps.dump_bytecode,
+                    debugger: None,
                 },
                 &cancel,
-            ))
+            );
+            if !stages.is_empty() {
+                report.backend["dumps"] = super::inspect::json(&stages, &file);
+            }
+            Ok(report)
         } else {
             let opts = firmware_options(&e, None, "[]".into(), None, None)
                 .map_err(|e| (Status::InvalidArguments, e))?;
@@ -550,7 +597,7 @@ pub fn check(c: CheckCommand) -> u8 {
         serde_json::json!(frontend_started.elapsed().as_secs_f64());
     finish(result, &e, false, false, !o.no_warnings, o.file.as_deref())
 }
-fn same_path(a: &Path, b: &Path) -> bool {
+pub(super) fn same_path(a: &Path, b: &Path) -> bool {
     if a == b {
         return true;
     }
@@ -662,12 +709,19 @@ fn finish(
             .chain(&r.runtime_errors)
             .filter(|d| warnings || d.severity == "error")
         {
+            // Native runtime frames name their function.
+            let function = d
+                .raw_position
+                .as_ref()
+                .and_then(|p| p["function"].as_str())
+                .map(|f| format!(" in {f}"))
+                .unwrap_or_default();
             eprintln!(
                 "{}{}",
                 d.message.as_deref().unwrap_or("diagnostic unavailable"),
                 match (d.line, d.column) {
-                    (Some(l), Some(c)) => format!(" (line {l}, column {c})"),
-                    (Some(l), _) => format!(" (line {l})"),
+                    (Some(l), Some(c)) => format!(" (line {l}, column {c}{function})"),
+                    (Some(l), _) => format!(" (line {l}{function})"),
                     _ => String::new(),
                 }
             );

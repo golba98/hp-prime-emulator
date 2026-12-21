@@ -44,6 +44,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             png: None,
             deny_warnings: false,
             dump_bytecode: false,
+            debugger: None,
         },
         &Cancellation::default(),
     );

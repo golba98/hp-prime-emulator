@@ -789,7 +789,7 @@ mod tests {
             let res = rx
                 .recv_timeout(Duration::from_millis(200))
                 .unwrap_or_else(|_| panic!("iteration {i}: wait_key did not wake within 200 ms"));
-            assert!(t0.elapsed() < Duration::from_millis(200));
+            assert!(t0.elapsed() < ppl_diag::testing::scaled(Duration::from_millis(200)));
             assert!(matches!(res.unwrap_err().kind, ErrorKind::Interrupted));
             handle.join().unwrap();
         }
@@ -835,7 +835,7 @@ mod tests {
             dialog.join().unwrap().unwrap_err().kind,
             ErrorKind::Interrupted
         ));
-        assert!(t0.elapsed() < Duration::from_millis(500));
+        assert!(t0.elapsed() < ppl_diag::testing::scaled(Duration::from_millis(500)));
     }
 
     #[test]
@@ -893,7 +893,11 @@ mod tests {
         let r = worker.join().unwrap().unwrap();
         // The dialog was drawn and the screen restored afterwards.
         assert!(state.screen_generation.load(Ordering::Acquire) > gen0);
-        assert_eq!(state.get_frame().pixels(), Grob::screen().pixels());
+        ppl_graphics::assert_same_pixels(
+            &state.get_frame(),
+            &Grob::screen(),
+            &ppl_diag::testing::artifacts_dir("dialog-restores-the-screen"),
+        );
         r
     }
 

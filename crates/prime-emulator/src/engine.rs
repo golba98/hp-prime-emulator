@@ -977,9 +977,19 @@ impl CpuThread {
                     .as_ref()
                     .map(|t| t.last_code(64))
                     .unwrap_or_default();
-                let report = self.hooks.fault.lock().unwrap().clone().unwrap_or_else(|| {
-                    fault_report_with(&self.engine, &format!("{e}"), self.thread_id, last_pcs)
-                });
+                // A memory hook records its fault (with the address) before
+                // Unicorn returns; it has no PCs of its own to add.
+                let report = match self.hooks.fault.lock().unwrap().clone() {
+                    Some(mut report) => {
+                        if report.last_pcs.is_empty() {
+                            report.last_pcs = last_pcs;
+                        }
+                        report
+                    }
+                    None => {
+                        fault_report_with(&self.engine, &format!("{e}"), self.thread_id, last_pcs)
+                    }
+                };
                 if let Some(runtime) = &self.trace.runtime {
                     runtime.fault(&report);
                 }

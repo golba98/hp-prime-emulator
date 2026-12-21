@@ -874,6 +874,7 @@ mod tests {
         // This is a component/ownership test with controlled callee effects.
         // Real firmware execution is exercised by verify_firmware_literal_text.py.
         let Some(path) = std::env::var_os("PRIME_TEST_FIRMWARE") else {
+            ppl_diag::testing::skip("needs PRIME_TEST_FIRMWARE");
             return;
         };
         let elf = crate::firmware::ElfImage::load(std::path::Path::new(&path)).unwrap();

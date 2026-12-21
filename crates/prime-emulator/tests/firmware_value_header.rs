@@ -10,7 +10,7 @@ use unicorn_engine::{
 #[test]
 fn original_managed_list_initializer_preserves_the_unused_header_byte() {
     let Some(path) = std::env::var_os("PRIME_TEST_FIRMWARE") else {
-        eprintln!("Original initializer requires PRIME_TEST_FIRMWARE");
+        ppl_diag::testing::skip("Original initializer requires PRIME_TEST_FIRMWARE");
         return;
     };
     let data = std::fs::read(path).unwrap();

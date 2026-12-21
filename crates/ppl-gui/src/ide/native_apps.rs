@@ -5,11 +5,30 @@ use serde::{Deserialize, Serialize};
 use std::{
     sync::{
         Arc,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
         mpsc,
     },
     thread,
+    time::Duration,
 };
+
+/// How long one plot or table evaluation may run, in milliseconds.
+static PLOT_TIME_BUDGET_MS: AtomicU64 = AtomicU64::new(3_000);
+
+/// How long one plot or table evaluation may run before it stops with an
+/// error that names this budget (3 s unless a test raised it).
+pub(crate) fn plot_time_budget() -> Duration {
+    Duration::from_millis(PLOT_TIME_BUDGET_MS.load(Ordering::Relaxed))
+}
+
+/// Raises the budget for the whole test process: tests that draw plots
+/// check what is drawn, and a busy machine must not turn that into a
+/// timeout. Never lowers it, so parallel tests cannot shorten each other's.
+#[cfg(test)]
+pub(crate) fn raise_plot_time_budget(budget: Duration) {
+    let millis = u64::try_from(budget.as_millis()).unwrap_or(u64::MAX);
+    PLOT_TIME_BUDGET_MS.fetch_max(millis, Ordering::Relaxed);
+}
 
 pub type CurveSamples = Vec<Option<[f64; 2]>>;
 pub type PlotSamples = Vec<CurveSamples>;
@@ -418,6 +437,12 @@ pub(super) fn decimal_sample(
     }
     match result.and_then(|v| v.expect_real("Graph")) {
         Ok(value) => Ok(Some(value)),
+        Err(e) if e.kind == ppl_vm::ErrorKind::ResourceLimit(ppl_vm::ResourceKind::Time) => {
+            Err(format!(
+                "The evaluation took longer than its {:.1} s time budget",
+                plot_time_budget().as_secs_f64()
+            ))
+        }
         Err(e)
             if matches!(
                 e.kind,
@@ -637,7 +662,7 @@ impl Evaluator {
             snapshot.settings.clone(),
             ppl_vm::Limits {
                 max_steps: Some(if implicit { 50_000_000 } else { 5_000_000 }),
-                max_time: Some(std::time::Duration::from_secs(3)),
+                max_time: Some(plot_time_budget()),
                 ..Default::default()
             },
         );

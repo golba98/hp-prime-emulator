@@ -13,7 +13,7 @@ fn original_firmware_returns_isolated_units_and_embedded_nul_without_replacement
         std::env::var_os("PRIME_TEST_FIRMWARE"),
         std::env::var_os("PRIME_TEST_INIT_DATA"),
     ) else {
-        eprintln!("UTF16 firmware controls require PRIME_TEST_FIRMWARE/INIT_DATA");
+        ppl_diag::testing::skip("UTF16 firmware controls require PRIME_TEST_FIRMWARE/INIT_DATA");
         return;
     };
     let controls: serde_json::Value = serde_json::from_str(include_str!(

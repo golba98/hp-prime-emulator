@@ -65,6 +65,7 @@ fn queued_literal_text_survives_live_save_and_process_kill_exactly_once() {
         std::env::var_os("PRIME_TEST_FIRMWARE"),
         std::env::var_os("PRIME_TEST_INIT_DATA"),
     ) else {
+        ppl_diag::testing::skip("needs PRIME_TEST_FIRMWARE and PRIME_TEST_INIT_DATA");
         return;
     };
     let temporary = if let Some(evidence) = std::env::var_os("PRIME_TEST_EVIDENCE_DIR") {

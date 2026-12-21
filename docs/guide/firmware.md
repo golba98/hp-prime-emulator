@@ -111,6 +111,14 @@ real run, but never boots the firmware or opens USB. It exits with 0 when ready
 and 2 when something needs attention. A valid ELF header is only a header
 check; the session itself confirms compatibility at startup.
 
+The helper must match `ppl`. Doctor asks it for its session protocol and the
+commit it was built from, and warns when the helper binary is older than its
+sources. `cargo run --bin ppl` does not rebuild the helper, so after changing
+it run `cargo build --release -p prime-emulator`. When the helper stops during a
+session, the error names its exit code or signal and ends with its last stderr
+lines. [Debugging](../development/debugging.md#the-firmware-engine) has the
+logs and trace switches.
+
 ## Which engine runs
 
 - **`ppl run` and `ppl check`:** an explicit `--engine` wins, then

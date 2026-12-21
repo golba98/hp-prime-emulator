@@ -7,7 +7,13 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
-#[command(name = "ppl", version, about = "HP Prime G1 PPL emulator", long_about = None)]
+#[command(
+    name = "ppl",
+    version,
+    long_version = ppl_diag::long_version!(),
+    about = "HP Prime G1 PPL emulator",
+    long_about = None
+)]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -35,6 +41,9 @@ enum Command {
     Capture(cmd::capture::CaptureOpts),
     /// Run an interactive step debugger.
     Debug(cmd::debug::DebugOpts),
+    /// Shrink a program while a test command still passes: a minimal
+    /// reproduction of a bug.
+    Reduce(cmd::reduce::ReduceOpts),
     /// Launch the native graphical calculator window.
     Gui(cmd::gui::GuiOpts),
     /// Open the calculator alone in a borderless window (IDE on demand).
@@ -60,6 +69,7 @@ const SUBCOMMANDS: &[&str] = &[
     "calc",
     "show",
     "debug",
+    "reduce",
     "device",
     "compare",
     "differential",
@@ -97,6 +107,8 @@ fn device_action(argv: &[String]) -> Option<&str> {
 }
 
 fn main() -> ExitCode {
+    ppl_diag::build::register(ppl_diag::build_info!());
+    ppl_diag::crash::install("ppl");
     // `ppl file.hpprgm …` (the Python-era form) means `ppl run file.hpprgm …`.
     let mut argv: Vec<String> = std::env::args().collect();
     if argv.len() > 1 && !SUBCOMMANDS.contains(&argv[1].as_str()) {
@@ -169,6 +181,16 @@ fn main() -> ExitCode {
         }
         Err(error) => error.exit(),
     };
+    // The desktop programs keep a log file: their stderr is usually not seen.
+    let log = if matches!(
+        cli.command,
+        Command::Gui(_) | Command::Calc(_) | Command::Show(_)
+    ) {
+        ppl_diag::log::Options::with_file("ppl-gui")
+    } else {
+        ppl_diag::log::Options::stderr_only("ppl")
+    };
+    ppl_diag::log::init(log);
     let code = match cli.command {
         Command::Run(o) => cmd::unified::run(*o),
         Command::Check(o) => cmd::unified::check(o),
@@ -180,6 +202,7 @@ fn main() -> ExitCode {
         Command::Differential(o) => cmd::differential::run(o),
         Command::Capture(o) => cmd::capture::run(o),
         Command::Debug(o) => cmd::debug::run(o),
+        Command::Reduce(o) => cmd::reduce::run(o),
         Command::Gui(o) => cmd::gui::run(o),
         Command::Calc(o) => cmd::gui::calc(o),
         Command::Show(o) => cmd::gui::show(o),

@@ -2,6 +2,7 @@
 
 import binascii
 import contextlib
+import importlib.util
 import io
 import json
 import struct
@@ -89,6 +90,7 @@ class ScreenEvidenceTests(unittest.TestCase):
         self.assertEqual(actual, message)
         self.assertGreater(reports, 255)
 
+    @unittest.skipUnless(importlib.util.find_spec("PIL"), "needs the Pillow package")
     def test_patch_replay_requires_a_baseline_and_preserves_other_pixels(self):
         with tempfile.TemporaryDirectory() as tmp:
             full = Path(tmp) / "full.log"
@@ -103,6 +105,9 @@ class ScreenEvidenceTests(unittest.TestCase):
 
 
 class PEInspectionTests(unittest.TestCase):
+    @unittest.skipUnless(
+        importlib.util.find_spec("capstone"), "needs the capstone package"
+    )
     def test_hand_built_pe_mapping_disassembly_xrefs_and_pointers(self):
         # Independent tiny PE32 fixture: call 401010; ret; padding; ret.
         data = bytearray(0x400)

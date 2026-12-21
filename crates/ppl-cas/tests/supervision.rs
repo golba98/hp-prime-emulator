@@ -78,7 +78,7 @@ fn cancellation_wakes_a_stalled_helper_and_closes_its_pipes() {
     let started = Instant::now();
     cancel.store(true, std::sync::atomic::Ordering::Release);
     assert_eq!(operation.join().unwrap(), Err(CasError::Cancelled));
-    assert!(started.elapsed() < Duration::from_secs(1));
+    assert!(started.elapsed() < ppl_diag::testing::scaled(Duration::from_secs(1)));
 }
 #[test]
 fn timeout_kills_a_helper_that_does_not_read_a_large_request() {
@@ -90,7 +90,7 @@ fn timeout_kills_a_helper_that_does_not_read_a_large_request() {
         session.evaluate(&"a".repeat(1024 * 1024), &options, &AtomicBool::new(false)),
         Err(CasError::TimedOut)
     );
-    assert!(started.elapsed() < Duration::from_secs(1));
+    assert!(started.elapsed() < ppl_diag::testing::scaled(Duration::from_secs(1)));
 }
 #[test]
 fn output_limit_is_enforced_without_deadlocking_the_writer() {

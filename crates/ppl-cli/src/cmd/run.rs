@@ -35,7 +35,7 @@ pub enum StringVersion {
     Current15751,
 }
 impl StringVersion {
-    fn setting(self) -> ppl_vm::StringFormatVersion {
+    pub(crate) fn setting(self) -> ppl_vm::StringFormatVersion {
         match self {
             Self::Legacy15157 => ppl_vm::StringFormatVersion::Legacy15157,
             Self::Current15751 => ppl_vm::StringFormatVersion::Current15751,
@@ -52,7 +52,7 @@ pub enum NumberVersion {
     Current15751,
 }
 impl NumberVersion {
-    fn setting(self) -> ppl_math::NumericVersion {
+    pub(crate) fn setting(self) -> ppl_math::NumericVersion {
         match self {
             Self::Legacy15157 => ppl_math::NumericVersion::Legacy15157,
             Self::Current15751 => ppl_math::NumericVersion::Current15751,
@@ -60,7 +60,7 @@ impl NumberVersion {
     }
 }
 
-/// Options shared by `run`, `gui`, `debug` and `compare`.
+/// Options for `ppl run`.
 #[derive(Args, Debug, Clone)]
 pub struct RunOpts {
     /// PPL source file (.hpprgm, .ppl, .txt); stdin when omitted.
@@ -120,6 +120,10 @@ pub struct RunOpts {
     /// Do not print the status line on stderr.
     #[arg(short, long)]
     pub quiet: bool,
+    #[command(flatten)]
+    pub dumps: super::inspect::DumpOpts,
+    #[command(flatten)]
+    pub trace: super::inspect::TraceOpts,
 }
 
 impl RunOpts {
@@ -178,9 +182,8 @@ pub struct CheckOpts {
     /// Hide warnings.
     #[arg(long)]
     pub no_warnings: bool,
-    /// Print the compiled bytecode.
-    #[arg(long)]
-    pub dump_bytecode: bool,
+    #[command(flatten)]
+    pub dumps: super::inspect::DumpOpts,
 }
 
 pub fn check(o: CheckOpts) -> u8 {
@@ -191,13 +194,13 @@ pub fn check(o: CheckOpts) -> u8 {
             return exit::IO;
         }
     };
+    let stages = o.dumps.stages();
+    super::inspect::print(&stages, &file, None);
     let (prog, diags) = common::compile(&file, !o.no_warnings);
     let Some(prog) = prog else {
         return exit::COMPILE;
     };
-    if o.dump_bytecode {
-        println!("{}", prog.disassemble());
-    }
+    super::inspect::print(&stages, &file, Some(&prog));
     let warnings = diags.warnings().count();
     if o.deny_warnings && warnings > 0 {
         return exit::COMPILE;
@@ -219,9 +222,19 @@ pub fn run(o: RunOpts) -> u8 {
             return exit::IO;
         }
     };
+    let stages = o.dumps.stages();
+    super::inspect::print(&stages, &file, None);
     let (prog, _) = common::compile(&file, o.warnings);
     let Some(prog) = prog else {
         return exit::COMPILE;
+    };
+    super::inspect::print(&stages, &file, Some(&prog));
+    let tracer = match o.trace.tracer(&file, Default::default()) {
+        Ok(tracer) => tracer,
+        Err(error) => {
+            eprintln!("error: {error}");
+            return exit::IO;
+        }
     };
     let stem = o
         .file
@@ -258,6 +271,9 @@ pub fn run(o: RunOpts) -> u8 {
     };
     let mut m = Machine::new(prog, Box::new(host), settings, o.limits());
     m.set_seed(o.seed);
+    if let Some(tracer) = tracer {
+        m.set_debugger(Some(Box::new(tracer)));
+    }
     let t0 = Instant::now();
     let draw = || {
         let result = m.call_function(&entry, args);
@@ -282,6 +298,8 @@ pub fn run(o: RunOpts) -> u8 {
         }
     };
     let elapsed = t0.elapsed();
+    // Detaching the tracer flushes it before the result is reported.
+    m.set_debugger(None);
     if let (Some(path), Some(img)) = (&o.png, image) {
         if let Err(e) = img.save_png(path) {
             eprintln!("error: cannot write {}: {e}", path.display());

@@ -12,6 +12,8 @@
 //! - `Program exited normally with value: VALUE` on normal termination,
 //!   `Execution terminated: ERROR` (stderr, followed by `  --> FILE:LINE:COL
 //!   in FN   SOURCE` trace lines) on a runtime error, and
+//! - `[ERROR] FN() at FILE:LINE:COL (frame depth D): ERROR` first, where an
+//!   uncaught error stops the session with its frames intact (post-mortem);
 //!   `Debugger quit; program aborted.` after `q` or end of input.
 
 use std::cell::Cell;
@@ -24,12 +26,12 @@ use std::time::Duration;
 use clap::Args;
 use ppl_syntax::{SourceFile, Span};
 use ppl_vm::{
-    AngleMode, DebugAction, Debugger, HeadlessHost, Limits, Machine, Settings, Value,
+    AngleMode, DebugAction, Debugger, HeadlessHost, Limits, Machine, RuntimeError, Settings, Value,
     parse_key_script,
 };
 
 use super::common::{self, exit};
-use super::run::Angle;
+use super::run::{Angle, NumberVersion, StringVersion};
 
 #[derive(Args, Debug, Clone)]
 pub struct DebugOpts {
@@ -97,6 +99,15 @@ pub struct DebugOpts {
     /// Random seed for RANDOM/RANDINT.
     #[arg(long, default_value_t = 0x5EED)]
     pub seed: u64,
+
+    /// STRING fraction-format version, as for `ppl run`.
+    #[arg(long, value_enum, default_value_t = StringVersion::Current15751)]
+    pub string_format_version: StringVersion,
+
+    /// Numeric model, as for `ppl run`: legacy 12-digit BCD or build 15751
+    /// exact reals.
+    #[arg(long, value_enum, default_value_t = NumberVersion::Legacy15157)]
+    pub numeric_version: NumberVersion,
 }
 
 impl DebugOpts {
@@ -117,6 +128,8 @@ impl DebugOpts {
 
     fn settings(&self) -> Settings {
         Settings {
+            numeric_version: self.numeric_version.setting(),
+            string_format_version: self.string_format_version.setting(),
             angle: match self.angle {
                 Angle::Rad => AngleMode::Radians,
                 Angle::Deg => AngleMode::Degrees,
@@ -238,61 +251,22 @@ impl CliDebugger {
         }
     }
 
-    fn read_command(&mut self) -> Option<String> {
-        print!("(ppldb) ");
-        let _ = io::stdout().flush();
-        let mut input = String::new();
-        match self.input.read_line(&mut input) {
-            Ok(0) => {
-                println!();
-                println!("End of input: quitting debugger.");
-                None
-            }
-            Ok(_) => Some(input),
-            Err(e) => {
-                println!();
-                println!("Cannot read debugger input ({e}): quitting debugger.");
-                None
-            }
-        }
-    }
-}
-
-impl Debugger for CliDebugger {
-    fn on_statement(
+    /// Reads and runs commands at a stop until one resumes execution.
+    /// After an uncaught error (`post_mortem`) nothing can resume: the
+    /// commands that would, `q` and the end of input all end the session,
+    /// and the error is reported as usual rather than as an abort.
+    #[allow(clippy::too_many_arguments)]
+    fn prompt(
         &mut self,
         machine: &Machine,
         function: &str,
-        span: Span,
+        module: &str,
+        line: usize,
+        col: usize,
         depth: usize,
+        post_mortem: bool,
     ) -> DebugAction {
-        let source = self.frame_source(machine, machine.current_source()).clone();
-        let module = machine
-            .current_source()
-            .map_or(source.name.as_str(), |id| id.name.as_str())
-            .to_owned();
-        let lc = source.line_col(span.start);
-        let (line, col) = (lc.line as usize, lc.col as usize);
-        let location = (module.clone(), function.to_owned(), line, depth);
-        let prev = self.prev_stmt.replace(location.clone());
-        let at_breakpoint =
-            self.breakpoints.contains(&(module.clone(), line)) && prev != Some(location);
-
-        if !at_breakpoint && !should_stop(self.mode, depth) {
-            return DebugAction::Continue;
-        }
-
-        if at_breakpoint {
-            println!("\nBreakpoint hit at line {line}");
-        } else {
-            println!();
-        }
-        println!(
-            "[STOP] {}() at {}:{}:{} (frame depth {})",
-            function, source.name, line, col, depth
-        );
-        print_source_context(&source, line);
-
+        let module = module.to_owned();
         let here = (function, line, col);
         let max_frame = machine.call_stack().len().saturating_sub(1);
         let mut frame = 0usize;
@@ -300,7 +274,9 @@ impl Debugger for CliDebugger {
 
         loop {
             let Some(input) = self.read_command() else {
-                self.quit.set(true);
+                if !post_mortem {
+                    self.quit.set(true);
+                }
                 return DebugAction::Abort;
             };
             let line_cmd = input.trim();
@@ -312,7 +288,17 @@ impl Debugger for CliDebugger {
 
             match cmd {
                 "q" | "quit" => {
-                    self.quit.set(true);
+                    // After an error, quitting must not hide it.
+                    if !post_mortem {
+                        self.quit.set(true);
+                    }
+                    return DebugAction::Abort;
+                }
+                "s" | "step" | "n" | "next" | "fin" | "finish" | "out" | "c" | "cont"
+                | "continue"
+                    if post_mortem =>
+                {
+                    println!("The program cannot continue after an error; ending the session.");
                     return DebugAction::Abort;
                 }
                 "s" | "step" => {
@@ -463,12 +449,105 @@ impl Debugger for CliDebugger {
                     println!("  up, down, frame [n]   Select a caller / callee frame");
                     println!("  list                  Show source around the selected frame");
                     println!("  q, quit               Abort execution (also on end of input)");
+                    println!(
+                        "After an uncaught error the session stops there ([ERROR]) with every"
+                    );
+                    println!("frame intact; any command that would resume it ends the session.");
                 }
                 other => {
                     println!("Unknown command `{other}`. Type `h` for help.");
                 }
             }
         }
+    }
+
+    fn read_command(&mut self) -> Option<String> {
+        print!("(ppldb) ");
+        let _ = io::stdout().flush();
+        let mut input = String::new();
+        match self.input.read_line(&mut input) {
+            Ok(0) => {
+                println!();
+                println!("End of input: quitting debugger.");
+                None
+            }
+            Ok(_) => Some(input),
+            Err(e) => {
+                println!();
+                println!("Cannot read debugger input ({e}): quitting debugger.");
+                None
+            }
+        }
+    }
+}
+
+impl Debugger for CliDebugger {
+    fn on_statement(
+        &mut self,
+        machine: &Machine,
+        function: &str,
+        span: Span,
+        depth: usize,
+    ) -> DebugAction {
+        let source = self.frame_source(machine, machine.current_source()).clone();
+        let module = machine
+            .current_source()
+            .map_or(source.name.as_str(), |id| id.name.as_str())
+            .to_owned();
+        let lc = source.line_col(span.start);
+        let (line, col) = (lc.line as usize, lc.col as usize);
+        let location = (module.clone(), function.to_owned(), line, depth);
+        let prev = self.prev_stmt.replace(location.clone());
+        let at_breakpoint =
+            self.breakpoints.contains(&(module.clone(), line)) && prev != Some(location);
+
+        if !at_breakpoint && !should_stop(self.mode, depth) {
+            return DebugAction::Continue;
+        }
+
+        if at_breakpoint {
+            println!("\nBreakpoint hit at line {line}");
+        } else {
+            println!();
+        }
+        println!(
+            "[STOP] {}() at {}:{}:{} (frame depth {})",
+            function, source.name, line, col, depth
+        );
+        print_source_context(&source, line);
+
+        self.prompt(machine, function, &module, line, col, depth, false)
+    }
+
+    /// Post-mortem: stops where an uncaught error was raised, before any
+    /// frame unwinds, so `bt`, `l`, `g`, `p`, `up` and `down` still work.
+    fn on_error(&mut self, machine: &Machine, error: &RuntimeError) {
+        let Some(frame) = machine.current_frame() else {
+            return;
+        };
+        let source = match frame.module.as_ref() {
+            // EXPR text: its identity's revision is the text itself.
+            Some(id) if id.name == "<expr>" => SourceFile::new("<expr>", id.revision.clone()),
+            identity => self.frame_source(machine, identity).clone(),
+        };
+        let module = frame
+            .module
+            .as_ref()
+            .map_or_else(|| source.name.clone(), |id| id.name.clone());
+        let lc = source.line_col(frame.span.start);
+        let (line, col) = (lc.line as usize, lc.col as usize);
+        let depth = machine.call_depth();
+        println!();
+        println!(
+            "[ERROR] {}() at {}:{}:{} (frame depth {}): {}",
+            frame.function, source.name, line, col, depth, error
+        );
+        println!(
+            "Stopped at the error with every frame intact (bt, l, g, p, up, down); \
+             c or q ends the session."
+        );
+        print_source_context(&source, line);
+        self.prompt(machine, &frame.function, &module, line, col, depth, true);
     }
 }
 

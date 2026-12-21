@@ -98,21 +98,33 @@ pub struct TraceFrame {
 pub struct RuntimeError {
     pub kind: ErrorKind,
     pub detail: String,
+    /// Where in the emulator's Rust source the error was made (`file:line`),
+    /// for bug reports. Not part of the calculator's message.
+    pub origin: Option<&'static std::panic::Location<'static>>,
     /// Innermost frame first.
     pub trace: Vec<TraceFrame>,
 }
 
 impl RuntimeError {
+    #[track_caller]
     pub fn new(kind: ErrorKind, detail: impl Into<String>) -> RuntimeError {
         RuntimeError {
             kind,
             detail: detail.into(),
+            origin: Some(std::panic::Location::caller()),
             trace: Vec::new(),
         }
     }
 
+    #[track_caller]
     pub fn kind(kind: ErrorKind) -> RuntimeError {
         RuntimeError::new(kind, String::new())
+    }
+
+    /// [`Self::origin`] as `file:line:column`.
+    pub fn rust_origin(&self) -> Option<String> {
+        self.origin
+            .map(|at| format!("{}:{}:{}", at.file(), at.line(), at.column()))
     }
 
     pub fn span(&self) -> Option<Span> {
@@ -121,6 +133,7 @@ impl RuntimeError {
 }
 
 impl From<MathError> for RuntimeError {
+    #[track_caller]
     fn from(e: MathError) -> Self {
         let kind = match e {
             MathError::Overflow => ErrorKind::Overflow,

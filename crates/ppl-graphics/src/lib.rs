@@ -724,6 +724,122 @@ pub fn compare_rgb565(a: &Grob, b: &Grob) -> Option<ScreenDiff> {
     })
 }
 
+/// How [`diff_pixels`] decides that two pixels differ.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PixelMatch {
+    /// The 24-bit colours differ.
+    Exact,
+    /// The colours differ after RGB565 quantisation, as the LCD shows them.
+    Rgb565,
+}
+
+/// A picture of where two screens disagree, for a person to look at:
+/// `expected` dimmed, every pixel that differs from `actual` in magenta,
+/// and every pixel that `ignored` marks in grey. The slices hold the
+/// pixels of two screens of the same size, row by row.
+pub fn diff_pixels(
+    actual: &[u32],
+    expected: &[u32],
+    ignored: Option<&[bool]>,
+    matching: PixelMatch,
+) -> Vec<u32> {
+    expected
+        .iter()
+        .zip(actual)
+        .enumerate()
+        .map(|(i, (e, a))| {
+            let differs = match matching {
+                PixelMatch::Exact => (e & 0x00ff_ffff) != (a & 0x00ff_ffff),
+                PixelMatch::Rgb565 => to_rgb565(*e) != to_rgb565(*a),
+            };
+            if ignored.is_some_and(|mask| mask.get(i).copied().unwrap_or(false)) {
+                0x0080_8080
+            } else if differs {
+                0x00ff_00ff
+            } else {
+                let dim = |shift: u32| (((e >> shift) & 0xff) / 3 + 0x55) << shift;
+                dim(16) | dim(8) | dim(0)
+            }
+        })
+        .collect()
+}
+
+/// A screen of `width`×`height` from 0x00RRGGBB `pixels`, e.g. to save one
+/// side of a comparison as PNG.
+pub fn grob_from_pixels(width: usize, height: usize, pixels: &[u32]) -> Grob {
+    let mut grob = Grob::new(width, height, 0);
+    for (target, source) in grob.pixels_mut().iter_mut().zip(pixels) {
+        *target = source & 0x00ff_ffff;
+    }
+    grob
+}
+
+/// For a failing test: how `actual` differs from `expected`, with
+/// `expected.png`, `actual.png` and `diff.png` (see [`diff_pixels`]) saved
+/// in `artifacts`. `None` when the two are identical. Pixels are compared
+/// exactly, as `assert_eq!` would; the description gives the number that
+/// differ, the box around them and the first one.
+pub fn describe_pixel_difference(
+    actual: &Grob,
+    expected: &Grob,
+    artifacts: &std::path::Path,
+) -> Option<String> {
+    if actual == expected {
+        return None;
+    }
+    let _ = std::fs::create_dir_all(artifacts);
+    let save = |name: &str, grob: &Grob| {
+        let path = artifacts.join(name);
+        match grob.save_png(&path) {
+            Ok(()) => path.display().to_string(),
+            Err(e) => format!("not saved ({}: {e})", path.display()),
+        }
+    };
+    let files = format!(
+        "\n  expected: {}\n  actual:   {}",
+        save("expected.png", expected),
+        save("actual.png", actual)
+    );
+    if (actual.w, actual.h) != (expected.w, expected.h) {
+        return Some(format!(
+            "the screens differ in size: actual {}x{}, expected {}x{}{files}",
+            actual.w, actual.h, expected.w, expected.h
+        ));
+    }
+    let mut count = 0usize;
+    let mut first = None;
+    let (mut x0, mut y0, mut x1, mut y1) = (usize::MAX, usize::MAX, 0, 0);
+    for (i, (a, e)) in actual.px.iter().zip(&expected.px).enumerate() {
+        if a != e {
+            let (x, y) = (i % actual.w, i / actual.w);
+            count += 1;
+            first.get_or_insert((x, y, *a, *e));
+            (x0, y0, x1, y1) = (x0.min(x), y0.min(y), x1.max(x), y1.max(y));
+        }
+    }
+    let (x, y, a, e) = first.expect("unequal screens of one size differ somewhere");
+    let diff = Grob {
+        w: actual.w,
+        h: actual.h,
+        px: diff_pixels(&actual.px, &expected.px, None, PixelMatch::Exact),
+    };
+    Some(format!(
+        "{count} of {} pixels differ, within x {x0}..={x1}, y {y0}..={y1}; the first at \
+         ({x}, {y}) is {a:#08x}, expected {e:#08x}{files}\n  diff:     {}",
+        actual.px.len(),
+        save("diff.png", &diff)
+    ))
+}
+
+/// Panics with [`describe_pixel_difference`] unless the screens are
+/// identical.
+#[track_caller]
+pub fn assert_same_pixels(actual: &Grob, expected: &Grob, artifacts: &std::path::Path) {
+    if let Some(difference) = describe_pixel_difference(actual, expected, artifacts) {
+        panic!("{difference}");
+    }
+}
+
 pub fn compare_screens_detailed(a: &Grob, b: &Grob) -> Option<ScreenDiffDetailed> {
     if a.w != b.w || a.h != b.h {
         return None;
@@ -789,6 +905,47 @@ pub fn compare_screens_detailed(a: &Grob, b: &Grob) -> Option<ScreenDiffDetailed
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_pixel_difference_is_described_and_saved_as_pictures() {
+        let expected = Grob::new(4, 3, 0x000000);
+        let mut actual = expected.clone();
+        actual.pixels_mut()[5] = 0x00ff00; // (1, 1)
+        actual.pixels_mut()[11] = 0x0000ff; // (3, 2)
+        let dir = std::env::temp_dir().join(format!("ppl-pixel-diff-{}", std::process::id()));
+        assert_eq!(
+            super::describe_pixel_difference(&expected, &expected, &dir),
+            None
+        );
+        let text = super::describe_pixel_difference(&actual, &expected, &dir).unwrap();
+        assert!(
+            text.starts_with(
+                "2 of 12 pixels differ, within x 1..=3, y 1..=2; the first at (1, 1) is 0x00ff00"
+            ),
+            "{text}"
+        );
+        for name in ["expected.png", "actual.png", "diff.png"] {
+            assert!(dir.join(name).is_file(), "{name}");
+        }
+        let diff = Grob::read_png(&std::fs::read(dir.join("diff.png")).unwrap()).unwrap();
+        assert_eq!(diff.pixels()[5], 0xff00ff);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_diff_picture_marks_differences_ignored_pixels_and_dims_the_rest() {
+        use super::{PixelMatch, diff_pixels};
+        let expected = [0x00ff_ffff, 0x0000_0000, 0x0012_3456, 0x0000_0000];
+        // Pixel 2 differs only below RGB565 precision.
+        let actual = [0x00ff_ffff, 0x00ff_0000, 0x0012_3457, 0x00ff_ffff];
+        let ignored = [false, false, false, true];
+        let exact = diff_pixels(&actual, &expected, Some(&ignored), PixelMatch::Exact);
+        assert_eq!(exact, [0x00aa_aaaa, 0x00ff_00ff, 0x00ff_00ff, 0x0080_8080]);
+        let lcd = diff_pixels(&actual, &expected, None, PixelMatch::Rgb565);
+        assert_eq!(lcd[1], 0x00ff_00ff);
+        assert_ne!(lcd[2], 0x00ff_00ff);
+        assert_eq!(lcd[3], 0x00ff_00ff);
+    }
+
     #[test]
     fn ui_lines_clip_before_walking_without_changing_bresenham_pixels() {
         fn reference(g: &mut Grob, a: (i64, i64), b: (i64, i64)) {
@@ -973,7 +1130,11 @@ mod tests {
         let mut buf = Vec::new();
         g.write_png(&mut buf).unwrap();
         let back = Grob::read_png(&buf).unwrap();
-        assert_eq!(back, g);
+        assert_same_pixels(
+            &back,
+            &g,
+            &ppl_diag::testing::artifacts_dir("invert_and_png_roundtrip"),
+        );
         assert_eq!(compare_rgb565(&g, &back).unwrap().mismatched, 0);
     }
 

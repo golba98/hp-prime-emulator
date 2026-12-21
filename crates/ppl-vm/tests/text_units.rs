@@ -16,7 +16,7 @@ fn result(value: &ppl_vm::Value) -> serde_json::Value {
 #[test]
 fn original_utf16_and_typed_textout_values_match_every_return_and_pixel() {
     let Some(resource) = std::env::var_os("PRIME_TEST_FONT_RESOURCE") else {
-        eprintln!("Original text controls require PRIME_TEST_FONT_RESOURCE");
+        ppl_diag::testing::skip("Original text controls require PRIME_TEST_FONT_RESOURCE");
         return;
     };
     let fonts =

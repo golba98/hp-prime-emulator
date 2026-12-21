@@ -15,8 +15,8 @@ fn genuine_saved_storage_rehydrates_programs_and_calculator_variables() {
         std::env::var_os("PRIME_TEST_FIRMWARE"),
         std::env::var_os("PRIME_TEST_INIT_DATA"),
     ) else {
-        eprintln!(
-            "skipping genuine storage test: PRIME_TEST_FIRMWARE / PRIME_TEST_INIT_DATA not set"
+        ppl_diag::testing::skip(
+            "genuine storage test: PRIME_TEST_FIRMWARE / PRIME_TEST_INIT_DATA not set",
         );
         return;
     };

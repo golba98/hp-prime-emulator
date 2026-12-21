@@ -15,6 +15,8 @@ struct SettingsCheck {
 #[derive(Debug, Default)]
 pub struct DialogHost {
     pub show_about: bool,
+    /// Help → Diagnostics (drawn by the app, which gathers its contents).
+    pub diagnostics: super::debug_info::DiagnosticsWindow,
     pub research: super::research::ResearchPanel,
     pub show_shortcuts: bool,
     pub show_settings: bool,
@@ -165,7 +167,7 @@ impl DialogHost {
                 .show(ctx, |ui| {
                     ui.vertical_centered(|ui| {
                         ui.label(RichText::new("HP Prime PPL Emulator & Native IDE").strong().size(14.0));
-                        ui.label(RichText::new("Version 0.2.0 (Rust Native)").color(TEXT_MUTED).size(11.0));
+                        ui.label(RichText::new(format!("Version {}", ppl_diag::build::describe_current())).color(TEXT_MUTED).size(11.0));
                     });
                     ui.add_space(8.0);
                     ui.label("A high-fidelity native Rust emulator and differential testing harness for HP Prime PPL (.hpprgm) calculator programs.");
@@ -280,6 +282,7 @@ impl DialogHost {
                                             ppl_engine::preflight::CheckStatus::Passed => "✓",
                                             ppl_engine::preflight::CheckStatus::Failed => "✗",
                                             ppl_engine::preflight::CheckStatus::NotChecked => "•",
+                                            ppl_engine::preflight::CheckStatus::Warning => "⚠",
                                         };
                                         ui.label(format!("{prefix} {}: {}", check.component, check.message));
                                         if let Some(path) = &check.path { ui.small(path.display().to_string()); }

@@ -1250,6 +1250,9 @@ fn startapp_carries_live_context_and_restores_destination_app_bounds() {
 
 #[test]
 fn non_function_startview_numbers_execute_the_selected_apps_actual_actions() {
+    // The implicit plot below took over 3 s on a busy machine; the actions
+    // are under test here, not the plot budget.
+    crate::ide::native_apps::raise_plot_time_budget(std::time::Duration::from_secs(60));
     let (mut app, ctx) = fixture(Page::Programs);
     for (name, curve, second) in [
         ("Advanced Graphing", "X^2+Y^2=4", ""),

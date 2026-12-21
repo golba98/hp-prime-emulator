@@ -30,6 +30,28 @@ fn executable(p: &Path) -> bool {
         && p.metadata()
             .is_ok_and(|m| m.permissions().mode() & 0o111 != 0)
 }
+/// `cargo run --bin ppl` does not rebuild the sibling helper: say so once
+/// per process, when a session starts, if the helper is older than its
+/// sources (source checkouts only; `ppl doctor` reports the same and
+/// compares commits).
+pub fn warn_if_stale(helper: &Path) {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        let Some(root) = ppl_diag::build::current().and_then(ppl_diag::BuildInfo::source_root)
+        else {
+            return;
+        };
+        if let Some((source, _)) =
+            crate::preflight::stale_against_sources(helper, &root, crate::preflight::HELPER_CRATES)
+        {
+            tracing::warn!(
+                helper = %helper.display(),
+                newer_source = %source.strip_prefix(&root).unwrap_or(&source).display(),
+                "the firmware helper is older than its sources and may not contain your changes; rebuild it with `cargo build -p prime-emulator` (add --release for a release ppl)"
+            );
+        }
+    });
+}
 pub fn discover_runner(explicit: Option<&Path>) -> Result<PathBuf, String> {
     if let Some(p) = explicit {
         return if executable(p) {
@@ -66,6 +88,7 @@ impl Drop for Process {
 }
 struct Captured {
     code: Option<i32>,
+    status: std::process::ExitStatus,
     stdout: Vec<u8>,
     stderr: Vec<u8>,
     truncated: bool,
@@ -96,13 +119,24 @@ fn supervise(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .process_group(0);
+    let program = cmd.get_program().to_string_lossy().into_owned();
+    let subcommand = cmd
+        .get_args()
+        .next()
+        .map(|a| a.to_string_lossy().into_owned())
+        .unwrap_or_default();
     let mut p = Process {
-        child: cmd.spawn().map_err(|e| e.to_string())?,
+        child: cmd
+            .spawn()
+            .map_err(|e| format!("cannot start {program}: {e}"))?,
     };
+    let pid = p.child.id();
+    tracing::debug!(pid, %program, args = ?cmd.get_args().collect::<Vec<_>>(), "firmware helper started");
     let out = p.child.stdout.take().unwrap();
     let err = p.child.stderr.take().unwrap();
     let out = std::thread::spawn(move || drain(out, 16 * 1024 * 1024));
-    let err = std::thread::spawn(move || drain(err, 1024 * 1024));
+    // Both ends of stderr: a crash explains itself at the end.
+    let (err, err_reader) = crate::capture::spawn(err, 256 * 1024, 768 * 1024);
     let started = Instant::now();
     let mut stop = None;
     let mut stopped = None;
@@ -119,6 +153,7 @@ fn supervise(
                 Status::TimedOut
             });
             stopped = Some(Instant::now());
+            tracing::info!(pid, reason = ?stop, %subcommand, "stopping the firmware helper");
             let _ = killpg(Pid::from_raw(p.child.id() as i32), Signal::SIGINT);
         }
         if let Some(t) = stopped {
@@ -136,9 +171,21 @@ fn supervise(
     // A helper must not leave descendants holding its output pipes open.
     let _ = killpg(Pid::from_raw(p.child.id() as i32), Signal::SIGKILL);
     let (stdout, a) = out.join().map_err(|_| "stdout capture failed")?;
-    let (stderr, b) = err.join().map_err(|_| "stderr capture failed")?;
+    err_reader.join().map_err(|_| "stderr capture failed")?;
+    let err = err.lock().map_err(|_| "stderr capture failed")?;
+    let (stderr, b) = (err.bytes(), err.truncated());
+    tracing::debug!(
+        pid,
+        %subcommand,
+        %status,
+        elapsed_ms = started.elapsed().as_millis() as u64,
+        stderr_bytes = stderr.len(),
+        stderr_omitted = err.omitted(),
+        "firmware helper exited"
+    );
     Ok(Captured {
         code: status.code(),
+        status,
         stdout,
         stderr,
         truncated: a || b,
@@ -330,6 +377,7 @@ fn perform(
         }
     }
     let runner = discover_runner(o.runner.as_deref()).map_err(|e| (Status::MissingRunner, e))?;
+    warn_if_stale(&runner);
     let started = Instant::now();
     let mut version = Command::new(&runner);
     version.arg("--version");
@@ -467,12 +515,14 @@ fn perform(
         ));
     }
     if !report.is_file() {
+        let mut tail = crate::capture::HeadTail::new(0, 64 * 1024);
+        tail.push(&captured.stderr);
         return Err((
             Status::InfrastructureError,
             format!(
-                "helper returned {:?} without a report: {}",
-                captured.code,
-                String::from_utf8_lossy(&captured.stderr)
+                "firmware helper exited ({}) without a report; last stderr:\n{}",
+                captured.status,
+                tail.last_lines(40)
             ),
         ));
     }
@@ -830,7 +880,7 @@ exit 0
                 "cancelled={cancelled}: {:?}",
                 r.error
             );
-            assert!(start.elapsed() < Duration::from_secs(4));
+            assert!(start.elapsed() < ppl_diag::testing::scaled(Duration::from_secs(4)));
         }
     }
     #[test]
@@ -899,7 +949,7 @@ exit 0
         signal.cancel();
         let report = worker.join().unwrap();
         assert_eq!(report.status, Status::Cancelled);
-        assert!(stopped.elapsed() < Duration::from_secs(4));
+        assert!(stopped.elapsed() < ppl_diag::testing::scaled(Duration::from_secs(4)));
         assert_eq!(process_state(pid), None, "helper {pid} was not reaped");
         assert!(
             process_state(descendant).is_none_or(|state| state == 'Z'),

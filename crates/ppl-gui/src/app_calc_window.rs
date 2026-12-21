@@ -452,6 +452,86 @@ impl IdeDesktopApp {
             .map(|tab| (tab.title.as_str(), tab.content.as_str()));
         self.program_manager.show(ctx, active_source);
         self.dialogs.render(ctx, &mut self.state, &mut self.editor);
+        if self.dialogs.diagnostics.open {
+            let info = self.debug_info();
+            self.dialogs.diagnostics.show(ctx, info);
+        }
+    }
+
+    /// What Help → Diagnostics shows.
+    pub(crate) fn debug_info(&self) -> crate::ide::debug_info::DebugInfo {
+        let state = &self.state;
+        let engine = if state.firmware_backend {
+            "G1 Firmware"
+        } else {
+            "Native PPL"
+        };
+        let mut facts = vec![
+            (
+                "engine",
+                format!("{engine} (choice: {})", state.engine_choice.label()),
+            ),
+            (
+                "firmware session",
+                state.firmware_session.label().to_owned(),
+            ),
+            ("presentation", format!("{:?}", self.presentation)),
+        ];
+        if let Some(notice) = &state.engine_notice {
+            facts.push(("engine notice", notice.clone()));
+        }
+        if let Some(automation) = &self.automation {
+            facts.push((
+                "automation",
+                format!("step {} of {}", automation.next, automation.steps.len()),
+            ));
+        }
+        let app_state = std::env::var_os("PPL_APP_STATE_DIR")
+            .filter(|v| !v.is_empty())
+            .map(std::path::PathBuf::from)
+            .or_else(|| {
+                eframe::storage_dir(match self.presentation {
+                    Presentation::Calculator => "HP Prime Calculator",
+                    Presentation::Ide => "HP Prime PPL Emulator & Native IDE",
+                })
+            })
+            .map(|dir| dir.join("app.ron"));
+        let firmware_profile = self.firmware.as_ref().and_then(|f| f.profile());
+        let session_log = firmware_profile.as_ref().map(|p| p.join("session.log"));
+        let trace = &state.native.trace;
+        let native_trace = trace
+            .iter()
+            .skip(trace.len().saturating_sub(50))
+            .map(|record| {
+                let line = record.to_string();
+                if line.chars().count() > 300 {
+                    line.chars().take(300).collect::<String>() + "…"
+                } else {
+                    line
+                }
+            })
+            .collect();
+        crate::ide::debug_info::DebugInfo {
+            paths: vec![
+                (
+                    "log file",
+                    ppl_diag::report::current_log_file().map(std::path::Path::to_path_buf),
+                ),
+                ("crash reports", ppl_diag::paths::crashes_dir()),
+                ("window state (app.ron)", app_state),
+                ("layout", super::default_layout_config_path()),
+                (
+                    "Native calculator",
+                    crate::ide::native_profile::default_directory(),
+                ),
+                ("firmware calculator", firmware_profile),
+                ("firmware session.log", session_log),
+            ],
+            facts,
+            firmware_error: self.firmware_error.clone(),
+            native_trace,
+            firmware_overrides: state.firmware.overrides(),
+        }
     }
 }
 

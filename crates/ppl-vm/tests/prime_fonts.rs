@@ -6,7 +6,7 @@ use sha2::{Digest, Sha256};
 #[test]
 fn installed_g1_string_fitting_uses_actual_font_codes_styles_and_components() {
     let Some(resource) = std::env::var_os("PRIME_TEST_FONT_RESOURCE") else {
-        eprintln!("Genuine fitting controls require PRIME_TEST_FONT_RESOURCE");
+        ppl_diag::testing::skip("Genuine fitting controls require PRIME_TEST_FONT_RESOURCE");
         return;
     };
     let fonts =
@@ -63,7 +63,7 @@ fn unavailable_styled_metrics_are_reported_and_descriptors_are_validated() {
 #[test]
 fn installed_g1_texout_programs_match_every_reference_pixel() {
     let Some(resource) = std::env::var_os("PRIME_TEST_FONT_RESOURCE") else {
-        eprintln!("Genuine font controls require PRIME_TEST_FONT_RESOURCE");
+        ppl_diag::testing::skip("Genuine font controls require PRIME_TEST_FONT_RESOURCE");
         return;
     };
     let fonts =

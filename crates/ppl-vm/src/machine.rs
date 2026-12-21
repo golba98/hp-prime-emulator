@@ -122,7 +122,9 @@ pub enum DebugAction {
     Abort,
 }
 
-/// Called before every statement when attached.
+/// Called before every statement when attached. The other hooks default to
+/// nothing; a machine without a debugger pays one branch per call, built-in
+/// and return.
 pub trait Debugger {
     fn on_statement(
         &mut self,
@@ -131,6 +133,16 @@ pub trait Debugger {
         span: Span,
         depth: usize,
     ) -> DebugAction;
+    /// `function`'s frame was just pushed (`depth` frames are active).
+    fn on_call(&mut self, _machine: &Machine, _function: &str, _depth: usize) {}
+    /// `function` is about to return `value`; its frame is still active.
+    fn on_return(&mut self, _machine: &Machine, _function: &str, _depth: usize, _value: &Value) {}
+    /// A built-in command is about to run with `args`.
+    fn on_builtin(&mut self, _machine: &Machine, _name: &str, _args: &[Value]) {}
+    /// An error that no active IFERR catches, before any frame is unwound:
+    /// the place for a post-mortem. (A built-in that recovers from an error
+    /// itself may still continue afterwards.)
+    fn on_error(&mut self, _machine: &Machine, _error: &RuntimeError) {}
 }
 
 pub struct Machine {
@@ -490,6 +502,22 @@ impl Machine {
             .collect()
     }
 
+    /// How many frames are active (the innermost has this depth).
+    pub fn call_depth(&self) -> usize {
+        self.frames.len()
+    }
+
+    /// The innermost frame alone: cheaper than [`Self::call_stack_frames`]
+    /// for a hook that runs on every event.
+    pub fn current_frame(&self) -> Option<TraceFrame> {
+        let frame = self.frames.last()?;
+        Some(TraceFrame {
+            module: self.frame_source(frame).cloned(),
+            function: self.fn_name(frame.func).to_owned(),
+            span: self.frame_span(frame),
+        })
+    }
+
     /// Original source/revision and span for every frame, innermost first.
     /// Single-source machines have no linked module identity.
     pub fn call_stack_frames(&self) -> Vec<TraceFrame> {
@@ -695,7 +723,29 @@ impl Machine {
         let argc = args.len();
         self.stack.extend(args);
         self.push_frame(func, argc)?;
+        if self.debugger.is_some() {
+            self.notify_call(func);
+        }
         self.run_loop(stop_depth)
+    }
+
+    fn notify_call(&mut self, func: usize) {
+        let mut debugger = self.debugger.take().expect("debugger attached");
+        let name = self.fn_name(func).to_owned();
+        debugger.on_call(self, &name, self.frames.len());
+        self.debugger = Some(debugger);
+    }
+    fn notify_return(&mut self, value: &Value) {
+        let mut debugger = self.debugger.take().expect("debugger attached");
+        let func = self.frames.last().expect("returning frame").func;
+        let name = self.fn_name(func).to_owned();
+        debugger.on_return(self, &name, self.frames.len(), value);
+        self.debugger = Some(debugger);
+    }
+    fn notify_builtin(&mut self, id: ppl_compiler::builtins::Builtin, args: &[Value]) {
+        let mut debugger = self.debugger.take().expect("debugger attached");
+        debugger.on_builtin(self, ppl_compiler::builtins::spec(id).name, args);
+        self.debugger = Some(debugger);
     }
 
     /// Evaluated arguments already occupy the first slots of the new frame.
@@ -757,17 +807,29 @@ impl Machine {
                         continue;
                     }
                     let mut e = e;
-                    if e.trace.is_empty() {
-                        e.trace = self.frames[stop_depth..]
-                            .iter()
-                            .rev()
-                            .map(|f| TraceFrame {
-                                function: self.fn_name(f.func).to_string(),
-                                span: self.frame_span(f),
-                                module: self.frame_source(f).cloned(),
-                            })
-                            .collect();
+                    // The innermost loop sees the error first (its trace is
+                    // still empty) with every frame, outer runs included,
+                    // in place: the debugger's post-mortem point when no
+                    // IFERR further out would catch it.
+                    if e.trace.is_empty()
+                        && self.debugger.is_some()
+                        && !matches!(e.kind, ErrorKind::Interrupted | ErrorKind::Killed)
+                        && !(e.kind.catchable()
+                            && self.tries.iter().any(|h| h.kind.catches(&e.kind)))
+                    {
+                        let mut debugger = self.debugger.take().unwrap();
+                        debugger.on_error(self, &e);
+                        self.debugger = Some(debugger);
                     }
+                    // Frames of this run, innermost first. A nested run
+                    // (EXPR, a module initialiser) already traced its own
+                    // frames; the frames that started it follow them.
+                    let frames = self.frames[stop_depth..].iter().rev().map(|f| TraceFrame {
+                        function: self.fn_name(f.func).to_string(),
+                        span: self.frame_span(f),
+                        module: self.frame_source(f).cloned(),
+                    });
+                    e.trace.extend(frames);
                     // Leave the machine reusable.
                     if let Some(f) = self.frames.get(stop_depth) {
                         self.stack.truncate(f.base);
@@ -1399,6 +1461,9 @@ impl Machine {
             }
             Op::Call { func, argc } => {
                 self.push_frame(func as usize, argc as usize)?;
+                if self.debugger.is_some() {
+                    self.notify_call(func as usize);
+                }
             }
             Op::CallExternal { name, .. } => {
                 return Err(RuntimeError::new(
@@ -1426,6 +1491,9 @@ impl Machine {
                 self.initialize_module(module)?;
                 self.stack.extend(args);
                 self.push_frame(func as usize, argc as usize)?;
+                if self.debugger.is_some() {
+                    self.notify_call(func as usize);
+                }
             }
             Op::CasCompose { argc } => {
                 let marker = self.pop().expect_str("CAS template marker")?;
@@ -1458,6 +1526,9 @@ impl Machine {
             }
             Op::Builtin { id, argc } => {
                 let args = self.pop_n(argc as usize);
+                if self.debugger.is_some() {
+                    self.notify_builtin(id, &args);
+                }
                 let v = builtins::call(self, id, args)?;
                 self.check_value(&v)?;
                 self.stack.push(v);
@@ -1745,6 +1816,9 @@ impl Machine {
             }
             Op::BuiltinRef { id, argc, refs } => {
                 let args = self.pop_n(argc as usize);
+                if self.debugger.is_some() {
+                    self.notify_builtin(id, &args);
+                }
                 let (ret, updated) = builtins::call_ref(self, id, args)?;
                 debug_assert_eq!(updated.len(), refs as usize);
                 self.check_value(&ret)?;
@@ -1764,6 +1838,9 @@ impl Machine {
             }
             Op::Return => {
                 let v = self.pop();
+                if self.debugger.is_some() {
+                    self.notify_return(&v);
+                }
                 let f = self.frames.pop().expect("frame");
                 self.stack.truncate(f.base);
                 let depth = self.frames.len();

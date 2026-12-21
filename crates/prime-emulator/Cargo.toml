@@ -10,6 +10,8 @@ publish = false
 [dependencies]
 ppl-engine = { path = "../ppl-engine" }
 ppl-syntax.workspace = true
+ppl-diag.workspace = true
+tracing.workspace = true
 unicorn-engine = { version = "2.1", default-features = false, features = ["arch_arm"] }
 goblin = "0.10"
 memmap2 = "0.9"
@@ -26,6 +28,9 @@ flate2 = "1"
 same-file = "1.0"
 sha2 = "0.10"
 libc = "0.2"
+
+[build-dependencies]
+ppl-diag = { workspace = true, default-features = false }
 
 [[bin]]
 name = "prime-emulator"

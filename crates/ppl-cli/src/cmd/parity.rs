@@ -230,32 +230,20 @@ fn case_files(inputs: &[PathBuf]) -> Result<Vec<PathBuf>, String> {
 }
 
 fn save_png(path: &Path, pixels: &[u32]) -> Result<(), String> {
-    let mut grob = ppl_graphics::Grob::new(WIDTH, HEIGHT, 0);
-    for (target, source) in grob.pixels_mut().iter_mut().zip(pixels) {
-        *target = source & 0x00ff_ffff;
-    }
-    grob.save_png(path)
+    ppl_graphics::grob_from_pixels(WIDTH, HEIGHT, pixels)
+        .save_png(path)
         .map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// The reference dimmed, with every differing pixel in magenta and the
 /// masked regions in grey.
 fn diff_image(actual: &[u32], reference: &[u32], mask: &[bool]) -> Vec<u32> {
-    reference
-        .iter()
-        .zip(actual)
-        .zip(mask)
-        .map(|((r, a), masked)| {
-            if *masked {
-                0x0080_8080
-            } else if (r & 0x00ff_ffff) != (a & 0x00ff_ffff) {
-                0x00ff_00ff
-            } else {
-                let dim = |shift: u32| (((r >> shift) & 0xff) / 3 + 0x55) << shift;
-                dim(16) | dim(8) | dim(0)
-            }
-        })
-        .collect()
+    ppl_graphics::diff_pixels(
+        actual,
+        reference,
+        Some(mask),
+        ppl_graphics::PixelMatch::Exact,
+    )
 }
 
 #[derive(Debug, Serialize)]
@@ -414,10 +402,17 @@ mod firmware {
             Ok(phases)
         }
 
-        pub fn shut_down(mut self) {
+        /// Switches the calculator off and returns the helper's stderr.
+        pub fn shut_down(mut self) -> String {
             let _ = self
                 .session
                 .power_down(Duration::from_secs(20), &self.cancel);
+            self.session.finish()
+        }
+
+        /// Stops the helper at once and returns its stderr.
+        pub fn abandon(self) -> String {
+            self.session.finish()
         }
     }
 }
@@ -458,70 +453,81 @@ fn run_case(
 
     let mut steps = Vec::new();
     let keys = std::iter::once("start".to_string()).chain(case.steps.iter().cloned());
-    for (index, key) in keys.enumerate() {
-        if index > 0 {
-            match parse_step(&key).expect("validated when parsed") {
-                Step::Key(code) => {
-                    let device =
-                        ppl_gui::parity::device_code(code).expect("every key has a scan code");
-                    native.press(code);
-                    reference.press(device)?;
-                }
-                Step::Touch(x, y) => {
-                    native.touch(x, y);
-                    reference.touch(x, y)?;
+    let driven = (|| -> Result<(), String> {
+        for (index, key) in keys.enumerate() {
+            if index > 0 {
+                match parse_step(&key).expect("validated when parsed") {
+                    Step::Key(code) => {
+                        let device =
+                            ppl_gui::parity::device_code(code).expect("every key has a scan code");
+                        native.press(code);
+                        reference.press(device)?;
+                    }
+                    Step::Touch(x, y) => {
+                        native.touch(x, y);
+                        reference.touch(x, y)?;
+                    }
                 }
             }
-        }
-        let label = key
-            .chars()
-            .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
-            .collect::<String>();
-        let stem = dir.join(format!("{index:02}-{label}"));
-        let phases = reference.phases(mask)?;
-        for (phase, pixels) in phases.iter().enumerate() {
-            let suffix = if phase == 0 {
-                "firmware"
-            } else {
-                "firmware-blink"
-            };
-            save_png(&stem.with_extension(format!("{suffix}.png")), pixels)?;
-        }
-        let report = match native.frame() {
-            NativeFrame::Widgets(page) => StepReport {
-                index,
-                key,
-                verdict: "not_comparable",
-                comparison: None,
-                note: Some(format!(
-                    "Native draws the {page} page with desktop widgets, not as a 320x240 screen"
-                )),
-            },
-            NativeFrame::Pixels(pixels) => {
-                save_png(&stem.with_extension("native.png"), &pixels)?;
-                let (best, comparison) = phases
-                    .iter()
-                    .map(|phase| (phase, compare(&pixels, phase, mask)))
-                    .min_by_key(|(_, c)| c.changed)
-                    .expect("at least one phase");
-                if !comparison.exact {
-                    save_png(
-                        &stem.with_extension("diff.png"),
-                        &diff_image(&pixels, best, mask),
-                    )?;
-                }
-                StepReport {
+            let label = key
+                .chars()
+                .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+                .collect::<String>();
+            let stem = dir.join(format!("{index:02}-{label}"));
+            let phases = reference.phases(mask)?;
+            for (phase, pixels) in phases.iter().enumerate() {
+                let suffix = if phase == 0 {
+                    "firmware"
+                } else {
+                    "firmware-blink"
+                };
+                save_png(&stem.with_extension(format!("{suffix}.png")), pixels)?;
+            }
+            let report = match native.frame() {
+                NativeFrame::Widgets(page) => StepReport {
                     index,
                     key,
-                    verdict: if comparison.exact { "exact" } else { "differs" },
-                    comparison: Some(comparison),
-                    note: None,
+                    verdict: "not_comparable",
+                    comparison: None,
+                    note: Some(format!(
+                        "Native draws the {page} page with desktop widgets, not as a 320x240 screen"
+                    )),
+                },
+                NativeFrame::Pixels(pixels) => {
+                    save_png(&stem.with_extension("native.png"), &pixels)?;
+                    let (best, comparison) = phases
+                        .iter()
+                        .map(|phase| (phase, compare(&pixels, phase, mask)))
+                        .min_by_key(|(_, c)| c.changed)
+                        .expect("at least one phase");
+                    if !comparison.exact {
+                        save_png(
+                            &stem.with_extension("diff.png"),
+                            &diff_image(&pixels, best, mask),
+                        )?;
+                    }
+                    StepReport {
+                        index,
+                        key,
+                        verdict: if comparison.exact { "exact" } else { "differs" },
+                        comparison: Some(comparison),
+                        note: None,
+                    }
                 }
-            }
-        };
-        steps.push(report);
-    }
-    reference.shut_down();
+            };
+            steps.push(report);
+        }
+        Ok(())
+    })();
+    // The helper's own log stays with the case's screens, retries included.
+    let stderr = if driven.is_ok() {
+        reference.shut_down()
+    } else {
+        reference.abandon()
+    };
+    let stderr_log = dir.join("helper-stderr.log");
+    std::fs::write(&stderr_log, stderr).map_err(|e| format!("{}: {e}", stderr_log.display()))?;
+    driven?;
     let matches = steps.iter().all(|step| step.verdict == "exact");
     Ok(CaseReport {
         name: case.name.clone(),
@@ -687,6 +693,7 @@ fn run_cases(inputs: &[PathBuf], out: Option<PathBuf>) -> Result<bool, String> {
     }
     let all = reports.iter().all(|report| report.as_expected);
     let summary = serde_json::json!({
+        "tool": ppl_engine::tool_identity(),
         "reference": "local-firmware",
         "masked": MASKED.iter().map(|(name, rect)| serde_json::json!({"name": name, "rect": rect})).collect::<Vec<_>>(),
         "cases": reports,

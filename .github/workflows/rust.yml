@@ -10,6 +10,8 @@ on:
 env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: "-D warnings"
+  # A failing test shows where it panicked, all the way down.
+  RUST_BACKTRACE: "1"
 
 jobs:
   check-and-test:
@@ -28,6 +30,7 @@ jobs:
             name: Windows — native engine
             exclude: "--exclude prime-emulator"
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -41,11 +44,24 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
+      # .cargo/config.toml puts the target directory outside the checkout.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> ../.cache/prime-emulator-target-compact"
       - name: Install Linux build dependencies
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential clang libclang-dev cmake libudev-dev pkg-config
+      - name: Python script tests
+        if: runner.os == 'Linux'
+        run: |
+          # The research tests need these; without them they skip. Capstone
+          # is held at 5: its disassembly text is what the tests compare.
+          python -m pip install --quiet "capstone>=5,<6" pillow
+          for directory in scripts/tests scripts/emulator scripts/compat; do
+            python -m unittest discover -s "$directory" -p 'test_*.py'
+          done
       - name: Expose locked zlib headers to bundled FreeType on Windows
         if: runner.os == 'Windows'
         shell: pwsh
@@ -66,6 +82,39 @@ jobs:
       - name: Clippy
         run: cargo clippy --locked --workspace ${{ matrix.exclude }} --all-targets -- -D warnings
       - name: Tests (firmware assets are not distributed to CI)
+        id: tests
+        env:
+          # Failing pixel tests save expected/actual/diff PNGs here; skipped
+          # tests are listed here; crash reports and logs go to the diag dir.
+          PPL_TEST_ARTIFACTS_DIR: ${{ runner.temp }}/test-artifacts
+          PPL_TEST_SKIP_LOG: ${{ runner.temp }}/test-skips.log
+          PPL_DIAG_DIR: ${{ runner.temp }}/diag
         run: cargo test --locked --workspace ${{ matrix.exclude }} --all-targets
+      - name: Summarise skipped tests
+        if: always() && steps.tests.outcome != 'skipped'
+        shell: python
+        env:
+          PPL_TEST_SKIP_LOG: ${{ runner.temp }}/test-skips.log
+        run: |
+          import os, pathlib
+          log = pathlib.Path(os.environ["PPL_TEST_SKIP_LOG"])
+          lines = sorted(log.read_text(errors="replace").splitlines()) if log.exists() else []
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              if lines:
+                  summary.write(f"### {len(lines)} test(s) did not run\n```\n")
+                  summary.write("\n".join(lines) + "\n```\n")
+              else:
+                  summary.write("No test reported a skip.\n")
+      - name: Upload test evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-evidence-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/test-artifacts
+            ${{ runner.temp }}/test-skips.log
+            ${{ runner.temp }}/diag
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Release build
         run: cargo build --locked --workspace ${{ matrix.exclude }} --release

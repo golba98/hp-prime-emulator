@@ -42,10 +42,18 @@ pub struct DifferentialOpts {
     pub replay_suite: Option<PathBuf>,
     #[arg(long, default_value = "tests/compat/evidence")]
     pub evidence_dir: PathBuf,
+    /// Save PNGs of each image mismatch in DIR: what each side showed and a
+    /// diff (the expected image dimmed, differing pixels magenta). The
+    /// report's `image_artifacts` lists them.
+    #[arg(long, value_name = "DIR")]
+    pub artifacts: Option<PathBuf>,
 }
 pub fn run(o: DifferentialOpts) -> u8 {
     match perform(&o) {
-        Ok((report, passed)) => {
+        Ok((mut report, passed)) => {
+            if let Some(object) = report.as_object_mut() {
+                object.insert("tool".into(), ppl_engine::tool_identity());
+            }
             let text = serde_json::to_string_pretty(&report).unwrap() + "\n";
             if let Some(path) = o.output {
                 if let Err(e) = std::fs::write(path, &text) {
@@ -66,6 +74,9 @@ fn perform(o: &DifferentialOpts) -> Result<(serde_json::Value, bool), String> {
     let replay =
         o.replay_evidence.is_some() || o.replay_manifest.is_some() || o.replay_suite.is_some();
     if replay {
+        if o.artifacts.is_some() {
+            return Err("--artifacts applies to scenario runs, not to physical replay".into());
+        }
         if o.backend.iter().any(|b| !matches!(b, Choice::Native)) {
             return Err("legacy physical replay compares qualified TYPE/STRING with Native; scenario backend flags cannot be combined with replay".into());
         }
@@ -111,5 +122,22 @@ fn perform(o: &DifferentialOpts) -> Result<(serde_json::Value, bool), String> {
     let refs: Vec<_> = backends.iter().map(|b| b.as_ref()).collect();
     let report = differential::execute(&scenario, &refs, &Cancellation::default());
     let passed = report.passed;
-    Ok((serde_json::to_value(report).unwrap(), passed))
+    let artifacts = match &o.artifacts {
+        Some(dir) => Some(differential::write_image_artifacts(&report, dir)?),
+        None => None,
+    };
+    let mut json = serde_json::to_value(report).unwrap();
+    if let Some(artifacts) = artifacts {
+        for written in &artifacts {
+            let shown = written.diff.as_ref().unwrap_or(&written.actual);
+            eprintln!(
+                "image mismatch at {} {}: {}",
+                written.step,
+                written.path,
+                shown.display()
+            );
+        }
+        json["image_artifacts"] = serde_json::to_value(artifacts).unwrap();
+    }
+    Ok((json, passed))
 }

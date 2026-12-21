@@ -2,6 +2,7 @@
 
 import contextlib
 import ctypes.util
+import importlib.util
 import io
 import struct
 import tempfile
@@ -73,6 +74,9 @@ class X64InspectionTests(unittest.TestCase):
         path.write_bytes(data)
         return PE(path)
 
+    @unittest.skipUnless(
+        importlib.util.find_spec("capstone"), "needs the capstone package"
+    )
     def test_rtti_native_pointers_relative_locator_and_qt_24_byte_headers(
         self,
     ):

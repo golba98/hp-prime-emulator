@@ -577,7 +577,7 @@ fn error_recovery_never_hangs_on_partial_source() {
         longest < Duration::from_secs(1),
         "slowest prefix took {longest:?}"
     );
-    assert!(started.elapsed() < Duration::from_secs(60));
+    assert!(started.elapsed() < ppl_diag::testing::scaled(Duration::from_secs(60)));
 }
 
 /// Generated program of about `funcs * 18` lines.
@@ -652,7 +652,7 @@ fn measure_analysis_latency() {
         }
         frames += 1;
         std::thread::sleep(Duration::from_millis(1));
-        assert!(t.elapsed() < Duration::from_secs(20));
+        assert!(t.elapsed() < ppl_diag::testing::scaled(Duration::from_secs(20)));
     }
     println!(
         "UI frame during an 18k-line analysis: first (highlight cache) {:.2} ms, then worst {:.2} ms over {frames} frames; analysis done after {:.0} ms",

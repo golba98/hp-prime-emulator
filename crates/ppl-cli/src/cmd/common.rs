@@ -122,13 +122,23 @@ pub fn report_runtime_error(file: &SourceFile, err: &RuntimeError) {
         ("", "", "")
     };
     eprintln!("{e}runtime error{r}{b}: {err}{r}");
+    if let Some(origin) = err.rust_origin() {
+        tracing::debug!(%origin, "runtime error raised in the emulator's source");
+    }
     for (i, f) in err.trace.iter().enumerate() {
-        let lc = file.line_col(f.span.start);
-        let line = file.line_text(lc.line).trim();
+        // A frame of EXPR text names `<expr>`, whose revision is that text.
+        let expression = f
+            .module
+            .as_ref()
+            .filter(|id| id.name == "<expr>")
+            .map(|id| SourceFile::new("<expr>", id.revision.clone()));
+        let source = expression.as_ref().unwrap_or(file);
+        let lc = source.line_col(f.span.start);
+        let line = source.line_text(lc.line).trim();
         let arrow = if i == 0 { "-->" } else { "   " };
         eprintln!(
             "  {arrow} {}:{}:{} in {}   {}",
-            file.name, lc.line, lc.col, f.function, line
+            source.name, lc.line, lc.col, f.function, line
         );
     }
 }

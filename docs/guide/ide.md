@@ -80,6 +80,11 @@ G1 Firmware**.
 The Variables and Call Stack panels follow the paused program. The same
 debugger is available in a terminal with `ppl debug FILE`.
 
+When something goes wrong in the IDE itself, **Help → Diagnostics…** shows
+the build, the log and crash-report folders, the firmware session's state and
+its last error. **Copy debug info** copies a summary for a bug report; see
+[Debugging](../development/debugging.md).
+
 While the editor has focus, F5, F7, F9 and the other debugger keys are IDE
 commands. Press calculator keys with the mouse or the
 [PC keyboard map](keyboard.md#pc-keyboard); use Mod+P or PgUp for Plot.

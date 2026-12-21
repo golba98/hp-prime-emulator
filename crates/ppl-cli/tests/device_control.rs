@@ -291,7 +291,9 @@ fn wrong_service_identity_prevents_source_request_and_export() {
 #[test]
 fn genuine_device_diagnosis_distinguishes_local_valid_and_invalid_firmware_results() {
     let Some(firmware) = std::env::var_os("PRIME_TEST_FIRMWARE") else {
-        eprintln!("SKIP physical-control local firmware integration: PRIME_TEST_FIRMWARE unset");
+        ppl_diag::testing::skip(
+            "physical-control local firmware integration: PRIME_TEST_FIRMWARE unset",
+        );
         return;
     };
     let factory =

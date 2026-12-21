@@ -35,9 +35,10 @@ fn drawmenu_list_and_positional_labels_render_identically() {
         "EXPORT TEST() BEGIN DRAWMENU(\"ABC\",\"\",\"DEF\"); RETURN 0; END;",
     );
     positional.call("TEST", &[]).unwrap();
-    assert_eq!(
-        list.machine.screen().pixels(),
-        positional.machine.screen().pixels()
+    ppl_graphics::assert_same_pixels(
+        list.machine.screen(),
+        positional.machine.screen(),
+        &ppl_diag::testing::artifacts_dir("drawmenu-list-and-positional"),
     );
 }
 #[test]
@@ -52,7 +53,11 @@ fn drawmenu_draws_the_first_six_list_items_and_accepts_an_empty_list() {
         "EXPORT TEST() BEGIN RETURN DRAWMENU({1,2,3,4,5,6}); END;",
     );
     assert_eq!(text(&six.call("TEST", &[]).unwrap()), "1");
-    assert_eq!(run.machine.screen().pixels(), six.machine.screen().pixels());
+    ppl_graphics::assert_same_pixels(
+        run.machine.screen(),
+        six.machine.screen(),
+        &ppl_diag::testing::artifacts_dir("drawmenu-first-six-items"),
+    );
     let mut empty = Run::new(
         "<menu empty>",
         "EXPORT TEST() BEGIN RETURN DRAWMENU({}); END;",

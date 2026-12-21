@@ -302,7 +302,7 @@ mod tests {
         let mut f = KeyFeeder::spawn(KeyScript::parse("wait:60000,30").unwrap(), state.clone());
         let t0 = Instant::now();
         f.stop();
-        assert!(t0.elapsed() < Duration::from_millis(500));
+        assert!(t0.elapsed() < ppl_diag::testing::scaled(Duration::from_millis(500)));
         assert!(state.key_queue.lock().unwrap().is_empty());
 
         let state = Arc::new(GuiSharedState::new());
@@ -310,7 +310,10 @@ mod tests {
         state.interrupt();
         let t0 = Instant::now();
         while !f.is_finished() {
-            assert!(t0.elapsed() < Duration::from_millis(500), "feeder hung");
+            assert!(
+                t0.elapsed() < ppl_diag::testing::scaled(Duration::from_millis(500)),
+                "feeder hung"
+            );
             std::thread::sleep(Duration::from_millis(5));
         }
     }

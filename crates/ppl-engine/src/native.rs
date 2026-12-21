@@ -29,6 +29,8 @@ pub struct Options {
     pub png: Option<PathBuf>,
     pub deny_warnings: bool,
     pub dump_bytecode: bool,
+    /// Attached to the machine for the run, e.g. `ppl run --trace`.
+    pub debugger: Option<Box<dyn ppl_vm::Debugger>>,
 }
 struct Capture {
     inner: HeadlessHost,
@@ -286,6 +288,9 @@ pub fn execute(source: Source, op: Operation, mut opts: Options, cancel: &Cancel
         Machine::new(Rc::new(program), Box::new(host), opts.settings, opts.limits)
     };
     m.set_seed(opts.seed);
+    if let Some(debugger) = opts.debugger.take() {
+        m.set_debugger(Some(debugger));
+    }
     let executing = Instant::now();
     let draw = || {
         let result = m
@@ -313,6 +318,14 @@ pub fn execute(source: Source, op: Operation, mut opts: Options, cancel: &Cancel
         }
     };
     let execution_s = executing.elapsed().as_secs_f64();
+    m.set_debugger(None);
+    tracing::debug!(
+        compile_s,
+        execution_s,
+        steps = m.steps(),
+        ok = result.is_ok(),
+        "native run finished"
+    );
     r.output = events.lock().unwrap().clone();
     r.backend["dialogs"] = json!(*dialogs.lock().unwrap());
     r.backend["steps"] = json!(m.steps());
@@ -331,7 +344,7 @@ pub fn execute(source: Source, op: Operation, mut opts: Options, cancel: &Cancel
                 ErrorKind::Unsupported => Status::Unsupported,
                 _ => Status::RuntimeError,
             };
-            r.runtime_errors=e.trace.iter().map(|f|{let actual_file=f.module.as_ref().and_then(|id|catalog.get(&id.name)).map(|module|ppl_syntax::SourceFile::new(&module.identity.name,&module.source));let lc=actual_file.as_ref().unwrap_or(&file).line_col(f.span.start);Diagnostic{source:"native-runtime".into(),severity:"error".into(),code:None,message:Some(e.to_string()),line:Some(lc.line),column:Some(lc.col),raw_position:Some(json!({"function":f.function,"module":f.module.as_ref().map(|id|json!({"name":id.name,"revision":id.revision})),"start_byte":f.span.start,"end_byte":f.span.end}))}}).collect();
+            r.runtime_errors=e.trace.iter().map(|f|{let actual_file=f.module.as_ref().and_then(|id|if id.name=="<expr>"{Some(ppl_syntax::SourceFile::new("<expr>",id.revision.clone()))}else{catalog.get(&id.name).map(|module|ppl_syntax::SourceFile::new(&module.identity.name,&module.source))});let lc=actual_file.as_ref().unwrap_or(&file).line_col(f.span.start);Diagnostic{source:"native-runtime".into(),severity:"error".into(),code:None,message:Some(e.to_string()),line:Some(lc.line),column:Some(lc.col),raw_position:Some(json!({"function":f.function,"module":f.module.as_ref().map(|id|json!({"name":id.name,"revision":id.revision})),"start_byte":f.span.start,"end_byte":f.span.end}))}}).collect();
             r.fail(status, "runtime", e.to_string());
             if status == Status::Unsupported {
                 r.exit_code = 3;
@@ -341,6 +354,9 @@ pub fn execute(source: Source, op: Operation, mut opts: Options, cancel: &Cancel
                 .as_str()
                 .map(str::to_owned);
             r.backend["runtime_kind"] = json!(format!("{:?}", e.kind));
+            // Where the emulator made the error: for bug reports, not part
+            // of the calculator's message.
+            r.backend["rust_origin"] = json!(e.rust_origin());
         }
     }
     if let (Some(path), Some(image)) = (opts.png, image) {

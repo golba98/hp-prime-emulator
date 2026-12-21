@@ -622,7 +622,7 @@ impl ExecutionController {
         if let Some(mut worker) = self.worker.take() {
             let outcome = worker.join_timeout(Duration::from_secs(2));
             if outcome.is_none() {
-                eprintln!("warning: the program did not stop within 2 s; abandoning it");
+                tracing::warn!("the program did not stop within 2 s; abandoning it");
             }
             return outcome;
         }
@@ -996,7 +996,7 @@ mod tests {
         assert!(controller.operation_active());
         let start = std::time::Instant::now();
         controller.session_snapshot();
-        assert!(start.elapsed() < Duration::from_millis(250));
+        assert!(start.elapsed() < ppl_diag::testing::scaled(Duration::from_millis(250)));
         controller.stop();
         assert!(matches!(finish(&mut controller), WorkerOutcome::Error(_)));
         controller.evaluate_home("A+Ans", None);
@@ -1023,7 +1023,11 @@ mod tests {
         );
         controller.evaluate_home("5", None);
         finish(&mut controller);
-        assert_eq!(controller.shared.get_frame().pixels(), graphics.pixels());
+        ppl_graphics::assert_same_pixels(
+            &controller.shared.get_frame(),
+            &graphics,
+            &ppl_diag::testing::artifacts_dir("home-keeps-the-graphics-screen"),
+        );
         let print = SourceFile::new(
             "print.ppl",
             "EXPORT TEST() BEGIN PRINT(\"kept\"); RETURN 1; END;",
@@ -1034,7 +1038,11 @@ mod tests {
         assert_ne!(terminal.pixels(), graphics.pixels());
         controller.evaluate_home("2+3", None);
         finish(&mut controller);
-        assert_eq!(controller.shared.get_frame().pixels(), terminal.pixels());
+        ppl_graphics::assert_same_pixels(
+            &controller.shared.get_frame(),
+            &terminal,
+            &ppl_diag::testing::artifacts_dir("home-keeps-the-terminal-screen"),
+        );
     }
 
     #[test]

@@ -21,7 +21,9 @@ fn options() -> Option<Options> {
         std::env::var_os("PRIME_TEST_INIT_DATA"),
         std::env::var_os("PRIME_TEST_RUNNER"),
     ) else {
-        eprintln!("skipping local-firmware checkpoint: PRIME_TEST_FIRMWARE/INIT_DATA/RUNNER unset");
+        ppl_diag::testing::skip(
+            "local-firmware checkpoint: PRIME_TEST_FIRMWARE/INIT_DATA/RUNNER unset",
+        );
         return None;
     };
     Some(Options {

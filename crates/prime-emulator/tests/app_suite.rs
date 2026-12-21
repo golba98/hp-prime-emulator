@@ -44,7 +44,7 @@ fn firmware_application_suite_matches_local_references() {
         .filter(|s| !s.is_empty())
         .map(PathBuf::from)
     else {
-        eprintln!("SKIP app suite: PRIME_TEST_FIRMWARE unset");
+        ppl_diag::testing::skip("app suite: PRIME_TEST_FIRMWARE unset");
         return;
     };
     let factory_a = PathBuf::from(

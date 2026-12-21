@@ -65,7 +65,9 @@ fn text(mem: &GuestMemory, source: &str) -> u32 {
 }
 fn firmware_memory() -> Option<GuestMemory> {
     let Some(path) = std::env::var_os("PRIME_TEST_FIRMWARE") else {
-        eprintln!("managed-call component with traced code: PRIME_TEST_FIRMWARE not configured");
+        ppl_diag::testing::skip(
+            "managed-call component with traced code: PRIME_TEST_FIRMWARE not configured",
+        );
         return None;
     };
     let elf = ElfImage::load(Path::new(&path)).unwrap();

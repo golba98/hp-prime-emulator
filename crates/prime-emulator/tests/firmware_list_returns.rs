@@ -12,7 +12,7 @@ fn original_ephemeral_list_flags_retain_every_typed_element_and_exact_projection
         std::env::var_os("PRIME_TEST_FIRMWARE"),
         std::env::var_os("PRIME_TEST_INIT_DATA"),
     ) else {
-        eprintln!("Original list controls require PRIME_TEST_FIRMWARE/INIT_DATA");
+        ppl_diag::testing::skip("Original list controls require PRIME_TEST_FIRMWARE/INIT_DATA");
         return;
     };
     let fixture: serde_json::Value = serde_json::from_str(include_str!(

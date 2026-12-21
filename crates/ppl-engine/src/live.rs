@@ -8,7 +8,7 @@ use crate::{
 use std::{
     collections::BTreeMap,
     path::Path,
-    process::{Child, ChildStdin},
+    process::{Child, ChildStdin, ExitStatus},
     sync::{Arc, Mutex, mpsc},
     time::{Duration, Instant},
 };
@@ -16,10 +16,7 @@ use std::{
 #[cfg(unix)]
 use crate::session::Packet;
 #[cfg(unix)]
-use std::{
-    io::Read,
-    process::{Command as Process, Stdio},
-};
+use std::process::{Command as Process, Stdio};
 
 type RunIdentity = (String, String, String);
 
@@ -34,7 +31,16 @@ pub struct LiveSession {
     stdin: ChildStdin,
     events: Option<mpsc::Receiver<Result<Event, String>>>,
     reader: Option<std::thread::JoinHandle<()>>,
-    stderr: Option<std::thread::JoinHandle<String>>,
+    /// First 16 KiB and last 256 KiB of the helper's stderr.
+    stderr: Arc<Mutex<crate::capture::HeadTail>>,
+    stderr_reader: Option<std::thread::JoinHandle<()>>,
+    /// The helper's exit status, once it is known to have exited.
+    exit: Option<ExitStatus>,
+    /// The last command sent (`boot` before any), for failure messages.
+    operation: String,
+    /// Set when the helper's output ended: every later call reports it.
+    failure: Option<String>,
+    spawned: Instant,
     sent: BTreeMap<u64, Option<RunIdentity>>,
     checkpoint: PendingCheckpoint,
     inspection: Option<u64>,
@@ -78,13 +84,14 @@ impl LiveSession {
         {
             use std::os::unix::process::CommandExt;
             let runner = crate::firmware::discover_runner(options.runner.as_deref())?;
+            crate::firmware::warn_if_stale(&runner);
             let firmware = options
                 .firmware
                 .as_ref()
                 .ok_or("Firmware ELF is not configured")?;
             let checkpoint_firmware =
                 checkpoint_fingerprint(firmware, options.os_rom.as_deref(), profile)?;
-            let mut command = Process::new(runner);
+            let mut command = Process::new(&runner);
             command
                 .arg("session")
                 .arg("--firmware")
@@ -101,22 +108,20 @@ impl LiveSession {
             if resume_live {
                 command.arg("--resume-live");
             }
-            let mut child = command.spawn().map_err(|e| e.to_string())?;
+            let mut child = command.spawn().map_err(|e| {
+                format!("cannot start the firmware helper {}: {e}", runner.display())
+            })?;
+            tracing::info!(
+                pid = child.id(),
+                runner = %runner.display(),
+                profile = %profile.display(),
+                resume_live,
+                "firmware session helper started"
+            );
             let stdin = child.stdin.take().ok_or("No session stdin")?;
             let mut stdout = child.stdout.take().ok_or("No session stdout")?;
-            let mut err = child.stderr.take().ok_or("No session stderr")?;
-            let stderr = std::thread::spawn(move || {
-                let mut bytes = Vec::new();
-                let mut buf = [0; 8192];
-                while let Ok(n) = err.read(&mut buf) {
-                    if n == 0 {
-                        break;
-                    }
-                    let keep = n.min((64 * 1024usize).saturating_sub(bytes.len()));
-                    bytes.extend_from_slice(&buf[..keep]);
-                }
-                String::from_utf8_lossy(&bytes).into_owned()
-            });
+            let err = child.stderr.take().ok_or("No session stderr")?;
+            let (stderr, stderr_reader) = crate::capture::spawn(err, 16 * 1024, 256 * 1024);
             let (tx, rx) = mpsc::sync_channel(64);
             let frame = Arc::new(Mutex::new(None));
             let capture = frame.clone();
@@ -141,7 +146,12 @@ impl LiveSession {
                 stdin,
                 events: Some(rx),
                 reader: Some(reader),
-                stderr: Some(stderr),
+                stderr,
+                stderr_reader: Some(stderr_reader),
+                exit: None,
+                operation: "boot".into(),
+                failure: None,
+                spawned: Instant::now(),
                 sent: BTreeMap::new(),
                 checkpoint: PendingCheckpoint {
                     firmware: checkpoint_firmware,
@@ -162,6 +172,10 @@ impl LiveSession {
                 let event = match s.event(deadline, cancel) {
                     Ok(event) => event,
                     Err(reason) => {
+                        // A helper that has exited cannot be inspected.
+                        if s.failure.is_some() {
+                            return Err(reason);
+                        }
                         let inspection = if cancel.cancelled() {
                             None
                         } else {
@@ -180,7 +194,8 @@ impl LiveSession {
                     Event::Hello { version } if version == session::VERSION => hello = true,
                     Event::Hello { version } => {
                         return Err(format!(
-                            "Session protocol {version} differs from {}",
+                            "Session protocol {version} of {} differs from {}; rebuild the helper (cargo build -p prime-emulator, with --release for a release ppl)",
+                            runner.display(),
                             session::VERSION
                         ));
                     }
@@ -195,8 +210,22 @@ impl LiveSession {
                     }
                     Event::Lifecycle {
                         state: Lifecycle::Ready,
-                    } if hello && !resume_live => return Ok(s),
-                    Event::LiveResumed { .. } if hello && resume_live => return Ok(s),
+                    } if hello && !resume_live => {
+                        tracing::debug!(
+                            pid = s.child.id(),
+                            boot_ms = s.spawned.elapsed().as_millis() as u64,
+                            "firmware session ready"
+                        );
+                        return Ok(s);
+                    }
+                    Event::LiveResumed { .. } if hello && resume_live => {
+                        tracing::debug!(
+                            pid = s.child.id(),
+                            boot_ms = s.spawned.elapsed().as_millis() as u64,
+                            "firmware session resumed"
+                        );
+                        return Ok(s);
+                    }
                     Event::Closed { message } | Event::Error { message } => return Err(message),
                     _ => {}
                 }
@@ -223,7 +252,11 @@ impl LiveSession {
                 return Err("Duplicate request or pending live request bound exceeded".into());
             }
         }
-        session::write_command(&mut self.stdin, command).map_err(|e| e.to_string())?;
+        self.operation = command_name(command);
+        if let Err(error) = session::write_command(&mut self.stdin, command) {
+            return Err(self.helper_failed(&error.to_string()));
+        }
+        tracing::debug!(request = ?request, command = %self.operation, "firmware session command");
         if let Some(id) = request {
             let expected = if let Command::RunStored {
                 name,
@@ -358,19 +391,24 @@ impl LiveSession {
             if remaining.is_zero() {
                 return Err("Live firmware operation timed out".into());
             }
+            if let Some(failure) = &self.failure {
+                return Err(failure.clone());
+            }
             match self
                 .events
                 .as_ref()
                 .ok_or("Session closed")?
                 .recv_timeout(remaining.min(Duration::from_millis(50)))
             {
-                Ok(e) => {
-                    let event = e?;
+                Ok(Ok(event)) => {
                     self.validate_event(&event)?;
                     return Ok(event);
                 }
+                Ok(Err(reason)) => return Err(self.helper_failed(&reason)),
                 Err(mpsc::RecvTimeoutError::Timeout) => {}
-                Err(e) => return Err(e.to_string()),
+                Err(mpsc::RecvTimeoutError::Disconnected) => {
+                    return Err(self.helper_failed("session output closed"));
+                }
             }
         }
     }
@@ -503,7 +541,8 @@ impl LiveSession {
             self.started.remove(&id);
             return Ok(result);
         }
-        let deadline = Instant::now() + timeout;
+        let waited = Instant::now();
+        let deadline = waited + timeout;
         loop {
             match self.event(deadline, cancel)? {
                 Event::Execution {
@@ -528,6 +567,12 @@ impl LiveSession {
                         execution: self.executions.remove(&request),
                     };
                     if request == id {
+                        tracing::debug!(
+                            request = id,
+                            success,
+                            waited_ms = waited.elapsed().as_millis() as u64,
+                            "firmware session result"
+                        );
                         return Ok(result);
                     }
                     self.results.insert(request, result);
@@ -610,6 +655,87 @@ impl LiveSession {
     }
     pub fn frame(&self) -> Option<Vec<u32>> {
         self.frame.lock().unwrap().clone()
+    }
+    /// Ends the session as dropping it does (the helper is killed if it is
+    /// still running) and returns its complete captured stderr.
+    pub fn finish(self) -> String {
+        let stderr = self.stderr.clone();
+        drop(self);
+        stderr.lock().map(|c| c.text()).unwrap_or_default()
+    }
+    /// The helper's process id.
+    pub fn pid(&self) -> u32 {
+        self.child.id()
+    }
+    /// The helper's stderr so far: its first 16 KiB and last 256 KiB, with
+    /// the size of any gap marked between them.
+    pub fn helper_stderr(&self) -> String {
+        self.stderr.lock().map(|c| c.text()).unwrap_or_default()
+    }
+    /// The helper's exit status, if it has exited.
+    pub fn exit_status(&mut self) -> Option<ExitStatus> {
+        if self.exit.is_none() {
+            if let Ok(Some(status)) = self.child.try_wait() {
+                self.exit = Some(status);
+            }
+        }
+        self.exit
+    }
+    /// Waits up to `limit` for the helper to exit.
+    fn wait_exit(&mut self, limit: Duration) -> Option<ExitStatus> {
+        let deadline = Instant::now() + limit;
+        loop {
+            if let Some(status) = self.exit_status() {
+                return Some(status);
+            }
+            if Instant::now() >= deadline {
+                return None;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+    /// Turns the end of the helper's output into a readable error: how it
+    /// exited, during which command, and the end of its stderr. Every later
+    /// call returns the same message.
+    fn helper_failed(&mut self, reason: &str) -> String {
+        if let Some(failure) = &self.failure {
+            return failure.clone();
+        }
+        let status = self.wait_exit(Duration::from_millis(250));
+        if status.is_some() {
+            // Let the stderr reader take the last bytes the helper wrote.
+            let until = Instant::now() + Duration::from_millis(250);
+            while self
+                .stderr_reader
+                .as_ref()
+                .is_some_and(|reader| !reader.is_finished())
+                && Instant::now() < until
+            {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        }
+        let mut message = match status {
+            Some(status) => format!(
+                "firmware helper exited ({status}) during {}",
+                self.operation
+            ),
+            None => format!(
+                "firmware session failed during {}: {reason}",
+                self.operation
+            ),
+        };
+        tracing::warn!(pid = self.child.id(), operation = %self.operation, %reason, "{message}");
+        let tail = self
+            .stderr
+            .lock()
+            .map(|c| c.last_lines(20))
+            .unwrap_or_default();
+        if !tail.is_empty() {
+            message.push_str("; last stderr:\n");
+            message.push_str(&tail);
+        }
+        self.failure = Some(message.clone());
+        message
     }
     pub fn power_down(&mut self, timeout: Duration, cancel: &Cancellation) -> Result<(), String> {
         self.send(&Command::PowerDown)?;
@@ -776,17 +902,35 @@ fn verify_execution(
 impl Drop for LiveSession {
     fn drop(&mut self) {
         self.events.take();
+        let pid = self.child.id();
+        let exited_by_itself = self.exit_status();
         #[cfg(unix)]
-        crate::firmware::kill_process_group(self.child.id());
+        crate::firmware::kill_process_group(pid);
         let _ = self.child.kill();
-        let _ = self.child.wait();
+        let status = self.child.wait().ok();
         if let Some(reader) = self.reader.take() {
             let _ = reader.join();
         }
-        if let Some(stderr) = self.stderr.take() {
+        if let Some(stderr) = self.stderr_reader.take() {
             let _ = stderr.join();
         }
+        let omitted = self.stderr.lock().map(|c| c.omitted()).unwrap_or(0);
+        tracing::debug!(
+            pid,
+            status = ?exited_by_itself.or(status),
+            stopped_by_us = exited_by_itself.is_none(),
+            lifetime_ms = self.spawned.elapsed().as_millis() as u64,
+            stderr_omitted = omitted,
+            "firmware session helper stopped"
+        );
     }
+}
+/// The command's tag as the protocol names it (`run_stored`, `key`, …).
+fn command_name(command: &Command) -> String {
+    serde_json::to_value(command)
+        .ok()
+        .and_then(|value| value.get("command")?.as_str().map(str::to_owned))
+        .unwrap_or_else(|| "command".into())
 }
 /// Copies initialized resources, rejecting links and leaving the original image untouched.
 pub fn copy_profile(from: &Path, to: &Path) -> Result<(), String> {
@@ -1001,5 +1145,62 @@ mod identity_tests {
         let mut wrong = observed();
         wrong.entry = "OTHER".into();
         assert!(verify_execution(Some(&expected), "ZZT_RIGHT", "hash", &wrong).is_err());
+    }
+}
+
+#[cfg(all(test, unix))]
+mod failure_tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+
+    /// A helper that greets, writes to stderr and exits with code 3: the
+    /// error names the exit status, the operation and the end of stderr.
+    #[test]
+    fn a_helper_that_exits_during_boot_is_reported_with_status_and_stderr() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let firmware = root.join("fw.elf");
+        std::fs::write(&firmware, b"not firmware").unwrap();
+        let mut hello = Vec::new();
+        session::write_event(
+            &mut hello,
+            &Event::Hello {
+                version: session::VERSION,
+            },
+        )
+        .unwrap();
+        std::fs::write(root.join("hello.bin"), hello).unwrap();
+        let helper = root.join("fake helper");
+        std::fs::write(
+            &helper,
+            "#!/bin/sh\n\
+             cat \"$(dirname \"$0\")/hello.bin\"\n\
+             i=0; while [ $i -lt 30 ]; do echo \"noise line $i\" >&2; i=$((i+1)); done\n\
+             echo 'fatal: pretend fault at pc=0x00001234' >&2\n\
+             exit 3\n",
+        )
+        .unwrap();
+        std::fs::set_permissions(&helper, std::fs::Permissions::from_mode(0o700)).unwrap();
+        let profile = root.join("profile");
+        std::fs::create_dir_all(&profile).unwrap();
+        let options = Options {
+            runner: Some(helper),
+            firmware: Some(firmware),
+            boot_timeout: Duration::from_secs(20),
+            ..Default::default()
+        };
+        let error = match LiveSession::spawn(&options, &profile, &Cancellation::default()) {
+            Ok(_) => panic!("the fake helper cannot become ready"),
+            Err(error) => error,
+        };
+        assert!(error.contains("exit status: 3"), "{error}");
+        assert!(error.contains("during boot"), "{error}");
+        assert!(
+            error.contains("fatal: pretend fault at pc=0x00001234"),
+            "{error}"
+        );
+        // Only the last twenty lines.
+        assert!(!error.contains("noise line 0\n"), "{error}");
+        assert!(!error.contains("failed to fill whole buffer"), "{error}");
     }
 }

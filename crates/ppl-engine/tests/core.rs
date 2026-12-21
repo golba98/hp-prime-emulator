@@ -108,7 +108,7 @@ fn native_tagged_values_round_trip_without_losing_width_or_precision() {
             modules: Default::default(), entry: None,
             args: r#"[{"type":"real","value":"1.375","presentation":"sexagesimal"},{"type":"complex","real":"0","imaginary":"2","presentation":"polar"}]"#.into(),
             json_arguments: true, host: Default::default(), settings, limits: Default::default(),
-            seed: 0, png: None, deny_warnings: false, dump_bytecode: false,
+            seed: 0, png: None, deny_warnings: false, dump_bytecode: false, debugger: None,
         }, &ppl_engine::Cancellation::default());
     assert_eq!(report.exit_code, 0, "{report:?}");
     assert_eq!(
@@ -140,6 +140,7 @@ fn interaction_report(source: &str, inputs: &[&str]) -> Report {
             png: None,
             deny_warnings: false,
             dump_bytecode: false,
+            debugger: None,
         },
         &ppl_engine::Cancellation::default(),
     )

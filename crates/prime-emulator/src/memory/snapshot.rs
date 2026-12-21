@@ -398,7 +398,7 @@ mod tests {
         // ...and entry outlasts it with no capture and no wake-up from another
         // thread. A timed wait overshoots by tens of milliseconds on a busy
         // machine, so this limit only rules out a wait unrelated to the hold.
-        assert!(started.elapsed() < Duration::from_secs(1));
+        assert!(started.elapsed() < ppl_diag::testing::scaled(Duration::from_secs(1)));
         assert!(gate.state.lock().unwrap().held().is_none());
     }
     #[test]
@@ -409,7 +409,7 @@ mod tests {
         drop(active);
         let started = Instant::now();
         drop(gate.enter());
-        assert!(started.elapsed() < Duration::from_millis(5));
+        assert!(started.elapsed() < ppl_diag::testing::scaled(Duration::from_millis(5)));
     }
     #[test]
     fn other_engines_wait_until_capture_finishes() {

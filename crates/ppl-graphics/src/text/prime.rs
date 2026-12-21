@@ -425,7 +425,10 @@ mod tests {
     use super::*;
     use crate::{Grob, text};
     fn installed() -> Option<Arc<PrimeFonts>> {
-        let path = std::env::var_os("PRIME_TEST_FONT_RESOURCE")?;
+        let Some(path) = std::env::var_os("PRIME_TEST_FONT_RESOURCE") else {
+            ppl_diag::testing::skip("needs PRIME_TEST_FONT_RESOURCE");
+            return None;
+        };
         Some(PrimeFonts::load_resource(Path::new(&path)).unwrap())
     }
     #[test]

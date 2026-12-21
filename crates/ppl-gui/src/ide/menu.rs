@@ -585,6 +585,16 @@ impl IdePanel for MenuBar {
                     ui.close();
                 }
                 ui.separator();
+                if ui
+                    .button("Diagnostics…")
+                    .on_hover_text(
+                        "Logs, crash reports, engine state and debug info for a bug report",
+                    )
+                    .clicked()
+                {
+                    state.queue_action(IdeAction::ShowDiagnostics);
+                    ui.close();
+                }
                 if ui.button("About HP Prime Emulator").clicked() {
                     state.queue_action(IdeAction::ShowAboutDialog);
                     ui.close();

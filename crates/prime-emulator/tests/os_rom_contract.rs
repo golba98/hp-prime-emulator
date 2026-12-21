@@ -13,7 +13,10 @@ struct Kernel {
 }
 impl Kernel {
     fn installed() -> Option<Self> {
-        let path = std::env::var_os("PRIME_TEST_OS_ROM")?;
+        let Some(path) = std::env::var_os("PRIME_TEST_OS_ROM") else {
+            ppl_diag::testing::skip("needs PRIME_TEST_OS_ROM");
+            return None;
+        };
         let rom = std::fs::read(path).expect("read configured OS ROM");
         assert_eq!(
             prime_emulator::sha256::hex(&rom),
