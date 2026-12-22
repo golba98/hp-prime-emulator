@@ -181,6 +181,8 @@ fn a_selective_trace_still_records_the_uncaught_error_and_its_origin() {
         err.contains("BAD 1:41  error Error: Invalid dimension"),
         "{err}"
     );
+    // The compiler records source paths with the platform's separator.
+    let err = err.replace('\\', "/");
     assert!(err.contains("(raised at crates/ppl-vm/src/"), "{err}");
 }
 
