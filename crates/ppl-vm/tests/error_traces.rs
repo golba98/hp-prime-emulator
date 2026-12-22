@@ -89,7 +89,8 @@ fn a_runtime_error_records_where_the_emulator_raised_it() {
         "EXPORT MAIN() BEGIN LOCAL l:={1,2}; RETURN l(5); END;",
     );
     let e = run.call("MAIN", &[]).unwrap_err();
-    let origin = e.rust_origin().expect("origin");
+    // The compiler records source paths with the platform's separator.
+    let origin = e.rust_origin().expect("origin").replace('\\', "/");
     assert!(origin.starts_with("crates/ppl-vm/src/"), "{origin}");
     // The calculator's message is unchanged.
     assert!(!e.to_string().contains(".rs"), "{e}");
