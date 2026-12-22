@@ -1923,19 +1923,21 @@ impl Machine {
                 let idx = self.pop_n(n as usize);
                 let max = self.limits.max_collection_len;
                 let target = &mut self.stack[frame.base + slot as usize];
-                store_index(target, &idx, v.clone(), max)?;
-                self.stack.push(v);
+                store_index(target, &idx, v, max)?;
+                let stored = target.clone();
+                self.stack.push(stored);
             }
             Op::StoreIndexZeroLocal(slot) => {
                 let value = self.pop();
                 let max = self.limits.max_collection_len;
                 let target = &mut self.stack[frame.base + slot as usize];
                 if let Value::List(items) = target {
-                    append_list(items, value.clone(), max)?;
+                    append_list(items, value, max)?;
                 } else {
-                    store_index(target, &[Value::zero()], value.clone(), max)?;
+                    store_index(target, &[Value::zero()], value, max)?;
                 }
-                self.stack.push(value);
+                let stored = target.clone();
+                self.stack.push(stored);
             }
             Op::StoreIndexGlobal { slot, n } => {
                 self.prepare_global(slot as usize)?;
@@ -1943,9 +1945,10 @@ impl Machine {
                 let idx = self.pop_n(n as usize);
                 let max = self.limits.max_collection_len;
                 let mut target = self.load_global(slot as usize);
-                store_index(&mut target, &idx, v.clone(), max)?;
+                store_index(&mut target, &idx, v, max)?;
                 self.store_global(slot as usize, target)?;
-                self.stack.push(v);
+                let stored = self.load_global(slot as usize);
+                self.stack.push(stored);
             }
             Op::StoreHomeParameters => {
                 let parameters = self.pop();
