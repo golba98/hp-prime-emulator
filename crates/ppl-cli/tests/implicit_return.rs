@@ -2,7 +2,6 @@
 //! statement. Every expected value was read from the G1 firmware 2.4.2
 //! (2026-09-09); `the_firmware_agrees` asks it again when it is configured.
 use serde_json::{Value, json};
-use std::path::PathBuf;
 use std::process::Command;
 
 const HELLO: &str = "../../examples/HELLO.ppl";
@@ -213,6 +212,7 @@ fn a_last_loop_that_fills_a_list_does_not_copy_it_each_pass() {
 #[cfg(unix)]
 #[test]
 fn the_firmware_agrees() {
+    use std::path::PathBuf;
     let Some(firmware) = std::env::var_os("PRIME_TEST_FIRMWARE").filter(|v| !v.is_empty()) else {
         ppl_diag::testing::skip("PRIME_TEST_FIRMWARE unset");
         return;
