@@ -91,6 +91,8 @@ pub struct IdeDesktopApp {
     pub state: IdeAppState,
     /// Main window: the IDE or the calculator.
     pub presentation: Presentation,
+    /// The IDE's own window has been made opaque (macOS).
+    ide_window_opaque: bool,
     /// `ppl calc`: the IDE window is open.
     pub ide_window_open: bool,
     /// The calculator window's position when it (re)opened, applied once.
@@ -258,6 +260,7 @@ impl Default for IdeDesktopApp {
             installed_catalog_entries: Vec::new(),
             state: IdeAppState::default(),
             presentation: Presentation::Ide,
+            ide_window_opaque: false,
             ide_window_open: false,
             calc_window_open_at: None,
             calc_window_position_checked: false,
@@ -1929,6 +1932,18 @@ impl IdeDesktopApp {
         self.show_native_font_problem(ctx);
     }
 
+    /// The IDE's window opens transparent so that a detached calculator can
+    /// be (see `launch_ide_with`). On macOS winit then gives it a clear
+    /// background, and the desktop shows through the title bar. The first
+    /// frame, which is still hidden, restores the normal background; the
+    /// shared GL configuration and the calculator's window are unaffected.
+    fn make_ide_window_opaque(&mut self, ctx: &egui::Context) {
+        if cfg!(target_os = "macos") && !self.ide_window_opaque {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Transparent(false));
+        }
+        self.ide_window_opaque = true;
+    }
+
     fn update_frame(&mut self, ctx: &egui::Context) {
         let prev_calc_focus = self.state.calc_input_focus;
 
@@ -1987,6 +2002,7 @@ impl IdeDesktopApp {
 
         match self.presentation {
             Presentation::Ide => {
+                self.make_ide_window_opaque(ctx);
                 self.ide_panels(ctx);
                 if self.calculator_windowed() {
                     self.show_calculator_viewport(ctx);
@@ -2206,7 +2222,8 @@ pub fn launch_ide_with(options: LaunchOptions) -> Result<(), Box<dyn std::error:
             .with_min_inner_size([800.0, 500.0])
             .with_title("HP Prime PPL Emulator & Native IDE")
             // Lets a detached calculator window be transparent: windows
-            // share one GL configuration. The IDE's panels stay opaque.
+            // share one GL configuration. The IDE's panels stay opaque, and
+            // on macOS `make_ide_window_opaque` does the same for its title bar.
             .with_transparent(true);
         if let Some(position) = position {
             viewport = viewport.with_position(position);
