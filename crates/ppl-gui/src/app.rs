@@ -2310,6 +2310,10 @@ mod calculator_tests;
 mod calc_window_tests;
 
 #[cfg(test)]
+#[path = "app_clock_tests.rs"]
+mod clock_tests;
+
+#[cfg(test)]
 #[path = "app_session_tests.rs"]
 mod session_tests;
 

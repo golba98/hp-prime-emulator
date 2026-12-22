@@ -30,5 +30,6 @@ png.workspace = true
 eframe = { version = "0.32", default-features = false, features = ["default_fonts", "glow", "wayland", "x11", "persistence"] }
 egui = "0.32"
 rfd = "0.15"
+jiff = "1.1"
 
 

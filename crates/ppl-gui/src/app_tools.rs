@@ -846,12 +846,7 @@ impl IdeDesktopApp {
         if repainted {
             self.state.native.touch_view();
         }
-        // GuiHost::local_time uses the same UTC SystemTime breakdown.
-        let seconds = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_secs();
-        let clock = format!("{:02}:{:02}", (seconds / 3600) % 24, (seconds / 60) % 60);
+        let clock = crate::local_clock::status_text(crate::local_clock::now());
         self.state.native.set_status_clock(clock);
         // Tool pages paint their title bars from the same status.
         crate::ide::native::chrome::set_status(
@@ -883,12 +878,10 @@ impl IdeDesktopApp {
         // the input for a pending application-variable request.
         self.poll_app_variables(ctx);
         self.sync_native_presentation();
-        let seconds = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_secs();
         if !self.state.firmware_backend {
-            ctx.request_repaint_after(std::time::Duration::from_secs(60 - seconds % 60));
+            // Repaint when the clock's minute changes.
+            let (.., second) = crate::local_clock::now();
+            ctx.request_repaint_after(std::time::Duration::from_secs(60 - second as u64));
         }
         let requests = std::mem::take(
             &mut *self

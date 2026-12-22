@@ -14,6 +14,7 @@ pub mod dialog;
 pub mod host;
 pub mod ide;
 pub mod keymap;
+mod local_clock;
 pub mod mirror;
 pub mod scaler;
 pub mod script;
