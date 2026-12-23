@@ -1141,10 +1141,13 @@ impl NativeTools {
                             clear: false,
                         }));
                     }
-                    0 if two && let Some(target) = Self::statistics_two_editor(cursor, false) => {
-                        requests.push(Request::EditMath(target));
-                    }
-                    0 => requests.extend(self.statistics_activate(two, cursor)),
+                    0 => match two
+                        .then(|| Self::statistics_two_editor(cursor, false))
+                        .flatten()
+                    {
+                        Some(target) => requests.push(Request::EditMath(target)),
+                        None => requests.extend(self.statistics_activate(two, cursor)),
+                    },
                     2 => {
                         if !matches!(cursor.field, Field::X | Field::Y | Field::Frequency) {
                             cursor.field = Field::X;

@@ -1,0 +1,44 @@
+# Stored runtime cases that the Native engine does not meet yet, with what is
+# wrong in Native. Read by crates/ppl-cli/tests/runtime_cases_native.rs: a case
+# that is not listed must pass, and a listed case that passes fails the test
+# until its entry is removed. The stored expectations are never changed here.
+
+[[difference]]
+suite = "runtime"
+case = "errlist"
+reason = "Reading past the end of a list: the G1 says `Error: Invalid input`."
+
+[[difference]]
+suite = "runtime"
+case = "errzero"
+reason = "Division by zero in a program: the G1 says `Error: X/0`."
+
+[[difference]]
+suite = "runtime"
+case = "fireworks-g1"
+reason = "Native stops at line 101, reading MOUSE's first point while nothing touches the screen. The firmware suite cannot finish this case either, so what the G1 returns there is still to be established."
+
+[[difference]]
+suite = "runtime"
+case = "touchecho"
+reason = "WAIT(-1) never returns a touch event."
+
+[[difference]]
+suite = "runtime"
+case = "waiting"
+reason = "A program that draws nothing leaves Home on the G1's screen. Native shows an empty screen."
+
+[[difference]]
+suite = "runtime-m14"
+case = "home-fnroot"
+reason = "FNROOT is not implemented."
+
+[[difference]]
+suite = "runtime-m14"
+case = "matrix-inverse"
+reason = "The inverse loses digits: -1.99999999998 instead of -2."
+
+[[difference]]
+suite = "runtime-m14"
+case = "prob-normal"
+reason = "NORMALD_CDF is not implemented."

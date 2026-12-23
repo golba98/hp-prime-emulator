@@ -35,6 +35,17 @@ pub fn key_code(name: &str) -> Option<u8> {
         .map(|code| code as u8)
 }
 
+/// The key that types `letter` (`A` to `Z`) after Alpha.
+pub fn letter_key(letter: char) -> Option<u8> {
+    let mut text = [0; 4];
+    let text = letter.encode_utf8(&mut text);
+    letter.is_ascii_uppercase().then_some(())?;
+    crate::keymap::KEY_MAPPINGS
+        .iter()
+        .find(|mapping| mapping.alpha_label == text)
+        .map(|mapping| mapping.physical_id)
+}
+
 /// The firmware's scan code for a physical key code.
 pub fn device_code(code: u8) -> Option<u16> {
     crate::keymap::lookup_by_physical(code).map(|mapping| mapping.device_code)
@@ -55,7 +66,12 @@ pub struct NativeCalculator {
     app: IdeDesktopApp,
     ctx: egui::Context,
     time: f64,
+    may_run_programs: bool,
 }
+
+/// How long the screen of a running program must hold still before it counts
+/// as waiting for input.
+const RUNNING_QUIET: Duration = Duration::from_millis(700);
 
 impl NativeCalculator {
     /// A calculator on the Native profile and firmware font resource that
@@ -74,6 +90,7 @@ impl NativeCalculator {
             app,
             ctx,
             time: 0.0,
+            may_run_programs: false,
         };
         calculator.settle();
         calculator
@@ -103,20 +120,50 @@ impl NativeCalculator {
         let _ = self.ctx.run(input, |ctx| app.run_frame(ctx));
     }
 
+    /// Stores a program under `name`, as one received over USB is stored:
+    /// nothing runs and nothing opens in the IDE.
+    pub fn install_program(&mut self, name: &str, source: &str) -> Result<(), String> {
+        self.app.controller.mutate_memory(|memory| {
+            memory
+                .store_program(name, source.to_owned())
+                .map_err(|e| e.to_string())
+        })?;
+        self.may_run_programs = true;
+        self.settle();
+        Ok(())
+    }
+
+    /// Whether a program, calculation or compile is still in progress. A
+    /// program that waits for input counts as running.
+    pub fn running(&self) -> bool {
+        self.app.execution_busy()
+    }
+
     /// Runs frames until the calculator has nothing left to do: no program,
     /// calculation or compile in progress and a screen that stopped changing.
+    /// A program that waits for input never gets there, so an unchanged
+    /// screen for [`RUNNING_QUIET`] also counts once a program is installed.
     pub fn settle(&mut self) {
         let deadline = Instant::now() + Duration::from_secs(20);
         let mut quiet = 0;
+        let mut unchanged_since = Instant::now();
         let mut last = None;
         while quiet < 4 && Instant::now() < deadline {
             self.run_frame();
             let frame = self.frame();
-            let busy = self.app.execution_busy() || !self.app.state.pending_actions.is_empty();
-            if !busy && last.as_ref() == Some(&frame) {
+            let pending = !self.app.state.pending_actions.is_empty();
+            let busy = self.running() || pending;
+            let unchanged = last.as_ref() == Some(&frame);
+            if !unchanged {
+                unchanged_since = Instant::now();
+            }
+            if !busy && unchanged {
                 quiet += 1;
             } else {
                 quiet = 0;
+                if self.may_run_programs && !pending && unchanged_since.elapsed() >= RUNNING_QUIET {
+                    return;
+                }
                 if busy {
                     std::thread::sleep(Duration::from_millis(2));
                 }
@@ -139,23 +186,68 @@ impl NativeCalculator {
         self.settle();
     }
 
+    /// Holds one key for `time` before releasing it, so key repeat shows.
+    /// Frames run at their real pace: repeat follows the clock.
+    pub fn hold(&mut self, code: u8, time: Duration) {
+        let code = i64::from(code);
+        self.app.state.set_key_down(code, true);
+        self.app.state.key_transitions.push((code, true));
+        self.app.state.push_key_event(code);
+        self.run_for(time);
+        self.app.state.set_key_down(code, false);
+        self.app.state.key_transitions.push((code, false));
+        self.run_frame();
+        self.settle();
+    }
+
+    /// Lets the calculator run for `time` without touching it.
+    pub fn wait(&mut self, time: Duration) {
+        self.run_for(time);
+    }
+
+    fn run_for(&mut self, time: Duration) {
+        let end = Instant::now() + time;
+        while Instant::now() < end {
+            self.run_frame();
+            std::thread::sleep(Duration::from_millis(16));
+        }
+    }
+
     /// Touches the screen at a 320x240 position and lifts again, as a click
     /// on the calculator's screen does.
     pub fn touch(&mut self, x: u16, y: u16) {
+        self.drag((x, y), (x, y), 1);
+    }
+
+    /// Touches at `from`, moves to `to` in `moves` steps and lifts there.
+    pub fn drag(&mut self, from: (u16, u16), to: (u16, u16), moves: u16) {
         let lcd = self.app.display.last_display_rect;
-        let pos = egui::pos2(
-            lcd.min.x + (f32::from(x) + 0.5) * lcd.width() / 320.0,
-            lcd.min.y + (f32::from(y) + 0.5) * lcd.height() / 240.0,
-        );
-        let button = |pressed| egui::Event::PointerButton {
+        let at = |(x, y): (f32, f32)| {
+            egui::pos2(
+                lcd.min.x + (x + 0.5) * lcd.width() / 320.0,
+                lcd.min.y + (y + 0.5) * lcd.height() / 240.0,
+            )
+        };
+        let button = |pos, pressed| egui::Event::PointerButton {
             pos,
             button: egui::PointerButton::Primary,
             pressed,
             modifiers: egui::Modifiers::NONE,
         };
-        self.run_frame_with(vec![egui::Event::PointerMoved(pos), button(true)]);
-        self.run_frame();
-        self.run_frame_with(vec![button(false)]);
+        let float = |(x, y): (u16, u16)| (f32::from(x), f32::from(y));
+        let ((x0, y0), (x1, y1)) = (float(from), float(to));
+        let start = at((x0, y0));
+        self.run_frame_with(vec![egui::Event::PointerMoved(start), button(start, true)]);
+        if from == to {
+            self.run_frame();
+        } else {
+            for step in 1..=moves.max(1) {
+                let part = f32::from(step) / f32::from(moves.max(1));
+                let pos = at((x0 + (x1 - x0) * part, y0 + (y1 - y0) * part));
+                self.run_frame_with(vec![egui::Event::PointerMoved(pos)]);
+            }
+        }
+        self.run_frame_with(vec![button(at((x1, y1)), false)]);
         self.settle();
     }
 
@@ -204,6 +296,12 @@ mod tests {
         assert_eq!(key_code("ENTER"), Some(crate::keymap::KEY_ENTER as u8));
         assert_eq!(key_code("ON"), Some(crate::keymap::KEY_ON as u8));
         assert_eq!(key_code("nope"), None);
+        // Every letter has its own key.
+        let letters: std::collections::BTreeSet<_> =
+            ('A'..='Z').map(|c| letter_key(c).unwrap()).collect();
+        assert_eq!(letters.len(), 26);
+        assert_eq!(letter_key('A'), Some(crate::keymap::KEY_VARS as u8));
+        assert_eq!((letter_key('a'), letter_key('1')), (None, None));
         assert_eq!(device_code(51), None);
     }
 }

@@ -860,6 +860,19 @@ fn absolute_with_selection(
     out
 }
 
+/// The only field of a one-item list template, when its braces are typed.
+fn braced_field<'t>(editor: &ExpressionEditor, t: &'t Template) -> Option<&'t Range<usize>> {
+    let [field] = t.fields.as_slice() else {
+        return None;
+    };
+    let source = editor.text().as_bytes();
+    (field.start > t.span.start
+        && field.end < t.span.end
+        && source.get(field.start - 1) == Some(&b'{')
+        && source.get(field.end) == Some(&b'}'))
+    .then_some(field)
+}
+
 fn call_delimiters(source: &str, template: &Template) -> Option<(usize, usize)> {
     let [field] = template.fields.as_slice() else {
         return None;
@@ -956,12 +969,8 @@ fn template_layout(editor: &ExpressionEditor, t: &Template, px: f32) -> MathLayo
                 .map(|field| (t.span.start..field.start, field.end..t.span.end));
             absolute_with_selection(range(editor, field.clone(), px), delimiters)
         }
-        List if let [field] = t.fields.as_slice()
-            && field.start > t.span.start
-            && field.end < t.span.end
-            && editor.text().as_bytes().get(field.start - 1) == Some(&b'{')
-            && editor.text().as_bytes().get(field.end) == Some(&b'}') =>
-        {
+        List if braced_field(editor, t).is_some() => {
+            let field = braced_field(editor, t).expect("the guard found it");
             editable_delimiters(
                 editor,
                 t.span.clone(),
@@ -970,10 +979,10 @@ fn template_layout(editor: &ExpressionEditor, t: &Template, px: f32) -> MathLayo
                 |body, px, delimiters| stretched_braces(body, px, 1, Some(delimiters)),
             )
         }
-        _ if let Some(delimiters) = call_delimiters(editor.text(), t) => editable_delimiters(
+        _ if call_delimiters(editor.text(), t).is_some() => editable_delimiters(
             editor,
             t.span.clone(),
-            delimiters,
+            call_delimiters(editor.text(), t).expect("the guard found them"),
             px,
             |body, px, delimiters| tall_parentheses(body, px, Some(delimiters)),
         ),

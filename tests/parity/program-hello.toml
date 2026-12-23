@@ -1,0 +1,11 @@
+name = "program-hello"
+steps = ["RUN:HELLO", "ESC", "HOME"]
+
+[[program]]
+name = "HELLO"
+source = """
+EXPORT HELLO()
+BEGIN
+ RETURN 42;
+END;
+"""

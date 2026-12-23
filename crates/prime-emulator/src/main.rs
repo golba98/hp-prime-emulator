@@ -44,6 +44,10 @@ enum Cmd {
         /// Resume the last intact full live-machine image; refuse absence or incompatibility.
         #[arg(long)]
         resume_live: bool,
+        /// Do not store the ZZT_* loader programs. The calculator then shows
+        /// only the user's programs; managed Check, Run and Import fail.
+        #[arg(long, conflicts_with = "resume_live")]
+        without_loaders: bool,
         #[arg(long)]
         firmware: std::path::PathBuf,
         #[arg(long)]
@@ -425,10 +429,17 @@ fn main() {
         Cmd::Run(a) => run(a),
         Cmd::Session {
             resume_live,
+            without_loaders,
             firmware,
             os_rom,
             data_dir,
-        } => prime_emulator::session::run_with_resume(firmware, os_rom, data_dir, resume_live),
+        } => prime_emulator::session::run_configured(
+            firmware,
+            os_rom,
+            data_dir,
+            resume_live,
+            !without_loaders,
+        ),
         Cmd::CheckProgram(a) => check_program(a),
         Cmd::RunProgram(a) => run_program(a),
         Cmd::VerifyCalc(a) => verify_calc(a),

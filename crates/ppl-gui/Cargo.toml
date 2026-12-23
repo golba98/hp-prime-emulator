@@ -13,7 +13,7 @@ giac-integration = ["ppl-vm/giac-integration", "ppl-cas/giac-integration"]
 ppl-cas = { path = "../ppl-cas" }
 ppl-programs = { path = "../ppl-programs" }
 ppl-engine = { path = "../ppl-engine" }
-ppl-diag.workspace = true
+ppl-diag = { workspace = true, features = ["logging"] }
 tracing.workspace = true
 fs2 = "0.4.3"
 winit.workspace = true

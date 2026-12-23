@@ -1,0 +1,3 @@
+# The lint level the code was written to. rust-version is higher because the
+# code needs it, not to ask for the newer rewrites that Clippy would suggest.
+msrv = "1.85"

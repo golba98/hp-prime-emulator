@@ -1743,6 +1743,18 @@ pub fn run_with_resume(
     data_dir: std::path::PathBuf,
     resume_live: bool,
 ) -> i32 {
+    run_configured(firmware, os_rom, data_dir, resume_live, true)
+}
+/// `loaders` stores the `ZZT_*` programs that managed Check, Run and Import
+/// need. Without them the calculator holds only what the caller put there,
+/// so its Program Catalog looks as a user's does; managed requests then fail.
+pub fn run_configured(
+    firmware: std::path::PathBuf,
+    os_rom: Option<std::path::PathBuf>,
+    data_dir: std::path::PathBuf,
+    resume_live: bool,
+    loaders: bool,
+) -> i32 {
     let session = LiveSession::stdio();
     // Separate helper lock also protects direct session callers. GUI's existing
     // supervisor session.lock remains unchanged for compatibility.
@@ -1789,6 +1801,9 @@ pub fn run_with_resume(
 
         let dir = data_dir.join("C/DATA");
         std::fs::create_dir_all(&dir)?;
+        if !loaders {
+            return Ok(());
+        }
         for (name, source) in [
             ("ZZT_IDE", "EXPORT MAIN()\nBEGIN\n RETURN 0;\nEND;\n"),
             ("ZZT_LOADER", job::LOADER),
