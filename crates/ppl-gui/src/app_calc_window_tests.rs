@@ -279,3 +279,36 @@ fn a_root_window_restored_off_every_screen_is_brought_back_once() {
         None
     );
 }
+
+/// What a whole application frame asks of the root window's transparency.
+fn transparency(app: &mut IdeDesktopApp, ctx: &egui::Context) -> Vec<bool> {
+    let output = ctx.run(window_input(vec![], true), |ctx| app.run_frame(ctx));
+    output.viewport_output[&egui::ViewportId::ROOT]
+        .commands
+        .iter()
+        .filter_map(|command| match command {
+            egui::ViewportCommand::Transparent(transparent) => Some(*transparent),
+            _ => None,
+        })
+        .collect()
+}
+
+/// macOS shows the desktop through the title bar of a transparent window.
+#[test]
+fn only_the_ide_s_own_window_becomes_opaque() {
+    let ctx = egui::Context::default();
+    let mut ide = IdeDesktopApp::for_window();
+    let expected: &[bool] = if cfg!(target_os = "macos") {
+        &[false]
+    } else {
+        &[]
+    };
+    assert_eq!(transparency(&mut ide, &ctx), expected);
+    assert!(transparency(&mut ide, &ctx).is_empty(), "asked once");
+
+    // The calculator's window keeps the transparent corners it opens with.
+    let ctx = egui::Context::default();
+    let mut calculator = calculator_app();
+    assert!(transparency(&mut calculator, &ctx).is_empty());
+    assert_eq!(calc_window::builder(false, 1.0).transparent, Some(true));
+}

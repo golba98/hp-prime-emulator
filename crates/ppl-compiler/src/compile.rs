@@ -80,6 +80,28 @@ fn stddev_matrix_cells(rows: &[Expr]) -> Option<(usize, Vec<&Expr>)> {
     Some((cols, cells))
 }
 
+/// Whether the last of these statements can have a value, which a function
+/// ending there returns (see `Compiler::stmt`).
+fn has_value(stmts: &[Stmt]) -> bool {
+    let has_value = |body: &Vec<Stmt>| has_value(body);
+    match stmts.last().map(|s| &s.kind) {
+        Some(StmtKind::Expr(_) | StmtKind::Repeat { .. }) => true,
+        Some(StmtKind::Block(body) | StmtKind::For { body, .. }) => has_value(body),
+        Some(StmtKind::If {
+            then_body,
+            else_body,
+            ..
+        }) => has_value(then_body) || else_body.as_ref().is_some_and(has_value),
+        Some(StmtKind::Case { arms, default }) => {
+            arms.iter().any(|(_, body)| has_value(body)) || default.as_ref().is_some_and(has_value)
+        }
+        Some(StmtKind::IfErr {
+            handler, else_body, ..
+        }) => has_value(handler) || else_body.as_ref().is_some_and(has_value),
+        _ => false,
+    }
+}
+
 fn source_encoded_matrix(operand: &Expr) -> bool {
     let ExprKind::Bracket(rows) = &operand.kind else {
         return false;
@@ -550,6 +572,9 @@ struct Compiler<'a> {
     loops: Vec<LoopCtx>,
     try_depth: usize,
     in_function: bool,
+    /// Hidden local holding the value of the function's last statement, when
+    /// that statement can have one. It is what falling off the end returns.
+    result: Option<u16>,
     /// Nesting depth of arguments to calls the emulator cannot run (CAS
     /// and catalog commands). Undeclared names there are symbolic CAS
     /// variables on the calculator, not program errors.
@@ -704,6 +729,7 @@ impl<'a> Compiler<'a> {
             loops: Vec::new(),
             try_depth: 0,
             in_function: false,
+            result: None,
             cas_arg_depth: 0,
         }
     }
@@ -955,8 +981,12 @@ impl<'a> Compiler<'a> {
     fn function(&mut self, f: &FunctionDef) -> Chunk {
         self.in_function = true;
         self.begin_chunk(&f.name.name, f.span, &f.params);
-        self.block(&f.body);
-        self.cur.emit(Op::Zero, f.span);
+        self.result = has_value(&f.body).then(|| self.hidden_local("result"));
+        self.statements(&f.body, true);
+        match self.result.take() {
+            Some(slot) => self.cur.emit(Op::LoadLocal(slot), f.span),
+            None => self.cur.emit(Op::Zero, f.span),
+        };
         self.cur.emit(Op::Return, f.span);
         self.in_function = false;
         self.end_chunk(f.exported)
@@ -1127,9 +1157,14 @@ impl<'a> Compiler<'a> {
     // ---- statements ------------------------------------------------------
 
     fn block(&mut self, stmts: &[Stmt]) {
+        self.statements(stmts, false);
+    }
+
+    /// A block; `last` when the function ends with it (see [`Self::stmt`]).
+    fn statements(&mut self, stmts: &[Stmt], last: bool) {
         self.scopes.push(HashMap::new());
         let mut terminated: Option<Span> = None;
-        for s in stmts {
+        for (i, s) in stmts.iter().enumerate() {
             if let Some(t) = terminated.take() {
                 self.warn("unreachable-code", s.span, "unreachable code")
                     .hint = Some(format!(
@@ -1137,7 +1172,7 @@ impl<'a> Compiler<'a> {
                     t.start
                 ));
             }
-            self.stmt(s);
+            self.stmt(s, last && i + 1 == stmts.len());
             if matches!(
                 s.kind,
                 StmtKind::Return(_) | StmtKind::Break(_) | StmtKind::Continue
@@ -1154,9 +1189,28 @@ impl<'a> Compiler<'a> {
         }
     }
 
-    fn stmt(&mut self, s: &Stmt) {
+    /// Pops a last statement's value into the function's result.
+    fn store_result(&mut self, span: Span) {
+        let slot = self.result.expect("a last statement with a value");
+        self.cur.emit(Op::StoreLocal(slot), span);
+    }
+
+    /// `last`: nothing in the function runs after this statement, so its
+    /// value is the function's result unless RETURN gives another. The
+    /// result starts at 0 and only last statements write it: a branch not
+    /// taken, WHILE and LOCAL leave 0, as on the G1.
+    fn stmt(&mut self, s: &Stmt, last: bool) {
         self.cur.emit(Op::Stmt, s.span);
         match &s.kind {
+            StmtKind::Expr(e) if last => {
+                match &e.kind {
+                    ExprKind::Assign(t, v) | ExprKind::Store(v, t) => {
+                        self.assign(t, v, true, e.span)
+                    }
+                    _ => self.expr(e),
+                }
+                self.store_result(e.span);
+            }
             StmtKind::Expr(e) => match &e.kind {
                 ExprKind::Assign(t, v) => self.assign(t, v, false, e.span),
                 ExprKind::Store(v, t) => self.assign(t, v, false, e.span),
@@ -1198,7 +1252,7 @@ impl<'a> Compiler<'a> {
                     self.cur.emit(Op::StoreLocal(slot), v.name.span);
                 }
             }
-            StmtKind::Block(body) => self.block(body),
+            StmtKind::Block(body) => self.statements(body, last),
             StmtKind::If {
                 cond,
                 then_body,
@@ -1206,13 +1260,13 @@ impl<'a> Compiler<'a> {
             } => {
                 self.expr(cond);
                 let jf = self.cur.emit(Op::JumpIfFalse(0), cond.span);
-                self.block(then_body);
+                self.statements(then_body, last);
                 match else_body {
                     Some(eb) => {
                         let jend = self.cur.emit(Op::Jump(0), s.span);
                         let here = self.cur.here();
                         self.cur.patch_jump(jf, here);
-                        self.block(eb);
+                        self.statements(eb, last);
                         let here = self.cur.here();
                         self.cur.patch_jump(jend, here);
                     }
@@ -1227,13 +1281,13 @@ impl<'a> Compiler<'a> {
                 for (cond, body) in arms {
                     self.expr(cond);
                     let jf = self.cur.emit(Op::JumpIfFalse(0), cond.span);
-                    self.block(body);
+                    self.statements(body, last);
                     ends.push(self.cur.emit(Op::Jump(0), cond.span));
                     let here = self.cur.here();
                     self.cur.patch_jump(jf, here);
                 }
                 if let Some(d) = default {
-                    self.block(d);
+                    self.statements(d, last);
                 }
                 let here = self.cur.here();
                 for j in ends {
@@ -1251,12 +1305,12 @@ impl<'a> Compiler<'a> {
                 self.try_depth -= 1;
                 self.cur.emit(Op::TryEnd, s.span);
                 if let Some(eb) = else_body {
-                    self.block(eb);
+                    self.statements(eb, last);
                 }
                 let jend = self.cur.emit(Op::Jump(0), s.span);
                 let here = self.cur.here();
                 self.cur.patch_jump(t, here);
-                self.block(handler);
+                self.statements(handler, last);
                 let here = self.cur.here();
                 self.cur.patch_jump(jend, here);
             }
@@ -1267,7 +1321,7 @@ impl<'a> Compiler<'a> {
                 step,
                 down,
                 body,
-            } => self.for_loop(var, from, to, step.as_ref(), *down, body, s.span),
+            } => self.for_loop(var, from, to, step.as_ref(), *down, (body, last), s.span),
             StmtKind::While { cond, body } => {
                 let top = self.cur.here();
                 self.expr(cond);
@@ -1293,6 +1347,10 @@ impl<'a> Compiler<'a> {
                 self.block(body);
                 let cont = self.cur.here();
                 self.expr(until);
+                if last {
+                    self.cur.emit(Op::Dup, until.span);
+                    self.store_result(until.span);
+                }
                 self.cur.emit(Op::JumpIfFalse(top), until.span);
                 let end = self.cur.here();
                 self.finish_loop(cont, end);
@@ -1367,7 +1425,7 @@ impl<'a> Compiler<'a> {
         to: &Expr,
         step: Option<&Expr>,
         down: bool,
-        body: &[Stmt],
+        (body, last): (&[Stmt], bool),
         span: Span,
     ) {
         let Some(v) = self.resolve_var(&var.name) else {
@@ -1400,7 +1458,14 @@ impl<'a> Compiler<'a> {
             continues: Vec::new(),
             try_depth: self.try_depth,
         });
-        self.block(body);
+        // Each pass starts from 0: BREAK and CONTINUE leave that, not the
+        // value of the pass before. It also drops the result's reference to
+        // a list, which the next element store would otherwise copy.
+        if last && has_value(body) {
+            self.cur.emit(Op::Zero, span);
+            self.store_result(span);
+        }
+        self.statements(body, last);
         let cont = self.cur.here();
         self.load(v, var.span);
         self.cur.emit(Op::LoadLocal(step_slot), span);

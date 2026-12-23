@@ -30,8 +30,12 @@ READY_REPORT = {
         'blockers': [],
     },
     'owners': [
-        {'thread_id': 0, 'phase': 'boundary', 'acknowledged_epoch': 3},
-        {'thread_id': 7, 'phase': 'exited', 'acknowledged_epoch': 0},
+        {'thread_id': 0, 'phase': 'boundary', 'service_id': None, 'service_name': None,
+         'caller_pc': None, 'blocked_handle': None, 'entered_ms': None, 'completed_ms': None,
+         'acknowledged_epoch': 3},
+        {'thread_id': 7, 'phase': 'exited', 'service_id': None, 'service_name': None,
+         'caller_pc': None, 'blocked_handle': None, 'entered_ms': None, 'completed_ms': None,
+         'acknowledged_epoch': 0},
     ],
     'resources': {name: {'captured': True} for name in inspection.CAPTURED_COMPONENTS},
     'diagnostics': {},
@@ -109,6 +113,129 @@ class ProtocolTests(unittest.TestCase):
         size, kind = struct.unpack('<IB', data[:5])
         self.assertEqual(kind, 3)
         self.assertEqual(json.loads(data[5:5 + size]), {'command': 'inspect', 'request': 1})
+
+
+class Recorded(dict):
+    """A message that notes in `seen` which fields of each Rust type are read."""
+
+    # Where a nested message has a Rust type of its own.
+    NESTED = {('Inspection', 'report'): 'SessionInspection',
+              ('SessionInspection', 'readiness'): 'SnapshotReadiness',
+              ('SessionInspection', 'owners'): 'OwnerObservation'}
+
+    def __init__(self, value, kind, seen):
+        super().__init__((key, self.wrap(item, self.NESTED.get((kind, key)), seen))
+                         for key, item in value.items())
+        self.kind, self.seen = kind, seen
+
+    @classmethod
+    def wrap(cls, value, kind, seen):
+        if kind is None:
+            return value
+        if isinstance(value, list):
+            return [cls(item, kind, seen) for item in value]
+        return cls(value, kind, seen)
+
+    def __getitem__(self, key):
+        self.seen.setdefault(self.kind, set()).add(key)
+        return super().__getitem__(key)
+
+    def get(self, key, default=None):
+        self.seen.setdefault(self.kind, set()).add(key)
+        return super().get(key, default)
+
+
+def snake_case(name):
+    return re.sub(r'(?<!^)(?=[A-Z])', '_', name).lower()
+
+
+def rust_body(path, header):
+    """The lines between `header {` and its closing brace, without comments."""
+    text = re.sub(r'//.*', '', (ROOT / path).read_text())
+    match = re.search(rf'^( *){re.escape(header)} \{{\n(.*?)^\1\}}', text, re.M | re.S)
+    if match is None:
+        raise AssertionError(f'`{header}` is no longer in {path}')
+    return match.group(2)
+
+
+def rust_struct(name):
+    body = rust_body('crates/ppl-engine/src/inspection.rs', f'pub struct {name}')
+    return set(re.findall(r'^    pub (\w+):', body, re.M))
+
+
+def rust_variants(path, name):
+    """Each variant of an enum, as serialized, with its fields."""
+    body = rust_body(path, f'pub enum {name}')
+    found = re.findall(r'^    (\w+)(?:,| \{\n(.*?)^    \},| \{ (.*?) \},)$', body, re.M | re.S)
+    return {snake_case(variant): set(re.findall(r'(?:^ *|, )(\w+): ', lines or line, re.M))
+            for variant, lines, line in found}
+
+
+class MessageShapeTests(unittest.TestCase):
+    """The fields the script reads and writes, against the Rust types. A
+    renamed field fails here even when nobody raised the protocol version."""
+
+    SESSION = 'crates/ppl-engine/src/session.rs'
+
+    def read(self, *messages):
+        """Feeds events to `query`; returns the fields read and the child."""
+        seen = {}
+        output = queue.Queue()
+        for variant, message in messages:
+            output.put(Recorded(message, variant, seen))
+        child = mock.Mock(stdin=io.BytesIO())
+        args = mock.Mock(boot_timeout=5, reply_timeout=5)
+        try:
+            inspection.query(child, output, args)
+        except inspection.InspectionError:
+            pass
+        return seen, child
+
+    HELLO = ('Hello', {'event': 'hello', 'version': inspection.PROTOCOL_VERSION})
+    READY = ('Lifecycle', {'event': 'lifecycle', 'state': 'ready'})
+    INSPECTION = ('Inspection', {'event': 'inspection', 'request': 1, 'report': READY_REPORT})
+
+    def test_the_ready_report_has_exactly_the_engine_s_fields(self):
+        self.assertEqual(set(READY_REPORT), rust_struct('SessionInspection'))
+        self.assertEqual(set(READY_REPORT['readiness']), rust_struct('SnapshotReadiness'))
+        for owner in READY_REPORT['owners']:
+            self.assertEqual(set(owner), rust_struct('OwnerObservation'))
+
+    def test_every_event_field_read_exists_in_the_engine(self):
+        events = rust_variants(self.SESSION, 'Event')
+        for final in [self.INSPECTION,
+                      ('Error', {'event': 'error', 'message': 'x'}),
+                      ('Closed', {'event': 'closed', 'message': 'x'})]:
+            seen, _ = self.read(self.HELLO, self.READY, final)
+            self.assertIn(final[0], seen)
+            for kind, fields in seen.items():
+                if snake_case(kind) in events:
+                    known = events[snake_case(kind)] | {'event'}
+                else:
+                    known = rust_struct(kind)
+                self.assertLessEqual(fields, known, f'{kind} fields the engine does not send')
+
+    def test_the_inspection_reads_all_of_the_readiness_report(self):
+        seen, _ = self.read(self.HELLO, self.READY, self.INSPECTION)
+        self.assertEqual(seen['SnapshotReadiness'], rust_struct('SnapshotReadiness'))
+        self.assertEqual(seen['OwnerObservation'], {'thread_id', 'phase', 'acknowledged_epoch'})
+
+    def test_values_the_script_compares_exist_in_the_engine(self):
+        self.assertIn('ready', rust_variants(self.SESSION, 'Lifecycle'))
+        phases = rust_variants('crates/ppl-engine/src/inspection.rs', 'OwnerPhase')
+        self.assertLessEqual({'boundary', 'exited'}, set(phases))
+        checked = (ROOT / 'crates/ppl-engine/src/live.rs').read_text()
+        checked = checked[checked.index('fn verify_inspection('):]
+        checked = checked[:checked.index('\n}\n')]
+        self.assertEqual(set(re.findall(r'"(\w+_component)"', checked)),
+                         set(inspection.CAPTURED_COMPONENTS))
+
+    def test_the_commands_sent_exist_in_the_engine(self):
+        commands = rust_variants(self.SESSION, 'Command')
+        _, child = self.read(self.HELLO, self.READY, self.INSPECTION)
+        sent = json.loads(child.stdin.getvalue()[5:])
+        self.assertEqual(set(sent) - {'command'}, commands[sent['command']])
+        self.assertEqual(commands['shutdown'], set())
 
 
 class ReadinessTests(unittest.TestCase):

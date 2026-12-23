@@ -47,9 +47,10 @@ END;
     );
     for version in [NumericVersion::Legacy15157, NumericVersion::Current15751] {
         program.machine.settings.numeric_version = version;
+        // The assignment's value is the whole list, as on the G1 firmware.
         assert_eq!(
             text(&program.call("STORE", &[]).unwrap()),
-            "{1,{8,1},{8},1,{7}}"
+            "{{8,1},{8,1},{8},1,{7}}"
         );
         assert_eq!(
             program.call("VECTORSTORE", &[]).unwrap_err().kind,

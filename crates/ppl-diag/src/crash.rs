@@ -277,6 +277,8 @@ mod tests {
         let stdout = String::from_utf8_lossy(&output.stdout);
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(output.status.success(), "{stdout}\n{stderr}");
+        // The compiler records source paths with the platform's separator.
+        let stdout = stdout.replace('\\', "/");
         assert!(
             stdout.contains("CAUGHT child panic (at crates/ppl-diag/src/crash.rs:"),
             "{stdout}"

@@ -5,7 +5,7 @@
 use std::collections::{HashSet, VecDeque};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant};
 
 use ppl_graphics::Grob;
 use ppl_graphics::text::render_terminal;
@@ -595,41 +595,12 @@ impl Host for GuiHost {
     }
 
     fn local_time(&mut self) -> (i64, i64, i64, i64, i64, f64) {
-        breakdown_system_time(SystemTime::now())
+        crate::local_clock::now()
     }
 
     fn interrupt_flag(&self) -> Option<Arc<AtomicBool>> {
         Some(self.state.interrupt.clone())
     }
-}
-
-/// Exact breakdown of SystemTime into (year, month, day, hour, minute, second).
-fn breakdown_system_time(st: SystemTime) -> (i64, i64, i64, i64, i64, f64) {
-    let dur = st.duration_since(UNIX_EPOCH).unwrap_or_default();
-    let total_secs = dur.as_secs();
-    let subsec = dur.subsec_nanos() as f64 / 1_000_000_000.0;
-
-    let sec_in_day = total_secs % 86400;
-    let hour = (sec_in_day / 3600) as i64;
-    let minute = ((sec_in_day % 3600) / 60) as i64;
-    let second = (sec_in_day % 60) as f64 + subsec;
-
-    // Days since Jan 1 1970
-    let mut days = (total_secs / 86400) as i64;
-
-    // Howard Hinnant's civil day algorithm
-    days += 719468;
-    let era = if days >= 0 { days } else { days - 146096 } / 146097;
-    let doe = (days - era * 146097) as u32;
-    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
-    let y = yoe as i64 + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = (doy - (153 * mp + 2) / 5 + 1) as i64;
-    let m = (if mp < 10 { mp + 3 } else { mp - 9 }) as i64;
-    let year = if m <= 2 { y + 1 } else { y };
-
-    (year, m, d, hour, minute, second)
 }
 
 #[cfg(test)]
@@ -985,20 +956,6 @@ mod tests {
         state.push_key(crate::keymap::KEY_DOWN);
         state.push_key(crate::keymap::KEY_ENTER);
         assert_eq!(worker.join().unwrap().unwrap(), DialogResult::Chosen(2));
-    }
-
-    #[test]
-    fn test_breakdown_system_time() {
-        // Test unix epoch
-        let (y, m, d, h, mi, s) = breakdown_system_time(UNIX_EPOCH);
-        assert_eq!((y, m, d, h, mi), (1970, 1, 1, 0, 0));
-        assert_eq!(s, 0.0);
-
-        // Test current time sanity
-        let (y, m, d, _, _, _) = breakdown_system_time(SystemTime::now());
-        assert!(y >= 2026);
-        assert!((1..=12).contains(&m));
-        assert!((1..=31).contains(&d));
     }
 
     #[test]

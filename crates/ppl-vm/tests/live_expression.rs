@@ -33,9 +33,10 @@ fn local_assignments_indexed_writeback_and_nested_evaluation_share_storage() {
         LOCAL nested:=EXPR("EXPR(\"A:=A+2\")");
         RETURN {first,second,nested,A,items,copy};
     "#);
+    // An element assignment's value is the whole list, as on the G1 firmware.
     assert_eq!(
         text(&runner.call("MAIN", &[]).unwrap()),
-        "{10,10,12,12,{1,10},{1,2}}"
+        "{10,{1,10},12,12,{1,10},{1,2}}"
     );
     assert_eq!(text(runner.machine.calculator_global("A").unwrap()), "11");
 }

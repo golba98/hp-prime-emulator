@@ -91,6 +91,13 @@ multiples of π behind the rounded display, Copy restores their calculator
 source, and these values survive a restart. Numeric matrix cells use decimal
 values, as on the calculator.
 
+### Clock
+
+In the desktop app, the Native calculator's status bar and the `DATE` and `TIME`
+commands use your computer's local time, with daylight saving. The firmware
+engine keeps its own clock, and headless `ppl run` uses a fixed date so that
+runs repeat.
+
 ### Fonts
 
 The Native calculator uses HP's calculator fonts when your configured firmware

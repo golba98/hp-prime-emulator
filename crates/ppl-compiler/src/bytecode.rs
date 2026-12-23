@@ -192,12 +192,13 @@ pub enum Op {
     StddevCellPair,
     /// Stack: base, i1..in → element.
     Index(u8),
-    /// Stack: i1..in, value → stores into the local's element.
+    /// Stack: i1..in, value → stores into the local's element, then pushes
+    /// the whole changed list or matrix: the value of the assignment.
     StoreIndexLocal {
         slot: u16,
         n: u8,
     },
-    /// Stack: value → writes at index zero, then pushes the assigned value.
+    /// Stack: value → writes at index zero, then pushes the whole list.
     StoreIndexZeroLocal(u16),
     StoreIndexGlobal {
         slot: u32,

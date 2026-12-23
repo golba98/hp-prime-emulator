@@ -29,13 +29,15 @@ pub fn call(m: &mut Machine, b: Builtin, name: &str, args: &[Value]) -> RtResult
                     m.display = DisplayMode::Terminal;
                     m.host.clear_terminal();
                     m.screen_dirty = true;
+                    Ok(Value::from_i64(1))
                 }
+                // The G1 returns the printed value itself, not its text.
                 Some(v) => {
                     let line = text_of(m, v);
                     m.print_line(line)?;
+                    Ok(v.clone())
                 }
             }
-            Ok(Value::zero())
         }
         B::Msgbox => {
             let text = text_of(m, arg(args, 0, name)?);

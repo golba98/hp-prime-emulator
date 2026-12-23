@@ -76,6 +76,11 @@ status, the return value, printed output, diagnostics and runtime errors, and
 timings. Return values are tagged data with decimal strings, never rounded
 through binary floating point.
 
+A function that ends without `RETURN` returns the value of its last statement
+on both engines, as on the G1: what `PRINT` printed, an expression, or an
+assigned value (the whole list or matrix after an element assignment). An `IF`
+that takes no branch, a `WHILE` or a `LOCAL` gives 0.
+
 ## Debug in the terminal
 
 ```bash
