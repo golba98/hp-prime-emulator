@@ -97,7 +97,8 @@ started firmware. `summary.md` lists the groups, `findings.jsonl` every
 difference. A program on which the firmware gives no verdict is listed under
 `no_verdict` and never counted as accepted or rejected.
 
-The command exits with 1 when anything differs. It does today: this finds
+The command needs the firmware engine, so it exists on Linux and macOS only.
+It exits with 1 when anything differs. It does today: this finds
 work to do and is not a check that passes.
 
 A re-capture must not change a stored result unnoticed: capture to a new

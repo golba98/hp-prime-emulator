@@ -79,6 +79,7 @@ pub enum DiagParityAction {
     /// Check many generated programs on the native analyzer and on the
     /// original firmware compiler, and group and shrink what differs. Exit 1
     /// on any difference.
+    #[cfg(unix)]
     Fuzz(super::diag_fuzz::FuzzOpts),
 }
 
@@ -178,6 +179,7 @@ pub fn run(o: DiagParityOpts) -> u8 {
             engine,
             order,
         } => capture(&corpus, output, &artifacts_dir, overwrite, engine, order),
+        #[cfg(unix)]
         DiagParityAction::Fuzz(options) => super::diag_fuzz::run(&options),
     };
     match result {
