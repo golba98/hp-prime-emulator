@@ -36,7 +36,9 @@ cargo clippy --workspace --all-targets -- -D warnings
 ```
 
 CI runs the same checks on Linux, macOS (Apple Silicon) and Windows; Windows
-skips the `prime-emulator` crate. Every PR must pass all three.
+skips the `prime-emulator` crate. A fourth job checks that the workspace still
+compiles on the oldest supported Rust, the `rust-version` in `Cargo.toml`.
+Every PR must pass all four.
 
 `scripts/emulator/run.sh` is an equivalent wrapper around Cargo that also works
 from a temporary worktree (see [Scripts](scripts.md#build-check-and-run)).

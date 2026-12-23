@@ -42,6 +42,13 @@ pub struct ReduceOpts {
     pub test: Vec<String>,
 }
 
+/// Decides whether a candidate still shows the bug.
+pub(crate) trait Test {
+    fn passes(&mut self, text: &str) -> Result<bool, String>;
+    /// A smaller candidate was kept.
+    fn kept(&mut self, _what: std::fmt::Arguments<'_>) {}
+}
+
 /// Runs the test on candidates, never twice on the same text.
 struct Tester {
     command: Vec<String>,
@@ -61,7 +68,7 @@ fn fingerprint(text: &str) -> u64 {
     hasher.finish()
 }
 
-impl Tester {
+impl Test for Tester {
     /// Whether the test passes on `text`. A candidate tried before counts
     /// as failing: it was tried because it was smaller, and it was not kept.
     fn passes(&mut self, text: &str) -> Result<bool, String> {
@@ -113,6 +120,12 @@ impl Tester {
         }
     }
 
+    fn kept(&mut self, what: std::fmt::Arguments<'_>) {
+        eprintln!("kept: {what}");
+    }
+}
+
+impl Tester {
     /// The end of the last run's output.
     fn output_tail(&self, lines: usize) -> String {
         let text = std::fs::read_to_string(&self.output).unwrap_or_default();
@@ -228,7 +241,7 @@ fn line_of(text: &str, offset: usize) -> usize {
 
 /// Deletes syntax-tree pieces, largest first, in rounds: within a round
 /// the remaining spans are moved instead of parsing again.
-fn reduce_pieces(mut text: String, tester: &mut Tester) -> Result<String, String> {
+pub(crate) fn reduce_pieces(mut text: String, tester: &mut impl Test) -> Result<String, String> {
     loop {
         let mut deleted = false;
         let mut todo = pieces(&text);
@@ -243,12 +256,12 @@ fn reduce_pieces(mut text: String, tester: &mut Tester) -> Result<String, String
             if candidate.trim().is_empty() || !tester.passes(&candidate)? {
                 continue;
             }
-            eprintln!(
-                "kept: deleted a {} at line {} ({} bytes left)",
+            tester.kept(format_args!(
+                "deleted a {} at line {} ({} bytes left)",
                 piece.what,
                 line_of(&text, start),
                 candidate.len()
-            );
+            ));
             text = candidate;
             deleted = true;
             let removed = end - start;
@@ -279,7 +292,7 @@ fn reduce_pieces(mut text: String, tester: &mut Tester) -> Result<String, String
 }
 
 /// Deletes lines, in chunks that halve down to one line.
-fn reduce_lines(text: &str, tester: &mut Tester) -> Result<String, String> {
+pub(crate) fn reduce_lines(text: &str, tester: &mut impl Test) -> Result<String, String> {
     let mut lines: Vec<&str> = text.lines().collect();
     let mut chunk = (lines.len() / 2).max(1);
     loop {
@@ -291,12 +304,12 @@ fn reduce_lines(text: &str, tester: &mut Tester) -> Result<String, String> {
             candidate.extend_from_slice(&lines[end..]);
             let joined = candidate.join("\n") + "\n";
             if !joined.trim().is_empty() && tester.passes(&joined)? {
-                eprintln!(
-                    "kept: deleted line(s) {}..={} ({} bytes left)",
+                tester.kept(format_args!(
+                    "deleted line(s) {}..={} ({} bytes left)",
                     i + 1,
                     end,
                     joined.len()
-                );
+                ));
                 lines = candidate;
                 deleted = true;
             } else {

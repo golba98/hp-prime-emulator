@@ -802,6 +802,9 @@ mod tests {
         fs2::FileExt::try_lock_exclusive(&held).unwrap();
         assert!(reset_profile(&settings).is_err());
         assert!(profile.join("C/DATA/MINE.hpprgm").is_file());
+        // Unlocked, not only closed: a process that another test is starting
+        // right now may still have a copy of the file.
+        fs2::FileExt::unlock(&held).unwrap();
         drop(held);
         let helper = std::fs::OpenOptions::new()
             .create(true)
@@ -813,6 +816,7 @@ mod tests {
         assert!(reset_profile(&settings).is_err());
         assert!(lock_profile(&profile).is_err());
         assert!(profile.join("C/DATA/MINE.hpprgm").is_file());
+        fs2::FileExt::unlock(&helper).unwrap();
         drop(helper);
         #[cfg(unix)]
         {

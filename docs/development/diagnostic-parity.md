@@ -73,6 +73,33 @@ ppl diag-parity capture --engine session|direct [--reverse | --shuffle SEED] [--
   --artifacts-dir artifacts/diagnostic-parity/session-$(date -u +%Y%m%dT%H%M%SZ)
 ```
 
+### Fuzzing
+
+The stored corpus holds only cases that someone thought of. `fuzz` checks
+thousands of programs that nobody did, on the native analyzer and on the
+firmware's own compiler, and reports every difference in verdict, line or
+column:
+
+```sh
+ppl diag-parity fuzz --seed 1 --count 20000 --jobs 4 --out artifacts/diag-fuzz
+ppl diag-parity fuzz --seed 1 --only 7125   # print one program and both verdicts
+```
+
+A run checks the programs in this repository, every built-in with zero to
+seven arguments, programs written from a small grammar, and programs with a
+few tokens changed. The same seed gives the same programs. `--names` adds
+more names to call, one per line.
+
+Differences are grouped by likely cause, and an example of each of the
+largest groups (`--shrink`, 40 by default) is reduced to a short program that
+still shows the difference. The reduced program is checked again on a newly
+started firmware. `summary.md` lists the groups, `findings.jsonl` every
+difference. A program on which the firmware gives no verdict is listed under
+`no_verdict` and never counted as accepted or rejected.
+
+The command exits with 1 when anything differs. It does today: this finds
+work to do and is not a check that passes.
+
 A re-capture must not change a stored result unnoticed: capture to a new
 file, `diff` it against the stored reference, and replace the reference
 only when every existing case is identical (new cases may be added).

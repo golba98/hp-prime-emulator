@@ -8,6 +8,7 @@ pub mod device_delete;
 mod device_delete_legacy;
 mod device_delete_store;
 mod device_virtual;
+pub mod diag_fuzz;
 pub mod diag_parity;
 pub mod differential;
 pub mod doctor;

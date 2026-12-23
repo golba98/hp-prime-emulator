@@ -118,3 +118,26 @@ jobs:
           retention-days: 7
       - name: Release build
         run: cargo build --locked --workspace ${{ matrix.exclude }} --release
+
+  oldest-rust:
+    name: Linux — oldest supported Rust
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the version that Cargo.toml promises
+        run: |
+          version=$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml)
+          test -n "$version"
+          rustup toolchain install "$version" --profile minimal
+          rustup default "$version"
+          cargo --version
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> ../.cache/prime-emulator-target-compact"
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang libclang-dev cmake libudev-dev pkg-config
+      - name: Check
+        run: cargo check --locked --workspace --all-targets
