@@ -6,7 +6,7 @@ original firmware is an optional extra.
 
 ## What you need
 
-- **Rust 1.85 or newer** with Cargo ([rustup.rs](https://rustup.rs)).
+- **Rust 1.88 or newer** with Cargo ([rustup.rs](https://rustup.rs)).
 - **Your platform's C/C++ build tools**, listed below.
 - **A graphical desktop session** for the IDE and the calculator window. The
   command line works without one.

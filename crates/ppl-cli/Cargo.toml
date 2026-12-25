@@ -27,7 +27,7 @@ serde.workspace = true
 toml.workspace = true
 
 ppl-engine = { path = "../ppl-engine" }
-ppl-diag.workspace = true
+ppl-diag = { workspace = true, features = ["logging"] }
 tracing.workspace = true
 ctrlc = "3"
 fs2 = "0.4.3"

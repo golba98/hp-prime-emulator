@@ -55,7 +55,17 @@ pub struct LiveSession {
 impl LiveSession {
     /// `profile` must be a caller-owned disposable image, never a user calculator image.
     pub fn spawn(options: &Options, profile: &Path, cancel: &Cancellation) -> Result<Self, String> {
-        Self::spawn_mode(options, profile, cancel, false)
+        Self::spawn_mode(options, profile, cancel, &[])
+    }
+    /// A calculator that holds only the programs already in `profile`: the
+    /// session's own `ZZT_*` loaders are not stored, so the Program Catalog
+    /// shows what a user would see. Managed Check, Run and Import fail.
+    pub fn spawn_without_loaders(
+        options: &Options,
+        profile: &Path,
+        cancel: &Cancellation,
+    ) -> Result<Self, String> {
+        Self::spawn_mode(options, profile, cancel, &["--without-loaders"])
     }
     /// Reattach to an explicitly saved whole live calculator, including its
     /// pending invocation. No boot/OFF fallback is substituted on failure.
@@ -64,7 +74,7 @@ impl LiveSession {
         profile: &Path,
         cancel: &Cancellation,
     ) -> Result<Self, String> {
-        Self::spawn_mode(options, profile, cancel, true)
+        Self::spawn_mode(options, profile, cancel, &["--resume-live"])
     }
     pub fn resumed(&self) -> Option<&session::ResumeAttachment> {
         self.resumed.as_ref()
@@ -73,16 +83,17 @@ impl LiveSession {
         options: &Options,
         profile: &Path,
         cancel: &Cancellation,
-        resume_live: bool,
+        mode: &[&str],
     ) -> Result<Self, String> {
         #[cfg(not(unix))]
         {
-            let _ = (options, profile, cancel, resume_live);
+            let _ = (options, profile, cancel, mode);
             Err("Firmware live sessions currently require Linux or macOS".into())
         }
         #[cfg(unix)]
         {
             use std::os::unix::process::CommandExt;
+            let resume_live = mode.contains(&"--resume-live");
             let runner = crate::firmware::discover_runner(options.runner.as_deref())?;
             crate::firmware::warn_if_stale(&runner);
             let firmware = options
@@ -105,9 +116,7 @@ impl LiveSession {
             if let Some(rom) = &options.os_rom {
                 command.arg("--os-rom").arg(rom);
             }
-            if resume_live {
-                command.arg("--resume-live");
-            }
+            command.args(mode);
             let mut child = command.spawn().map_err(|e| {
                 format!("cannot start the firmware helper {}: {e}", runner.display())
             })?;

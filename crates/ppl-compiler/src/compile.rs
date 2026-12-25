@@ -2623,17 +2623,20 @@ impl<'a> Compiler<'a> {
             {
                 (real.as_ref(), Some(imaginary.as_ref()), Op::MakeComplex)
             }
-            ExprKind::Call(callee, args)
-                if let [quotient] = args.as_slice()
-                    && matches!(quotient.kind, ExprKind::Binary(BinOp::Div, ..))
-                    && let ExprKind::Ident(name) = &callee.kind
+            ExprKind::Call(callee, args) => {
+                let ([quotient], ExprKind::Ident(name)) = (args.as_slice(), &callee.kind) else {
+                    return false;
+                };
+                let builtin_square_root = matches!(quotient.kind, ExprKind::Binary(BinOp::Div, ..))
                     && name.eq_ignore_ascii_case("SQRT")
                     && !self.fn_map.contains_key(name)
                     && !self.opts.external_functions.contains_key(name)
                     && !self.opts.ambiguous_externals.contains(name)
                     && !self.is_app_access(name)
-                    && self.resolve_var(name).is_none() =>
-            {
+                    && self.resolve_var(name).is_none();
+                if !builtin_square_root {
+                    return false;
+                }
                 (
                     quotient,
                     None,

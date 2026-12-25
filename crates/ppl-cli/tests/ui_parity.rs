@@ -15,7 +15,7 @@ fn stored_cases_are_as_expected_on_both_engines() {
     let out = std::env::temp_dir().join(format!("ppl-ui-parity-{}", std::process::id()));
     let cases = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/parity");
     let output = Command::new(env!("CARGO_BIN_EXE_ppl"))
-        .args(["parity", "run", cases, "--out"])
+        .args(["parity", "run", cases, "--jobs", "4", "--out"])
         .arg(&out)
         .output()
         .expect("ppl runs");

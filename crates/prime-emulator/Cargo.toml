@@ -10,7 +10,7 @@ publish = false
 [dependencies]
 ppl-engine = { path = "../ppl-engine" }
 ppl-syntax.workspace = true
-ppl-diag.workspace = true
+ppl-diag = { workspace = true, features = ["logging"] }
 tracing.workspace = true
 unicorn-engine = { version = "2.1", default-features = false, features = ["arch_arm"] }
 goblin = "0.10"

@@ -7,7 +7,7 @@ version = "0.2.0"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/golba98/hp-prime-emulator"
-rust-version = "1.85"
+rust-version = "1.88"
 
 [workspace.dependencies]
 ppl-math = { path = "crates/ppl-math" }
@@ -18,7 +18,9 @@ ppl-graphics = { path = "crates/ppl-graphics" }
 ppl-device = { path = "crates/ppl-device" }
 ppl-compat = { path = "crates/ppl-compat" }
 ppl-gui = { path = "crates/ppl-gui" }
-ppl-diag = { path = "crates/ppl-diag" }
+# Members name the features they need: older Cargo (1.85 and 1.97 were tried)
+# refuses `default-features = false` in a member when this line leaves them on.
+ppl-diag = { path = "crates/ppl-diag", default-features = false }
 clap = { version = "4.6", features = ["derive"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["std", "fmt", "ansi", "env-filter", "tracing-log", "smallvec"] }

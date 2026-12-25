@@ -11,6 +11,7 @@ links to its details.
 | `ppl capture` | Evidence bundles of physical scenarios | Offline only; never opens USB | [Scenario capture](scenario-capture.md) |
 | `ppl parity run` | Calculator screens, key by key, pixel for pixel | The G1 firmware engine | [Screen parity](../reference/ui-parity.md) |
 | `ppl diag-parity` | Editor diagnostics | The firmware's own Check | [Diagnostic parity](diagnostic-parity.md) |
+| `cargo test -p ppl-cli --test runtime_cases_native` | Native runs of the stored runtime cases (`tests/runtime`, `tests/runtime-m14`) | Results recorded from the G1 firmware | [below](#stored-runtime-cases-on-native) |
 | `ppl test` | Generated corpora, resumable campaigns, imported real-world programs | Native, firmware | `ppl test --help` |
 | `scripts/compat/assessment.py` | A frozen, versioned assessment of the declared suites | Recorded evidence | [below](#frozen-assessment) |
 
@@ -35,6 +36,22 @@ Reports go to `.private/reports` by default and include an
 `assessment-<suite>.json` file with the audit decisions and per-reference
 results. Earlier snapshots are kept in the
 [history](../history/README.md#compatibility).
+
+## Stored runtime cases on Native
+
+`tests/runtime` and `tests/runtime-m14` hold programs with the values, output,
+errors and screens recorded from the G1 firmware. The firmware engine's own
+suite runs them, and `runtime_cases_native` runs the same cases on Native:
+
+```bash
+cargo test -p ppl-cli --test runtime_cases_native -- --nocapture
+```
+
+`tests/runtime/native-known-differences.toml` lists the cases Native does not
+meet yet, each with a reason. A case that is not listed must pass, and a
+listed case that passes fails the test until its entry is removed. Screens are
+compared only when `PRIME_TEST_FACTORY_A` names the firmware's files, because
+they need HP's fonts. The CAS cases need `PPL_CAS_HELPER`.
 
 ## Frozen assessment
 
